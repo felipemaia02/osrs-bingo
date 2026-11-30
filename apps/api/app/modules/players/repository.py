@@ -618,10 +618,18 @@ class PlayerRepository:
             ),
         )
 
-    async def approve(self, event_id: str, player_id: str) -> PlayerDocument | None:
+    async def approve(
+        self, event_id: str, player_id: str, role: ParticipantRole | None = None
+    ) -> PlayerDocument | None:
         event_object_id, player_object_id = self._object_id(event_id), self._object_id(player_id)
         if event_object_id is None or player_object_id is None:
             return None
+        changes: dict[str, Any] = {
+            "status": RegistrationStatus.APPROVED,
+            "updated_at": datetime.now(UTC),
+        }
+        if role is not None:
+            changes["role"] = role
         return cast(
             PlayerDocument | None,
             await self._collection.find_one_and_update(
@@ -630,7 +638,7 @@ class PlayerRepository:
                     "event_id": event_object_id,
                     "status": RegistrationStatus.PENDING,
                 },
-                {"$set": {"status": RegistrationStatus.APPROVED, "updated_at": datetime.now(UTC)}},
+                {"$set": changes},
                 return_document=ReturnDocument.AFTER,
             ),
         )

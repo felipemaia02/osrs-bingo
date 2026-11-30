@@ -44,6 +44,14 @@ class ParticipantRole(StrEnum):
     REVIEWER = "reviewer"
 
 
+class ApprovalRequest(BaseModel):
+    """Optional role given at approval (feature 079): only `reviewer` is allowed there."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    role: ParticipantRole | None = None
+
+
 class ParticipationUpdate(BaseModel):
     """An admin's change to a participant's role and buy-in (feature 023)."""
 

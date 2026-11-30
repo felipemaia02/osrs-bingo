@@ -213,6 +213,7 @@ function EventRoster({ event, desktop }: { event: BingoEvent; desktop: boolean }
 
   const handlers = {
     onApprove: (player: Player) => void actions.approve(player),
+    onApproveAsReviewer: (player: Player) => void actions.approveAsReviewer(player),
     onRemove: (player: Player) => {
       actions.clearFeedback()
       setRemoving(player)

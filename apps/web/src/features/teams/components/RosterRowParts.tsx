@@ -2,6 +2,7 @@ import CheckOutlinedIcon from '@mui/icons-material/CheckOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined'
 import PersonRemoveOutlinedIcon from '@mui/icons-material/PersonRemoveOutlined'
+import RateReviewOutlinedIcon from '@mui/icons-material/RateReviewOutlined'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '../../../components/ui/Badge'
 import { Button } from '../../../components/ui/Button'
@@ -9,6 +10,7 @@ import type { Player } from '../types'
 
 export interface RowHandlers {
   onApprove: (player: Player) => void
+  onApproveAsReviewer: (player: Player) => void
   onRemove: (player: Player) => void
   onEdit: (player: Player) => void
 }
@@ -82,6 +84,15 @@ export function RowActions({
       >
         {mobile && <CheckOutlinedIcon fontSize="small" aria-hidden="true" />}
         {t('teams.approve')}
+      </Button>
+      <Button
+        size={mobile ? 'icon' : 'sm'}
+        disabled={busy}
+        aria-label={t('teams.approveReviewerPlayer', { name: player.display_name })}
+        title={t('teams.approveReviewerPlayer', { name: player.display_name })}
+        onClick={() => handlers.onApproveAsReviewer(player)}
+      >
+        <RateReviewOutlinedIcon sx={{ fontSize: 18 }} aria-hidden="true" />
       </Button>
       <Button
         size={mobile ? 'icon' : 'sm'}

@@ -108,6 +108,13 @@ async def test_register_list_then_assign_existing_player(
     response = await client.post(f"/events/{EVENT_ID}/players/{PLAYER_ID}/approve")
     assert response.status_code == 200
     assert response.json()["status"] == "approved"
+    assert repositories[0].approve.await_args.args == (EVENT_ID, PLAYER_ID, None)
+
+    response = await client.post(
+        f"/events/{EVENT_ID}/players/{PLAYER_ID}/approve", json={"role": "reviewer"}
+    )
+    assert response.status_code == 200
+    assert repositories[0].approve.await_args.args == (EVENT_ID, PLAYER_ID, "reviewer")
 
     response = await client.patch(
         f"/events/{EVENT_ID}/players/{PLAYER_ID}", json={"team_id": TEAM_ID}

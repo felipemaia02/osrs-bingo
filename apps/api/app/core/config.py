@@ -64,6 +64,8 @@ class Settings(BaseSettings):
     # Maintenance mode (feature 028): only admins can use the API while it's on.
     maintenance_mode: bool = False
     maintenance_message: str | None = Field(default=None, max_length=280)
+    # Seasonal look (feature 080): purely decorative, sent to the web app through GET /status.
+    christmas_theme_enabled: bool = False
 
     @field_validator("maintenance_message")
     @classmethod

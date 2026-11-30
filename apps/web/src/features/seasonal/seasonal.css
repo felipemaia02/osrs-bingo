@@ -1,0 +1,96 @@
+/* Christmas look (feature 080). Everything here is keyed off <html data-season="christmas">,
+   set only while the API flag is on, and draws on pseudo-elements that never take clicks.
+   Game information (difficulty, progress, status) is never covered or recoloured (BR-001). */
+
+/* Garland of lights along the top of the board grid. */
+[data-season='christmas'] [data-board-frame] {
+  position: relative;
+  padding-top: 22px;
+}
+
+[data-season='christmas'] [data-board-frame]::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 18px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 11px, theme('colors.rs.xmas-red') 4.5px, transparent 5px) 0 0 /
+      54px 18px repeat-x,
+    radial-gradient(circle at 50% 11px, theme('colors.rs.xmas-green') 4.5px, transparent 5px) 18px
+      0 / 54px 18px repeat-x,
+    radial-gradient(circle at 50% 11px, theme('colors.rs.gold-bright') 4.5px, transparent 5px) 36px
+      0 / 54px 18px repeat-x,
+    linear-gradient(theme('colors.rs.xmas-wire'), theme('colors.rs.xmas-wire')) 0 4px / 100% 2px
+      no-repeat;
+  animation: xmas-twinkle 2.4s ease-in-out infinite alternate;
+}
+
+/* Snow resting on the top edge of each tile. */
+[data-season='christmas'] [data-board-tile]::after {
+  content: '';
+  position: absolute;
+  top: -4px;
+  right: -1px;
+  left: -1px;
+  height: 8px;
+  pointer-events: none;
+  border-radius: 4px 4px 0 0;
+  background:
+    radial-gradient(circle at 10px 3px, theme('colors.rs.xmas-snow') 5px, transparent 5.5px) 0 0 /
+      20px 8px repeat-x,
+    linear-gradient(theme('colors.rs.xmas-snow'), theme('colors.rs.xmas-snow')) 0 0 / 100% 3px
+      no-repeat;
+  opacity: 0.9;
+}
+
+/* Mini-map cells are small: a thinner cap that stays clear of the difficulty star. */
+[data-season='christmas'] [data-board-tile='compact']::after {
+  top: -3px;
+  height: 5px;
+  background:
+    radial-gradient(circle at 6px 2px, theme('colors.rs.xmas-snow') 3px, transparent 3.5px) 0 0 /
+      12px 5px repeat-x,
+    linear-gradient(theme('colors.rs.xmas-snow'), theme('colors.rs.xmas-snow')) 0 0 / 100% 2px
+      no-repeat;
+}
+
+/* A sprig of holly on the logo. */
+[data-season='christmas'] [data-wordmark] {
+  position: relative;
+}
+
+[data-season='christmas'] [data-wordmark]::after {
+  content: '';
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  width: 26px;
+  height: 18px;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 12px 10px, theme('colors.rs.xmas-red') 3px, transparent 3.5px),
+    radial-gradient(circle at 16px 13px, theme('colors.rs.xmas-red') 3px, transparent 3.5px),
+    radial-gradient(
+      ellipse 8px 4px at 7px 8px,
+      theme('colors.rs.xmas-green') 95%,
+      transparent 100%
+    ),
+    radial-gradient(
+      ellipse 8px 4px at 20px 7px,
+      theme('colors.rs.xmas-green') 95%,
+      transparent 100%
+    );
+}
+
+@keyframes xmas-twinkle {
+  from {
+    opacity: 0.75;
+  }
+
+  to {
+    opacity: 1;
+  }
+}

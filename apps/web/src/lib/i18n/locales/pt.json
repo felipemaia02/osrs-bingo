@@ -305,6 +305,7 @@
     "approveAll": "Aprovar todos os pendentes",
     "approve": "Aprovar",
     "approvePlayer": "Aprovar {{name}}",
+    "approveReviewerPlayer": "Aprovar {{name}} como revisor",
     "remove": "Remover inscrição",
     "removePlayer": "Remover {{name}}",
     "removeTitle": "Remover inscrição?",
@@ -322,7 +323,8 @@
       "selectedRemoved_other": "{{count}} removidos.",
       "skipped_one": "{{count}} ignorado porque já tinha mudado.",
       "skipped_other": "{{count}} ignorados porque já tinham mudado.",
-      "teamUpdated": "Time atualizado."
+      "teamUpdated": "Time atualizado.",
+      "approvedReviewer": "{{name}} aprovado como revisor."
     },
     "errors": {
       "duplicatePlayer": "Você ou este nome do OSRS já possui uma inscrição neste evento.",
@@ -1370,11 +1372,13 @@
       "confirmed": "Regras confirmadas",
       "yourAccount": "sua conta",
       "summary": {
-        "board": "Todos os times jogam o mesmo board. Ele fica congelado quando o evento começa.",
+        "board": "Todos os times jogam o mesmo board. Ele fica congelado quando o evento começa; esclarecimentos entram nas regras com a data.",
         "progress": "Cada drop aceito adiciona <b>progresso</b> a um card. O card vale seus pontos uma vez, quando o progresso atinge o requisito.",
-        "screenshots": "Você envia seus drops com uma screenshot, e um admin revisa.",
-        "teams": "Os admins definem os times. Você só vê o progresso do seu time.",
-        "buyIn": "O buy-in é pago a um admin, que registra o pagamento."
+        "preverification": "Alguns cards pedem uma screenshot de <b>pré-verificação</b> antes de começar. Os detalhes do card avisam quando.",
+        "screenshots": "Envie cada drop com uma screenshot. Admins, capitães e revisores dos <b>outros</b> times revisam — nunca alguém do seu próprio time.",
+        "lines": "Linhas e colunas completas dão pontos bônus ao time. Os cards da linha bônus pontuam sozinhos.",
+        "teams": "Os admins aprovam os jogadores e fazem o draft de times equilibrados. Você só vê o progresso do seu time.",
+        "buyIn": "O valor do buy-in aparece quando você se inscreve. Como pagar está explicado nas regras do evento."
       },
       "agreements": {
         "rules": "Li as regras do bingo acima.",
@@ -1384,7 +1388,7 @@
     },
     "buyIn": {
       "title": "Buy-in e envio",
-      "amount": "Buy-in: <b>{{amount}}</b>. Pague a qualquer admin no jogo; ele marca como recebido aqui.",
+      "amount": "Buy-in: <b>{{amount}}</b>. Como pagar está explicado nas regras do evento; seu status aqui muda quando o pagamento for recebido.",
       "none": "Este evento não tem buy-in.",
       "notPaid": "Ainda não pago",
       "summary": "Buy-in: ainda não pago"
@@ -1646,7 +1650,7 @@
       },
       "teams": {
         "title": "Os times são escolhidos",
-        "text": "Os admins aprovam os jogadores e os capitães escolhem os times."
+        "text": "Os admins aprovam os jogadores e fazem o draft dos times."
       },
       "drops": {
         "title": "Pegue drops, faça pontos",

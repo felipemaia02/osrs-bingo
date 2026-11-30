@@ -13,6 +13,7 @@ import { useAdministrators, useTeamMutations } from '../hooks/useTeams'
 import {
   BUY_IN_STATUSES,
   PARTICIPANT_ROLES,
+  needsTeam,
   type BuyInStatus,
   type ParticipantRole,
   type Player,
@@ -129,7 +130,7 @@ export function ParticipantModal({
             className={`${FIELD_CLASS} font-normal`}
           >
             <option value="">{t('teams.roles.none')}</option>
-            {PARTICIPANT_ROLES.map((option) => (
+            {PARTICIPANT_ROLES.filter((option) => !needsTeam(option, player)).map((option) => (
               <option key={option} value={option}>
                 {t(`teams.roles.${option}`)}
               </option>

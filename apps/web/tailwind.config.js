@@ -31,7 +31,22 @@ export default {
                     'info-text': '#a9cde2',
                     'info-bg': '#13202a',
                     'info-banner-text': '#cfe2ee',
+                    // Christmas theme (feature 080), only while CHRISTMAS_THEME_ENABLED is on.
+                    'xmas-snow': '#f4efe4',
+                    'xmas-red': '#c4423a',
+                    'xmas-green': '#4e8a4f',
+                    'xmas-wire': '#2f4a2c',
                 },
+            },
+            keyframes: {
+                'xmas-fall': {
+                    '0%': { transform: 'translate3d(0, -2vh, 0)' },
+                    '50%': { transform: 'translate3d(18px, 50vh, 0)' },
+                    '100%': { transform: 'translate3d(-6px, 104vh, 0)' },
+                },
+            },
+            animation: {
+                'xmas-fall': 'xmas-fall 12s linear infinite',
             },
             fontFamily: {
                 display: ['"Cinzel"', '"Georgia"', 'serif'],

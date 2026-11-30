@@ -305,6 +305,7 @@
     "approveAll": "Approve all pending",
     "approve": "Approve",
     "approvePlayer": "Approve {{name}}",
+    "approveReviewerPlayer": "Approve {{name}} as reviewer",
     "remove": "Remove registration",
     "removePlayer": "Remove {{name}}",
     "removeTitle": "Remove registration?",
@@ -322,7 +323,8 @@
       "selectedRemoved_other": "{{count}} removed.",
       "skipped_one": "{{count}} skipped because it had already changed.",
       "skipped_other": "{{count}} skipped because they had already changed.",
-      "teamUpdated": "Team updated."
+      "teamUpdated": "Team updated.",
+      "approvedReviewer": "{{name}} approved as reviewer."
     },
     "errors": {
       "duplicatePlayer": "You or this OSRS name already have a registration in this event.",
@@ -1372,11 +1374,13 @@
       "confirmed": "Rules confirmed",
       "yourAccount": "your account",
       "summary": {
-        "board": "Every team plays the same board. It's frozen once the event starts.",
+        "board": "Every team plays the same board. It's frozen once the event starts; clarifications are added to the rules with their date.",
         "progress": "Each accepted drop adds <b>progress</b> to a tile. A tile is worth its points once, when progress reaches its requirement.",
-        "screenshots": "You submit your drops with a screenshot, and an admin reviews them.",
-        "teams": "Admins set the teams. You only see your own team's progress.",
-        "buyIn": "The buy-in is paid to an admin, who records it."
+        "preverification": "Some tiles need a <b>pre-verification</b> screenshot before you start. The tile's details say when.",
+        "screenshots": "Submit each drop with a screenshot. Admins, captains and reviewers of the <b>other</b> teams review it — never someone from your own team.",
+        "lines": "Full rows and columns give your team bonus points. Bonus-row cards score on their own.",
+        "teams": "Admins approve players and draft balanced teams. You only see your own team's progress.",
+        "buyIn": "The buy-in amount is shown when you join. How to pay is explained in the event rules."
       },
       "agreements": {
         "rules": "I've read the bingo rules above.",
@@ -1386,7 +1390,7 @@
     },
     "buyIn": {
       "title": "Buy-in and send",
-      "amount": "Buy-in: <b>{{amount}}</b>. Pay any admin in game; they'll mark it as received here.",
+      "amount": "Buy-in: <b>{{amount}}</b>. How to pay is explained in the event rules; your status here changes once it's received.",
       "none": "No buy-in for this event.",
       "notPaid": "Not paid yet",
       "summary": "Buy-in status: not paid yet"
@@ -1648,7 +1652,7 @@
       },
       "teams": {
         "title": "Teams are drafted",
-        "text": "Admins approve players and the captains pick the teams."
+        "text": "Admins approve the players and draft the teams."
       },
       "drops": {
         "title": "Get drops, score points",

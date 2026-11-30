@@ -35,6 +35,12 @@ Existing tokens in `apps/web/tailwind.config.js` already match the base palette.
 | `info-text` **new** | `#a9cde2` | Info badge text |
 | `info-bg` **new** | `#13202a` | Info badge and banner background |
 | `info-banner-text` **new** | `#cfe2ee` | Info banner body text |
+| `xmas-snow` | `#f4efe4` | Christmas theme (080): snowflakes, snow caps on tiles |
+| `xmas-red` | `#c4423a` | Christmas theme (080): garland bulbs, holly berries |
+| `xmas-green` | `#4e8a4f` | Christmas theme (080): garland bulbs, holly leaves |
+| `xmas-wire` | `#2f4a2c` | Christmas theme (080): garland wire |
+
+The `xmas-*` tokens are used only while `CHRISTMAS_THEME_ENABLED` is on (`<html data-season="christmas">`, styles in `features/seasonal/seasonal.css`). Decorations sit on pseudo-elements, never take clicks and never cover or recolour game information.
 
 No generic Tailwind whites or grays.
 

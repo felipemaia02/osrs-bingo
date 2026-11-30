@@ -133,7 +133,9 @@ vi.mock('../src/features/profiles/api/profileApi', () => ({
 }))
 
 vi.mock('../src/features/maintenance/siteStatusApi', () => ({
-  fetchSiteStatus: vi.fn().mockResolvedValue({ maintenance: false, message: null }),
+  fetchSiteStatus: vi
+    .fn()
+    .mockResolvedValue({ maintenance: false, message: null, christmas_theme: false }),
 }))
 
 vi.mock('../src/features/balance/api', () => ({

@@ -69,6 +69,13 @@ export type BuyInStatus = 'pending' | 'paid'
 export type ParticipantRole = 'captain' | 'reviewer'
 export const BUY_IN_STATUSES: BuyInStatus[] = ['pending', 'paid']
 export const PARTICIPANT_ROLES: ParticipantRole[] = ['captain', 'reviewer']
+/** Captains lead a team; reviewers can be chosen before the draft (079). */
+const ROLES_NEEDING_TEAM: ReadonlySet<ParticipantRole> = new Set(['captain'])
+
+/** The role can't be given yet because the player has no team (079 FR-004). */
+export function needsTeam(role: ParticipantRole, player: Pick<Player, 'team_id'>): boolean {
+  return ROLES_NEEDING_TEAM.has(role) && !player.team_id
+}
 
 export interface ParticipationPayload {
   role: ParticipantRole | null
