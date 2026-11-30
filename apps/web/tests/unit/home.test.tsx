@@ -260,7 +260,9 @@ describe('Events and rules on the home page (068)', () => {
     renderApp(<HomePage />, '/')
 
     const rules = await screen.findByRole('region', { name: 'Rules' })
-    expect(within(rules).getAllByRole('listitem')).toHaveLength(5)
+    expect(within(rules).getAllByRole('listitem')).toHaveLength(7)
+    expect(within(rules).getByText(/How to pay is explained in the event rules/)).toBeInTheDocument()
+    expect(within(rules).queryByText(/paid to an admin/i)).toBeNull()
     await user.click(within(rules).getByRole('button', { name: 'Read all rules' }))
 
     const dialog = screen.getByRole('dialog', { name: 'Rules' })

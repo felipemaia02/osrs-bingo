@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
 import AddPhotoAlternateOutlinedIcon from '@mui/icons-material/AddPhotoAlternateOutlined'
+import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined'
 import GridViewOutlinedIcon from '@mui/icons-material/GridViewOutlined'
 import GroupsOutlinedIcon from '@mui/icons-material/GroupsOutlined'
 import PaymentsOutlinedIcon from '@mui/icons-material/PaymentsOutlined'
+import TableRowsOutlinedIcon from '@mui/icons-material/TableRowsOutlined'
 import TrendingUpOutlinedIcon from '@mui/icons-material/TrendingUpOutlined'
 
 export interface RuleSummaryItem {
@@ -16,7 +18,9 @@ const ICON_SX = { fontSize: 18 }
 const RULE_SUMMARY: RuleSummaryItem[] = [
   { key: 'board', icon: <GridViewOutlinedIcon sx={ICON_SX} /> },
   { key: 'progress', icon: <TrendingUpOutlinedIcon sx={ICON_SX} /> },
+  { key: 'preverification', icon: <FactCheckOutlinedIcon sx={ICON_SX} /> },
   { key: 'screenshots', icon: <AddPhotoAlternateOutlinedIcon sx={ICON_SX} /> },
+  { key: 'lines', icon: <TableRowsOutlinedIcon sx={ICON_SX} /> },
   { key: 'teams', icon: <GroupsOutlinedIcon sx={ICON_SX} /> },
   { key: 'buyIn', icon: <PaymentsOutlinedIcon sx={ICON_SX} /> },
 ]

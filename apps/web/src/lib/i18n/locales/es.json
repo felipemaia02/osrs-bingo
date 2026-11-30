@@ -1370,11 +1370,13 @@
       "confirmed": "Reglas confirmadas",
       "yourAccount": "tu cuenta",
       "summary": {
-        "board": "Todos los equipos juegan el mismo tablero. Se congela cuando empieza el evento.",
+        "board": "Todos los equipos juegan el mismo tablero. Se congela cuando empieza el evento; las aclaraciones se añaden a las reglas con su fecha.",
         "progress": "Cada drop aceptado añade <b>progreso</b> a una casilla. La casilla vale sus puntos una vez, cuando el progreso llega al requisito.",
-        "screenshots": "Envías tus drops con una captura de pantalla y un admin los revisa.",
-        "teams": "Los admins forman los equipos. Solo ves el progreso de tu equipo.",
-        "buyIn": "El buy-in se paga a un admin, que lo registra."
+        "preverification": "Algunas casillas piden una captura de <b>preverificación</b> antes de empezar. Los detalles de la casilla indican cuándo.",
+        "screenshots": "Envía cada drop con una captura. Admins, capitanes y revisores de los <b>otros</b> equipos lo revisan — nunca alguien de tu propio equipo.",
+        "lines": "Las filas y columnas completas dan puntos extra a tu equipo. Las casillas de la fila extra puntúan por sí solas.",
+        "teams": "Los admins aprueban a los jugadores y hacen el draft de equipos equilibrados. Solo ves el progreso de tu equipo.",
+        "buyIn": "El importe del buy-in se muestra al inscribirte. Cómo pagar se explica en las reglas del evento."
       },
       "agreements": {
         "rules": "He leído las reglas del bingo de arriba.",
@@ -1384,7 +1386,7 @@
     },
     "buyIn": {
       "title": "Buy-in y envío",
-      "amount": "Buy-in: <b>{{amount}}</b>. Paga a cualquier admin en el juego; lo marcará como recibido aquí.",
+      "amount": "Buy-in: <b>{{amount}}</b>. Cómo pagar se explica en las reglas del evento; tu estado aquí cambia cuando se reciba.",
       "none": "Este evento no tiene buy-in.",
       "notPaid": "Aún no pagado",
       "summary": "Buy-in: aún no pagado"
@@ -1646,7 +1648,7 @@
       },
       "teams": {
         "title": "Se eligen los equipos",
-        "text": "Los admins aprueban a los jugadores y los capitanes eligen los equipos."
+        "text": "Los admins aprueban a los jugadores y hacen el draft de los equipos."
       },
       "drops": {
         "title": "Consigue drops, suma puntos",

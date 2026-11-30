@@ -176,8 +176,16 @@ describe('Join event', () => {
 
     expect(await screen.findByText('No buy-in for this event.')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: '4 · Send your request' })).toBeInTheDocument()
-    expect(screen.queryByText('The buy-in is paid to an admin, who records it.')).toBeNull()
+    expect(screen.queryByText(/How to pay is explained in the event rules/)).toBeNull()
     expect(screen.queryByText('Not paid yet')).toBeNull()
+  })
+
+  it('points to the event rules for the buy-in instead of an admin (078)', async () => {
+    vi.mocked(fetchEvents).mockResolvedValue([{ ...EVENT, buy_in: '5M gp' }])
+    renderJoin()
+
+    expect(await screen.findByText(/your status here changes once it's received/)).toBeInTheDocument()
+    expect(screen.queryByText(/admin in game/i)).toBeNull()
   })
 
   it('limits teammates to three and keeps API errors on the page', async () => {
