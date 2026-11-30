@@ -6,6 +6,8 @@ import { AppShell } from '../../src/components/common/AppShell'
 import { fetchSession } from '../../src/features/auth/api/authApi'
 import { fetchEvents } from '../../src/features/events/api/eventsApi'
 import type { BingoEvent, EventStatus } from '../../src/features/events/types'
+import { fetchSiteStatus } from '../../src/features/maintenance/siteStatusApi'
+import { MOBILE_FLAKES, snowflakes } from '../../src/features/seasonal/snowflakes'
 import { fetchPlayers } from '../../src/features/teams/api/teamsApi'
 import { renderApp } from '../render'
 
@@ -195,5 +197,40 @@ describe('App shell v2', () => {
     }
     expect(screen.queryByText('Play')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Overview' })).not.toBeInTheDocument()
+  })
+})
+
+describe('Christmas theme (feature 080)', () => {
+  afterEach(() => document.documentElement.removeAttribute('data-season'))
+
+  it('stays off by default', async () => {
+    renderApp(<AppShell>Board content</AppShell>)
+    expect(await screen.findByText('Board content')).toBeInTheDocument()
+    await waitFor(() => expect(fetchSiteStatus).toHaveBeenCalled())
+    expect(screen.queryByTestId('snowfall')).toBeNull()
+    expect(document.documentElement.getAttribute('data-season')).toBeNull()
+  })
+
+  it('lets it snow and decorates the page when the API flag is on', async () => {
+    vi.mocked(fetchSiteStatus).mockResolvedValue({
+      maintenance: false,
+      message: null,
+      christmas_theme: true,
+    })
+    const { unmount } = renderApp(<AppShell>Board content</AppShell>)
+    const snow = await screen.findByTestId('snowfall')
+    expect(snow).toHaveAttribute('aria-hidden', 'true')
+    expect(snow.className).toContain('pointer-events-none')
+    expect(snow.className).toContain('motion-reduce:hidden')
+    expect(document.documentElement.getAttribute('data-season')).toBe('christmas')
+    unmount()
+    expect(document.documentElement.getAttribute('data-season')).toBeNull()
+  })
+
+  it('keeps the sky light, with fewer flakes on mobile', () => {
+    const flakes = snowflakes()
+    expect(flakes.length).toBeLessThanOrEqual(40)
+    expect(flakes.filter((flake) => flake.mobile)).toHaveLength(MOBILE_FLAKES)
+    expect(flakes.every((flake) => flake.left >= 0 && flake.left <= 100)).toBe(true)
   })
 })

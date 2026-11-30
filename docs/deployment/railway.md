@@ -81,6 +81,12 @@ Maintenance mode (feature 028), optional on **api**:
 
 Changing them restarts the `api` service (about a minute). Players then see "The world is being updated" with the message, and the API answers their requests with 503; `/health`, `/status` and the Discord login stay open so admins can log in and test before reopening. Admins see a "Maintenance mode is on" banner.
 
+Seasonal look (feature 080), optional on **api**:
+
+| Variable | Value |
+|---|---|
+| `CHRISTMAS_THEME_ENABLED` | `true` shows falling snow and a festive board to everyone; `false` (default) turns it off. Read by the web app from `GET /status`, so no web rebuild is needed |
+
 DropTracker drop ingestion (feature 029), optional on **api**:
 
 | Variable | Value |

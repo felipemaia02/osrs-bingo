@@ -42,7 +42,11 @@ async def test_players_get_503_while_status_and_health_stay_open(
 
     assert blocked.status_code == 503
     assert blocked.json() == {"detail": "Maintenance in progress"}
-    assert status.json() == {"maintenance": True, "message": "Back at 20:00 UTC"}
+    assert status.json() == {
+        "maintenance": True,
+        "message": "Back at 20:00 UTC",
+        "christmas_theme": False,
+    }
     assert health.status_code == 200
 
 
@@ -56,4 +60,16 @@ async def test_admins_keep_using_the_api(client: AsyncClient, maintenance: Async
 
 
 async def test_nothing_changes_when_maintenance_is_off(client: AsyncClient) -> None:
-    assert (await client.get("/status")).json() == {"maintenance": False, "message": None}
+    assert (await client.get("/status")).json() == {
+        "maintenance": False,
+        "message": None,
+        "christmas_theme": False,
+    }
+
+
+async def test_status_reports_the_christmas_theme_flag(
+    client: AsyncClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """080 FR-001: the flag only needs an API restart."""
+    monkeypatch.setattr(settings, "christmas_theme_enabled", True)
+    assert (await client.get("/status")).json()["christmas_theme"] is True

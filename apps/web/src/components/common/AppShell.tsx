@@ -9,6 +9,7 @@ import { isNetworkError } from '../../lib/api'
 import { LanguageMenuButton, LanguageSwitcher } from './LanguageSwitcher'
 import { MaintenanceScreen, OfflineScreen } from './status/StatusScreens'
 import { useSiteStatus } from '../../features/maintenance/siteStatus'
+import { ChristmasTheme } from '../../features/seasonal/components/ChristmasTheme'
 import { ProfileSetupNotice } from '../../features/profiles/components/ProfileSetupNotice'
 import ConstructionOutlinedIcon from '@mui/icons-material/ConstructionOutlined'
 import { useReviewAccess } from '../../features/submissions/hooks/useReviewAccess'
@@ -32,6 +33,7 @@ export function AppShell({ children, desktopPadding = DEFAULT_DESKTOP_PADDING }:
   const isAdmin = session.data?.is_admin === true
   const siteStatus = useSiteStatus()
   const maintenance = siteStatus.data?.maintenance === true
+  const christmas = siteStatus.data?.christmas_theme === true
   const registrations = useDraftRegistrationCounts(isAdmin)
   // Captains and reviewers of the active event review the other teams (064).
   const { teamReviewer } = useReviewAccess()
@@ -39,6 +41,7 @@ export function AppShell({ children, desktopPadding = DEFAULT_DESKTOP_PADDING }:
 
   return (
     <div className="flex min-h-screen flex-col bg-rs-canvas text-rs-text">
+      {christmas && <ChristmasTheme />}
       <header className="sticky top-0 z-30 border-b border-rs-border bg-rs-inset">
         <div className="hidden h-16 items-center gap-4 px-6 md:flex">
           <Wordmark />

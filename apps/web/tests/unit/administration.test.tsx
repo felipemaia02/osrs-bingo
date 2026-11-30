@@ -303,6 +303,7 @@ describe('maintenance mode (feature 028)', () => {
     vi.mocked(fetchSiteStatus).mockResolvedValue({
       maintenance: true,
       message: 'Back at 20:00 UTC.',
+      christmas_theme: false,
     })
   })
 

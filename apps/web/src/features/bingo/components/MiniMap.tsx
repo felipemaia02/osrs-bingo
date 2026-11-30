@@ -55,6 +55,7 @@ export function MiniMap({ tiles, size, matches, summary, currentId, onSelect }: 
           tier: t(`tile.tier.${tile.tier}`),
         })}
         aria-pressed={tile.id === currentId}
+        data-board-tile="compact"
         className={`relative flex min-h-[48px] min-w-0 flex-col items-center justify-center rounded-[3px] border px-0.5 pb-1 pt-2.5 text-[10px] font-bold leading-[1.1] ${
           hit
             ? 'border-rs-gold-bright bg-rs-gold-bright text-rs-canvas'
@@ -86,6 +87,7 @@ export function MiniMap({ tiles, size, matches, summary, currentId, onSelect }: 
   return (
     <section
       aria-label={t('board.miniMap.label')}
+      data-board-frame
       className="flex flex-col gap-1.5 rounded border border-rs-border bg-rs-surface p-2.5"
     >
       <div className="flex items-baseline justify-between">

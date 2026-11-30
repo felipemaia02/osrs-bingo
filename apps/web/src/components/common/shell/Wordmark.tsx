@@ -10,6 +10,7 @@ export function Wordmark({ compact = false }: { compact?: boolean }) {
     <Link
       to="/"
       aria-label={t('shell.home')}
+      data-wordmark
       className="flex shrink-0 items-center gap-2.5 rounded-[3px] no-underline"
     >
       <img src={SHIELD_SRC} alt="" className={compact ? 'h-8 w-auto' : 'h-10 w-auto'} />

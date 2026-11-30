@@ -32,6 +32,7 @@ export function TileCard({ tile, match, selected, onSelect }: TileCardProps) {
       onClick={() => onSelect(tile)}
       aria-label={label}
       aria-pressed={selected}
+      data-board-tile
       className={`relative flex min-h-[138px] min-w-0 flex-col gap-1.5 rounded border p-[7px] text-left text-rs-text transition-opacity ${
         complete ? 'bg-rs-success-bg' : 'bg-rs-surface'
       } ${
