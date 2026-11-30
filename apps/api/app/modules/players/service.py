@@ -43,7 +43,8 @@ TEAMMATE_IS_SELF = "You can't pick yourself as a teammate"
 TEAMMATE_UNKNOWN = "Preferred teammate not found"
 ROLE_NEEDS_APPROVAL = "Only approved players can have a role"
 TEAM_ROLE_NEEDS_TEAM = "Assign a team before giving this player a team role"
-TEAM_ROLES = {ParticipantRole.CAPTAIN, ParticipantRole.REVIEWER}
+# Reviewers can be chosen before the draft (079); captains lead a team, so they need one.
+ROLES_NEEDING_TEAM = {ParticipantRole.CAPTAIN}
 CAPTAIN_TAKEN = "This team already has a captain"
 BUY_IN_ADMIN_UNKNOWN = "Choose a current administrator"
 PARTICIPANT_CHANGED = "This registration changed meanwhile. Reload and try again"
@@ -189,9 +190,14 @@ class PlayerService:
         document = await self._players.get_for_user(event_id, user_id)
         return for_event(to_player_response(document), event) if document else None
 
-    async def approve(self, event_id: str, player_id: str) -> PlayerResponse:
+    async def approve(
+        self, event_id: str, player_id: str, role: ParticipantRole | None = None
+    ) -> PlayerResponse:
+        """Approves a pending registration, optionally as reviewer in the same write (079)."""
+        if role in ROLES_NEEDING_TEAM:
+            raise ConflictError(TEAM_ROLE_NEEDS_TEAM)
         await self._require_open_event(event_id)
-        document = await self._players.approve(event_id, player_id)
+        document = await self._players.approve(event_id, player_id, role)
         if document is None:
             await self._raise_transition_error(
                 event_id, player_id, "Only pending registrations can be approved"
@@ -301,7 +307,7 @@ class PlayerService:
             return
         if player.get("status") != RegistrationStatus.APPROVED:
             raise ConflictError(ROLE_NEEDS_APPROVAL)
-        if role in TEAM_ROLES and player["team_id"] is None:
+        if role in ROLES_NEEDING_TEAM and player["team_id"] is None:
             raise ConflictError(TEAM_ROLE_NEEDS_TEAM)
 
     async def _buy_in_change(

@@ -10,6 +10,7 @@ from app.modules.bots.dependencies import BotCallerDependency
 from app.modules.events.repository import EventRepository
 from app.modules.players.repository import PlayerRepository
 from app.modules.players.schemas import (
+    ApprovalRequest,
     ApprovalResponse,
     BotRosterResponse,
     DraftSave,
@@ -126,9 +127,13 @@ async def remove_selected(
 @router.post("/{player_id}/approve", response_model=PlayerResponse)
 @audited("registration.approved", resource_id="player_id")
 async def approve_player(
-    event_id: str, player_id: str, admin: AdminDependency, service: PlayerServiceDependency
+    event_id: str,
+    player_id: str,
+    admin: AdminDependency,
+    service: PlayerServiceDependency,
+    payload: ApprovalRequest | None = None,
 ) -> PlayerResponse:
-    return await service.approve(event_id, player_id)
+    return await service.approve(event_id, player_id, payload.role if payload else None)
 
 
 @router.patch("/{player_id}", response_model=PlayerResponse)

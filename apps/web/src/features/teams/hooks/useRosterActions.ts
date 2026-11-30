@@ -52,6 +52,15 @@ export function useRosterActions(eventId: string) {
         await mutations.approvePlayer.mutateAsync({ eventId, playerId: player.id })
         return t('teams.feedback.approved')
       }),
+    approveAsReviewer: (player: Player) =>
+      run(async () => {
+        await mutations.approvePlayer.mutateAsync({
+          eventId,
+          playerId: player.id,
+          role: 'reviewer',
+        })
+        return t('teams.feedback.approvedReviewer', { name: player.display_name })
+      }),
     approveAll: () =>
       run(async () => {
         await mutations.approveAllPlayers.mutateAsync({ eventId })

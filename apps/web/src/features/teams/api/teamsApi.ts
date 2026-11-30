@@ -39,8 +39,22 @@ export const createPlayer = async ({
 }) => (await apiClient.post<Player>(`/events/${eventId}/players`, payload)).data
 export const fetchOwnRegistration = async (eventId: string) =>
   (await apiClient.get<Player | null>(`/events/${eventId}/players/me`)).data
-export const approvePlayer = async ({ eventId, playerId }: { eventId: string; playerId: string }) =>
-  (await apiClient.post<Player>(`/events/${eventId}/players/${playerId}/approve`)).data
+/** Approves a pending registration; `role: 'reviewer'` makes them reviewer in the same step (079). */
+export const approvePlayer = async ({
+  eventId,
+  playerId,
+  role = null,
+}: {
+  eventId: string
+  playerId: string
+  role?: 'reviewer' | null
+}) =>
+  (
+    await apiClient.post<Player>(
+      `/events/${eventId}/players/${playerId}/approve`,
+      role ? { role } : undefined,
+    )
+  ).data
 export const approveAllPlayers = async ({ eventId }: { eventId: string }) =>
   (await apiClient.post<{ approved_count: number }>(`/events/${eventId}/players/approve-all`)).data
 export const removePlayer = async ({ eventId, playerId }: { eventId: string; playerId: string }) =>

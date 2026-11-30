@@ -139,6 +139,31 @@ it('shows approval conflicts without assigning a team', async () => {
   expect(screen.queryByLabelText('Team for Thunder Crab')).not.toBeInTheDocument()
 })
 
+it('approves a pending player as reviewer in one step (079)', async () => {
+  setPlayers([PLAYER])
+  vi.mocked(api.approvePlayer).mockResolvedValue({ ...PLAYER, status: 'approved', role: 'reviewer' })
+  const user = await openAdministration()
+  await user.click(
+    await screen.findByRole('button', { name: 'Approve Thunder Crab as reviewer' }),
+  )
+  expect(await screen.findByText('Thunder Crab approved as reviewer.')).toBeInTheDocument()
+  expect(vi.mocked(api.approvePlayer).mock.calls[0][0]).toEqual({
+    eventId: EVENT.id,
+    playerId: PLAYER.id,
+    role: 'reviewer',
+  })
+})
+
+it('offers Reviewer but not Captain to players without a team (079)', async () => {
+  setPlayers([PLAYER])
+  const user = await openAdministration()
+  await user.click(await screen.findByRole('button', { name: 'Edit Thunder Crab' }))
+  const dialog = screen.getByRole('dialog', { name: 'Edit Thunder Crab' })
+  const role = within(dialog).getByLabelText('Role')
+  expect(within(role).getByRole('option', { name: 'Reviewer' })).toBeInTheDocument()
+  expect(within(role).queryByRole('option', { name: 'Captain' })).toBeNull()
+})
+
 it('clears privileged UI after logout', async () => {
   const user = await openAdministration()
   await user.click(screen.getAllByRole('button', { name: /account$/ })[0])
@@ -483,7 +508,7 @@ describe('participants and team balance (feature 023)', () => {
   })
 
   it('edits role and buy-in, recording who received the payment', async () => {
-    setPlayers([approved(1, { status: 'pending' })])
+    setPlayers([approved(1, { status: 'pending', team_id: TEAM.id })])
     vi.mocked(fetchSession).mockResolvedValue(ADMIN)
     vi.mocked(api.updateParticipation)
       .mockRejectedValueOnce(

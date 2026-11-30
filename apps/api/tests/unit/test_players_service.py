@@ -17,6 +17,7 @@ from app.modules.players.schemas import (
     DraftAssignment,
     DraftSave,
     JoinRequest,
+    ParticipantRole,
     ParticipationUpdate,
     PlayerListQuery,
     PlayerUpdate,
@@ -419,12 +420,43 @@ async def test_captain_needs_approval_and_a_team_and_is_unique(
         await service.update_participation(EVENT_ID, PLAYER_ID, participation("captain"))
 
     players.get.return_value = registration(RegistrationStatus.APPROVED)
-    for role in ("captain", "reviewer"):
-        with pytest.raises(ConflictError, match="Assign a team"):
-            await service.update_participation(EVENT_ID, PLAYER_ID, participation(role))
+    with pytest.raises(ConflictError, match="Assign a team"):
+        await service.update_participation(EVENT_ID, PLAYER_ID, participation("captain"))
     players.get.return_value = registration(RegistrationStatus.PENDING)
     with pytest.raises(ConflictError, match="Only approved"):
         await service.update_participation(EVENT_ID, PLAYER_ID, participation("reviewer"))
+
+
+async def test_reviewer_needs_no_team(
+    participants: tuple[PlayerService, AsyncMock],
+) -> None:
+    """079 FR-001: reviewers can be chosen before the draft."""
+    service, players = participants
+    players.set_participation.side_effect = None
+    players.get.return_value = registration(RegistrationStatus.APPROVED)
+    await service.update_participation(EVENT_ID, PLAYER_ID, participation("reviewer"))
+    kwargs = players.set_participation.await_args.kwargs
+    assert kwargs["role"] == ParticipantRole.REVIEWER
+    assert kwargs["team_id"] is None
+
+
+async def test_approval_can_make_a_reviewer_but_not_a_captain(
+    repositories: tuple[PlayerService, AsyncMock, AsyncMock, AsyncMock],
+) -> None:
+    """079 FR-002 / BR-001."""
+    service, players, _, _ = repositories
+    players.approve.return_value = {
+        **registration(RegistrationStatus.APPROVED),
+        "role": ParticipantRole.REVIEWER,
+    }
+    response = await service.approve(EVENT_ID, PLAYER_ID, ParticipantRole.REVIEWER)
+    assert response.role == ParticipantRole.REVIEWER
+    players.approve.assert_awaited_once_with(EVENT_ID, PLAYER_ID, ParticipantRole.REVIEWER)
+
+    players.approve.reset_mock()
+    with pytest.raises(ConflictError, match="Assign a team"):
+        await service.approve(EVENT_ID, PLAYER_ID, ParticipantRole.CAPTAIN)
+    players.approve.assert_not_awaited()
 
 
 def test_instructor_is_no_longer_a_role() -> None:

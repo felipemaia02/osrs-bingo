@@ -305,6 +305,7 @@
     "approveAll": "Aprobar todos los pendientes",
     "approve": "Aprobar",
     "approvePlayer": "Aprobar a {{name}}",
+    "approveReviewerPlayer": "Aprobar a {{name}} como revisor",
     "remove": "Eliminar inscripción",
     "removePlayer": "Eliminar a {{name}}",
     "removeTitle": "¿Eliminar inscripción?",
@@ -322,7 +323,8 @@
       "selectedRemoved_other": "{{count}} eliminados.",
       "skipped_one": "{{count}} omitido porque ya había cambiado.",
       "skipped_other": "{{count}} omitidos porque ya habían cambiado.",
-      "teamUpdated": "Equipo actualizado."
+      "teamUpdated": "Equipo actualizado.",
+      "approvedReviewer": "{{name}} aprobado como revisor."
     },
     "errors": {
       "duplicatePlayer": "Tú o este nombre de OSRS ya tenéis una inscripción en este evento.",
