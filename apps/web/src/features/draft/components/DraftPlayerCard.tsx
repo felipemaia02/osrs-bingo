@@ -11,10 +11,8 @@ import { CombatLevels } from '../../profiles/components/CombatLevels'
 import { QuestsLine } from '../../profiles/components/Quests'
 import { useStatFormat } from '../../profiles/hooks/useStatFormat'
 import { zoneLabel } from '../../profiles/timezones'
-import type { Skill } from '../../profiles/skills'
 import { LateJoinBadge } from '../../teams/components/RosterRowParts'
 import type { Player } from '../../teams/types'
-import { bossKc, skillLevel, type DraftBoss } from '../filters'
 import { hasAlts } from '../board'
 import { StatValue } from './StatValue'
 import { TierBadge } from '../../profiles/components/TierBadge'
@@ -46,8 +44,6 @@ export function DraftPlayerCard({
   expanded,
   onToggle,
   onOpen,
-  skill,
-  boss,
   picker,
 }: {
   player: Player
@@ -57,10 +53,6 @@ export function DraftPlayerCard({
   onToggle: () => void
   /** Opens the details modal (024, FR-009). */
   onOpen: () => void
-  /** The skill chosen in the filter (032), shown with this player's level. */
-  skill: Skill | null
-  /** The boss chosen in the filter (081), shown with this player's KC. */
-  boss: DraftBoss | null
   /** The "+ Draft" action (076); absent when nobody can be picked. */
   picker?: ReactNode
 }) {
@@ -122,25 +114,10 @@ export function DraftPlayerCard({
               className={size}
             />
           </span>
-          {boss && (
-            <span>
-              {t(`draft.bosses.${boss}`)}{' '}
-              <strong className="text-base tabular-nums text-rs-gold-bright">
-                {format.whole(bossKc(player, boss))}
-              </strong>
-            </span>
-          )}
-          {skill && (
-            <span>
-              {t(`skills.${skill}`)}{' '}
-              <strong className="text-base tabular-nums text-rs-gold-bright">
-                {format.whole(skillLevel(player, skill))}
-              </strong>
-            </span>
-          )}
         </span>
         {picker}
       </div>
+      <BossBadges player={player} />
       {expanded && (
         <div id={detailsId} className="flex flex-col gap-2.5 border-t border-rs-border/45 pt-2.5">
           <PlayerDetails player={player} large={large} />
@@ -157,6 +134,21 @@ export function DraftPlayerCard({
         </div>
       )}
     </article>
+  )
+}
+
+/** The bosses an admin marked this player as doing (feature 084). */
+function BossBadges({ player }: { player: Player }) {
+  const { t } = useTranslation()
+  if (!player.bosses?.length) return null
+  return (
+    <ul aria-label={t('draft.doesBosses')} className="m-0 flex list-none flex-wrap gap-1 p-0">
+      {player.bosses.map((boss) => (
+        <li key={boss}>
+          <Badge tone="neutral">{t(`draft.bossShort.${boss}`)}</Badge>
+        </li>
+      ))}
+    </ul>
   )
 }
 

@@ -275,6 +275,9 @@ class PlayerService:
                 role=payload.role,
                 team_id=player["team_id"],
                 buy_in=buy_in,
+                bosses=[str(boss) for boss in payload.bosses]
+                if payload.bosses is not None
+                else None,
             )
         except CaptainTakenError as exc:
             raise ConflictError(CAPTAIN_TAKEN) from exc

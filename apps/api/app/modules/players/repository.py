@@ -434,12 +434,15 @@ class PlayerRepository:
         role: ParticipantRole | None,
         team_id: ObjectId | None,
         buy_in: dict[str, Any] | None,
+        bosses: builtin_list[str] | None = None,
     ) -> PlayerDocument | None:
-        """Sets role (and buy-in when given) while the registration is still approved and on
-        the same team; None when it changed meanwhile."""
+        """Sets role (and buy-in and bosses when given) while the registration is still
+        approved and on the same team; None when it changed meanwhile."""
         changes: dict[str, Any] = {"role": role, "updated_at": datetime.now(UTC)}
         if buy_in is not None:
             changes["buy_in"] = buy_in
+        if bosses is not None:
+            changes["bosses"] = bosses
         query: dict[str, Any] = {
             "_id": self._object_id(player_id),
             "event_id": self._object_id(event_id),

@@ -38,6 +38,8 @@ class PlayerDocument(TypedDict):
     buy_in: NotRequired[BuyInRecord]
     # captain | reviewer (features 023, 064)
     role: NotRequired[str | None]
+    # Bosses the player does, marked by an admin for the draft (feature 084).
+    bosses: NotRequired[list[str]]
     # Feature 037: late joiners, and when the player was placed in their team.
     joined_late: NotRequired[bool]
     team_assigned_at: NotRequired[datetime | None]

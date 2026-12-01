@@ -436,7 +436,8 @@
       "receivedBy": "Received by",
       "saved": "{{name}} updated.",
       "captainHint": "A captain must be approved and on a team; each team has one captain. Changing their team removes the role.",
-      "reviewHint": "Captains and reviewers review the other teams' submissions, never their own team's."
+      "reviewHint": "Captains and reviewers review the other teams' submissions, never their own team's.",
+      "bosses": "Bosses they do"
     },
     "edit": "Edit",
     "editTeam": "Edit {{name}}",
@@ -1418,18 +1419,7 @@
   },
   "draft": {
     "noCaptain": "No captain yet",
-    "region": "Region",
-    "activity": "Activity",
     "sortBy": "Sort by",
-    "anyActivity": "Any",
-    "regions": {
-      "all": "All regions",
-      "americas": "Americas",
-      "europe": "Europe",
-      "africa": "Africa",
-      "asia": "Asia",
-      "oceania": "Oceania"
-    },
     "sorts": {
       "ehb": "EHB total ↓",
       "kc": "Boss KC total ↓",
@@ -1452,11 +1442,6 @@
       "noAccounts": "No accounts linked (registered before profiles).",
       "playing": "Plays the bingo"
     },
-    "skill": "Skill",
-    "anySkill": "Any",
-    "minLevel": "Min level",
-    "noSkillData_one": "{{count}} player has no skill data yet — they need to “Update from WOM” on My profile.",
-    "noSkillData_other": "{{count}} players have no skill data yet — they need to “Update from WOM” on My profile.",
     "raidsKc": "Raids KC",
     "pick": {
       "allDetails": "All details",
@@ -1502,9 +1487,6 @@
     },
     "boss": "Boss",
     "anyBoss": "Any",
-    "minKc": "Min KC",
-    "noBossData_one": "{{count}} player has no per-boss KC yet — they need to “Update from WOM” on My profile.",
-    "noBossData_other": "{{count}} players have no per-boss KC yet — they need to “Update from WOM” on My profile.",
     "bosses": {
       "doom_of_mokhaiotl": "Doom of Mokhaiotl",
       "alchemical_hydra": "Alchemical Hydra",
@@ -1518,7 +1500,15 @@
       "notCaptain": "Only this event's captains can see the draft.",
       "noEvent": "There is no bingo being drafted right now.",
       "back": "Back to My team"
-    }
+    },
+    "bossShort": {
+      "doom_of_mokhaiotl": "DOM",
+      "alchemical_hydra": "Hydra",
+      "maggot_king": "Maggot King",
+      "theatre_of_blood": "ToB",
+      "the_fractured_archive": "TFA"
+    },
+    "doesBosses": "Bosses this player does"
   },
   "status": {
     "home": "Teleport home",

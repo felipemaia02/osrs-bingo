@@ -436,7 +436,8 @@
       "receivedBy": "Recibido por",
       "saved": "{{name}} actualizado.",
       "captainHint": "El capitán debe estar aprobado y en un equipo; cada equipo tiene un capitán. Cambiar su equipo quita el rol.",
-      "reviewHint": "Capitanes y revisores revisan los envíos de los otros equipos, nunca los del suyo."
+      "reviewHint": "Capitanes y revisores revisan los envíos de los otros equipos, nunca los del suyo.",
+      "bosses": "Jefes que hace"
     },
     "edit": "Editar",
     "editTeam": "Editar {{name}}",
@@ -1416,18 +1417,7 @@
   },
   "draft": {
     "noCaptain": "Aún sin capitán",
-    "region": "Región",
-    "activity": "Actividad",
     "sortBy": "Ordenar por",
-    "anyActivity": "Cualquiera",
-    "regions": {
-      "all": "Todas las regiones",
-      "americas": "Américas",
-      "europe": "Europa",
-      "africa": "África",
-      "asia": "Asia",
-      "oceania": "Oceanía"
-    },
     "sorts": {
       "ehb": "EHB total ↓",
       "kc": "KC de jefes total ↓",
@@ -1450,11 +1440,6 @@
       "noAccounts": "Sin cuentas vinculadas (inscrito antes de los perfiles).",
       "playing": "Juega el bingo"
     },
-    "skill": "Habilidad",
-    "anySkill": "Cualquiera",
-    "minLevel": "Nivel mín.",
-    "noSkillData_one": "{{count}} jugador aún no tiene datos de habilidades — debe pulsar “Actualizar desde WOM” en Mi perfil.",
-    "noSkillData_other": "{{count}} jugadores aún no tienen datos de habilidades — deben pulsar “Actualizar desde WOM” en Mi perfil.",
     "raidsKc": "KC de raids",
     "pick": {
       "allDetails": "Todos los detalles",
@@ -1500,9 +1485,6 @@
     },
     "boss": "Jefe",
     "anyBoss": "Cualquiera",
-    "minKc": "KC mín.",
-    "noBossData_one": "{{count}} jugador aún no tiene KC por jefe — debe pulsar “Actualizar desde WOM” en Mi perfil.",
-    "noBossData_other": "{{count}} jugadores aún no tienen KC por jefe — deben pulsar “Actualizar desde WOM” en Mi perfil.",
     "bosses": {
       "doom_of_mokhaiotl": "Doom of Mokhaiotl",
       "alchemical_hydra": "Alchemical Hydra",
@@ -1516,7 +1498,15 @@
       "notCaptain": "Solo los capitanes de este evento pueden ver el draft.",
       "noEvent": "No hay ningún bingo en draft ahora.",
       "back": "Volver a Mi equipo"
-    }
+    },
+    "bossShort": {
+      "doom_of_mokhaiotl": "DOM",
+      "alchemical_hydra": "Hydra",
+      "maggot_king": "Maggot King",
+      "theatre_of_blood": "ToB",
+      "the_fractured_archive": "TFA"
+    },
+    "doesBosses": "Jefes que hace este jugador"
   },
   "status": {
     "home": "Teletransportarse al inicio",

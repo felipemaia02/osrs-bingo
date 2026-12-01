@@ -4,6 +4,7 @@ from app.modules.events.models import EventDocument
 from app.modules.players.models import PlayerDocument, RosterDocument
 from app.modules.players.schemas import (
     AccountSnapshot,
+    BingoBoss,
     BuyInStatus,
     ParticipantRole,
     PlayerResponse,
@@ -32,6 +33,7 @@ def to_player_response(document: PlayerDocument) -> PlayerResponse:
         joined_late=bool(document.get("joined_late")),
         team_assigned_at=document.get("team_assigned_at"),
         role=ParticipantRole(role) if (role := document.get("role")) else None,
+        bosses=[BingoBoss(boss) for boss in document.get("bosses") or [] if boss in BingoBoss],
         created_at=document["created_at"],
         updated_at=document["updated_at"],
     )

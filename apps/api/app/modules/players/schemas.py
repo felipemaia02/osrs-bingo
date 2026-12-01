@@ -44,6 +44,16 @@ class ParticipantRole(StrEnum):
     REVIEWER = "reviewer"
 
 
+class BingoBoss(StrEnum):
+    """Bosses an admin marks a player as doing, for the draft (feature 084)."""
+
+    DOOM_OF_MOKHAIOTL = "doom_of_mokhaiotl"
+    ALCHEMICAL_HYDRA = "alchemical_hydra"
+    MAGGOT_KING = "maggot_king"
+    THEATRE_OF_BLOOD = "theatre_of_blood"
+    THE_FRACTURED_ARCHIVE = "the_fractured_archive"
+
+
 class ApprovalRequest(BaseModel):
     """Optional role given at approval (feature 079): only `reviewer` is allowed there."""
 
@@ -60,6 +70,13 @@ class ParticipationUpdate(BaseModel):
     role: ParticipantRole | None
     buy_in_status: BuyInStatus
     buy_in_admin_id: str | None = Field(default=None, pattern=OBJECT_ID_PATTERN)
+    # Feature 084; None keeps the stored list.
+    bosses: list[BingoBoss] | None = Field(default=None, max_length=len(BingoBoss))
+
+    @field_validator("bosses")
+    @classmethod
+    def distinct_bosses(cls, value: list[BingoBoss] | None) -> list[BingoBoss] | None:
+        return list(dict.fromkeys(value)) if value is not None else None
 
     @model_validator(mode="after")
     def paid_needs_admin(self) -> "ParticipationUpdate":
@@ -115,6 +132,8 @@ class PlayerResponse(PlayerFields):
     team_id: str | None
     # The player's own role, so the site can show "Review" to captains and reviewers (064).
     role: ParticipantRole | None = None
+    # Bosses an admin marked the player as doing (feature 084).
+    bosses: list[BingoBoss] = Field(default_factory=list)
     created_at: datetime
     updated_at: datetime
 

@@ -1,3 +1,4 @@
+import type { DraftBoss } from '../draft/filters'
 import type { TierInfo } from '../profiles/tier'
 import type { WikiSync } from '../profiles/types'
 import type { Skill } from '../profiles/skills'
@@ -32,6 +33,8 @@ export interface Player extends TierInfo {
   buy_in_status?: BuyInStatus | null
   /** The player's team role (023); also on the player's own registration since 064. */
   role?: ParticipantRole | null
+  /** Bosses an admin marked the player as doing (feature 084). */
+  bosses?: DraftBoss[]
   boss_kc_total?: number | null
   /** Raids KC apart from boss KC (feature 039). */
   raids_kc_total?: number | null
@@ -85,6 +88,8 @@ export interface ParticipationPayload {
   role: ParticipantRole | null
   buy_in_status: BuyInStatus
   buy_in_admin_id: string | null
+  /** Feature 084: bosses the player does; omitted keeps the stored list. */
+  bosses?: DraftBoss[]
 }
 
 export interface TeamBalance {

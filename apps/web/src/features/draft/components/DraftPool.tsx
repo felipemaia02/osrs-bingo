@@ -7,18 +7,12 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '../../../components/ui/Button'
 import { FIELD_CLASS } from '../../../components/ui/fieldClass'
 import { normalizeSearch } from '../../../lib/text/search'
-import { REGIONS } from '../../profiles/timezones'
-import { ACTIVITIES } from '../../profiles/types'
 import type { Player } from '../../teams/types'
-import { InfoBanner } from '../../../components/ui/InfoBanner'
-import { MAX_SKILL_LEVEL, MIN_SKILL_LEVEL, SKILLS, type Skill } from '../../profiles/skills'
 import {
   DEFAULT_FILTER,
-  DRAFT_BOSS_KEYS,
+  DRAFT_BOSSES,
   SORTS,
   visiblePlayers,
-  withoutBossData,
-  withoutSkillData,
   type DraftBoss,
   type DraftFilter,
 } from '../filters'
@@ -40,15 +34,6 @@ export function DraftPool({ players, onDraft, onOpen, actions }: DraftPoolProps)
   const [search, setSearch] = useState('')
   const [filter, setFilter] = useState<DraftFilter>(DEFAULT_FILTER)
   const [expandedId, setExpandedId] = useState<string | null>(null)
-  const skill = filter.skill === 'any' ? null : filter.skill
-  const boss = filter.boss === 'any' ? null : filter.boss
-  const missingSkills = useMemo(() => withoutSkillData(players, filter), [players, filter])
-  const missingBosses = useMemo(() => withoutBossData(players, filter), [players, filter])
-  // Skills sorted by their name in the current language (feature 032).
-  const skillOptions = useMemo(
-    () => [...SKILLS].sort((a, b) => t(`skills.${a}`).localeCompare(t(`skills.${b}`))),
-    [t],
-  )
   const shown = useMemo(() => {
     const text = normalizeSearch(search)
     return visiblePlayers(players, filter).filter((player) =>
@@ -115,74 +100,13 @@ export function DraftPool({ players, onDraft, onOpen, actions }: DraftPoolProps)
           (sort) => setFilter({ ...filter, sort }),
         )}
         {select(
-          t('draft.region'),
-          filter.region,
-          ['all', ...REGIONS] as const,
-          (option) => t(`draft.regions.${option}`),
-          (region) => setFilter({ ...filter, region }),
-        )}
-        {select(
-          t('draft.activity'),
-          filter.activity,
-          ['any', ...ACTIVITIES] as const,
-          (option) =>
-            option === 'any' ? t('draft.anyActivity') : t(`join.activity.short.${option}`),
-          (activity) => setFilter({ ...filter, activity }),
-        )}
-      </div>
-      <div className="flex items-end gap-2">
-        {select(
-          t('draft.skill'),
-          filter.skill,
-          ['any', ...skillOptions] as const,
-          (option) => (option === 'any' ? t('draft.anySkill') : t(`skills.${option}`)),
-          (value: Skill | 'any') => setFilter({ ...filter, skill: value }),
-        )}
-        {skill && (
-          <label className="flex flex-col gap-0.5 text-[11px] font-semibold uppercase tracking-[.08em] text-rs-muted">
-            {t('draft.minLevel')}
-            <input
-              type="number"
-              inputMode="numeric"
-              min={MIN_SKILL_LEVEL}
-              max={MAX_SKILL_LEVEL}
-              value={filter.minLevel ?? ''}
-              onChange={(change) =>
-                setFilter({ ...filter, minLevel: levelOf(change.target.value) })
-              }
-              className={`${FIELD_CLASS} min-h-9 w-20`}
-            />
-          </label>
-        )}
-      </div>
-      <div className="flex items-end gap-2">
-        {select(
           t('draft.boss'),
           filter.boss,
-          ['any', ...DRAFT_BOSS_KEYS] as const,
+          ['any', ...DRAFT_BOSSES] as const,
           (option) => (option === 'any' ? t('draft.anyBoss') : t(`draft.bosses.${option}`)),
           (value: DraftBoss | 'any') => setFilter({ ...filter, boss: value }),
         )}
-        {boss && (
-          <label className="flex flex-col gap-0.5 text-[11px] font-semibold uppercase tracking-[.08em] text-rs-muted">
-            {t('draft.minKc')}
-            <input
-              type="number"
-              inputMode="numeric"
-              min={MIN_KC}
-              value={filter.minKc ?? ''}
-              onChange={(change) => setFilter({ ...filter, minKc: kcOf(change.target.value) })}
-              className={`${FIELD_CLASS} min-h-9 w-20`}
-            />
-          </label>
-        )}
       </div>
-      {missingSkills > 0 && (
-        <InfoBanner>{t('draft.noSkillData', { count: missingSkills })}</InfoBanner>
-      )}
-      {missingBosses > 0 && (
-        <InfoBanner>{t('draft.noBossData', { count: missingBosses })}</InfoBanner>
-      )}
       {!players.length ? (
         <p className="m-0 rounded border border-rs-border/60 bg-rs-inset p-4 text-center text-sm text-rs-muted">
           {t('draft.board.everyoneDrafted')}
@@ -194,8 +118,6 @@ export function DraftPool({ players, onDraft, onOpen, actions }: DraftPoolProps)
               <DraftPlayerCard
                 player={player}
                 large={false}
-                skill={skill}
-                boss={boss}
                 expanded={expandedId === player.id}
                 onToggle={() => setExpandedId(expandedId === player.id ? null : player.id)}
                 onOpen={() => onOpen(player)}
@@ -243,23 +165,6 @@ export function DraftPool({ players, onDraft, onOpen, actions }: DraftPoolProps)
       <p className="m-0 text-xs text-rs-muted">{t('draft.sigma')}</p>
     </section>
   )
-}
-
-/** The typed minimum level, kept within 1–99; empty means no minimum yet. */
-function levelOf(value: string): number | null {
-  if (value.trim() === '') return null
-  const level = Math.trunc(Number(value))
-  if (Number.isNaN(level)) return null
-  return Math.min(MAX_SKILL_LEVEL, Math.max(MIN_SKILL_LEVEL, level))
-}
-
-const MIN_KC = 0
-
-/** The typed minimum KC, never negative; empty means no minimum yet. */
-function kcOf(value: string): number | null {
-  if (value.trim() === '') return null
-  const kc = Math.trunc(Number(value))
-  return Number.isNaN(kc) ? null : Math.max(MIN_KC, kc)
 }
 
 /** Small icon button inside a pool card; clicks don't toggle the card. */

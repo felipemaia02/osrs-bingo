@@ -26,6 +26,3 @@ export const SKILLS = [
   'woodcutting',
 ] as const
 export type Skill = (typeof SKILLS)[number]
-
-export const MIN_SKILL_LEVEL = 1
-export const MAX_SKILL_LEVEL = 99
