@@ -128,7 +128,11 @@
       "unavailable": "O progresso do seu time não está disponível agora."
     },
     "notPlaying": "Você não está jogando este evento.",
-    "goHome": "Ver eventos na home"
+    "goHome": "Ver eventos na home",
+    "droptrackerNotice": {
+      "title": "Configure o DropTracker",
+      "dismiss": "Esconder este aviso"
+    }
   },
   "tile": {
     "points": "{{count}} pts",
@@ -1377,6 +1381,7 @@
         "progress": "Cada drop aceito adiciona <b>progresso</b> a um card. O card vale seus pontos uma vez, quando o progresso atinge o requisito.",
         "preverification": "Alguns cards pedem uma screenshot de <b>pré-verificação</b> antes de começar. Os detalhes do card avisam quando.",
         "screenshots": "Envie cada drop com uma screenshot. Admins, capitães e revisores dos <b>outros</b> times revisam — nunca alguém do seu próprio time.",
+        "droptracker": "Use o plugin <b>DropTracker</b> no RuneLite e defina o valor mínimo de screenshot em <b>30k gp</b>. Sem isso o DropTracker não tira o print do seu drop.",
         "lines": "Linhas e colunas completas dão pontos bônus ao time. Os cards da linha bônus pontuam sozinhos.",
         "teams": "Os admins aprovam os jogadores e fazem o draft de times equilibrados. Você só vê o progresso do seu time.",
         "buyIn": "O valor do buy-in aparece quando você se inscreve. Como pagar está explicado nas regras do evento."

@@ -128,7 +128,11 @@
       "unavailable": "El progreso de tu equipo no está disponible ahora."
     },
     "notPlaying": "No estás jugando este evento.",
-    "goHome": "Ver eventos en el inicio"
+    "goHome": "Ver eventos en el inicio",
+    "droptrackerNotice": {
+      "title": "Configura DropTracker",
+      "dismiss": "Ocultar este aviso"
+    }
   },
   "tile": {
     "points": "{{count}} pts",
@@ -1377,6 +1381,7 @@
         "progress": "Cada drop aceptado añade <b>progreso</b> a una casilla. La casilla vale sus puntos una vez, cuando el progreso llega al requisito.",
         "preverification": "Algunas casillas piden una captura de <b>preverificación</b> antes de empezar. Los detalles de la casilla indican cuándo.",
         "screenshots": "Envía cada drop con una captura. Admins, capitanes y revisores de los <b>otros</b> equipos lo revisan — nunca alguien de tu propio equipo.",
+        "droptracker": "Usa el plugin <b>DropTracker</b> en RuneLite y pon su valor mínimo de captura en <b>30k gp</b>. Sin eso DropTracker no saca la captura de tu drop.",
         "lines": "Las filas y columnas completas dan puntos extra a tu equipo. Las casillas de la fila extra puntúan por sí solas.",
         "teams": "Los admins aprueban a los jugadores y hacen el draft de equipos equilibrados. Solo ves el progreso de tu equipo.",
         "buyIn": "El importe del buy-in se muestra al inscribirte. Cómo pagar se explica en las reglas del evento."
