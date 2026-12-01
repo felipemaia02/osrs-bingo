@@ -12,9 +12,16 @@ export interface DraftColumn {
   team: DraftCaptain
   members: DraftMember[]
   picks: number
+  /** The members' bingo accounts (feature 081). */
+  ehb: number
+  bossKc: number
+  /** Every linked account of the members. */
   ehbTotal: number
   bossKcTotal: number
 }
+
+/** The all-accounts total only adds something when the player has alts (feature 081). */
+export const hasAlts = (player: Player) => (player.alt_count ?? 0) > 0
 
 const sum = (values: Array<number | null | undefined>) =>
   values.reduce<number>((total, value) => total + (value ?? 0), 0)
@@ -52,6 +59,8 @@ export function draftColumns(preview: DraftPreview, session: DraftSession): Draf
         team,
         members,
         picks: picks.length,
+        ehb: sum(members.map((member) => member.player.account_ehb)),
+        bossKc: sum(members.map((member) => member.player.account_boss_kc)),
         ehbTotal: sum(members.map((member) => member.player.ehb_total)),
         bossKcTotal: sum(members.map((member) => member.player.boss_kc_total)),
       },

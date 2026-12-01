@@ -83,6 +83,9 @@ async def test_admin_updates_participation_and_reads_balance(
     assert balance.status_code == 200 and balance.json() == {"average_ehb": 0, "teams": []}
     assert admins.status_code == 200
     teams.balance.assert_awaited_once_with(EVENT_ID)
+    # Captains reach it too; the service decides who else may (feature 081).
+    teams.draft_preview.assert_awaited_once()
+    assert teams.draft_preview.await_args.args[0] == EVENT_ID
     administration.administrators.assert_awaited_once()
 
 
@@ -112,8 +115,7 @@ async def test_players_cannot_see_balance_or_change_participation(
         ),
         await client.get(f"/events/{EVENT_ID}/teams/balance"),
         await client.get("/admin/administrators"),
-        await client.get(f"/events/{EVENT_ID}/teams/draft-preview"),
     ]
 
-    assert [response.status_code for response in responses] == [403, 403, 403, 403]
+    assert [response.status_code for response in responses] == [403, 403, 403]
     services[1].update_participation.assert_not_awaited()

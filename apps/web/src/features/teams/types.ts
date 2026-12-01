@@ -36,6 +36,10 @@ export interface Player extends TierInfo {
   /** Raids KC apart from boss KC (feature 039). */
   raids_kc_total?: number | null
   ehb_total?: number | null
+  /** The bingo account alone (feature 081); the totals above add every linked account. */
+  account_ehb?: number | null
+  account_boss_kc?: number | null
+  account_raids_kc?: number | null
   alt_count?: number | null
   timezone?: string | null
   teammates?: string[]

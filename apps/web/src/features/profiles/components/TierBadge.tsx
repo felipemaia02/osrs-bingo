@@ -4,11 +4,12 @@ import type { ProgressionTier, TierInfo } from '../tier'
 
 const TIER_TONE: Record<ProgressionTier, BadgeTone> = {
   early: 'info',
-  mid: 'gold',
+  mid: 'neutral',
+  late: 'gold',
   end: 'success',
 }
 
-/** "Early game" / "Mid game" / "End game", always as text (feature 069). */
+/** "Early game" / "Mid game" / "Late game" / "End game", always as text (069, 081). */
 export function TierBadge({ tier }: { tier: ProgressionTier | null | undefined }) {
   const { t } = useTranslation()
   if (!tier) return <Badge tone="neutral">{t('tier.unknown')}</Badge>

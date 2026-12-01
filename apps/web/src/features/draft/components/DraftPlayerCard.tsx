@@ -14,7 +14,9 @@ import { zoneLabel } from '../../profiles/timezones'
 import type { Skill } from '../../profiles/skills'
 import { LateJoinBadge } from '../../teams/components/RosterRowParts'
 import type { Player } from '../../teams/types'
-import { skillLevel } from '../filters'
+import { bossKc, skillLevel, type DraftBoss } from '../filters'
+import { hasAlts } from '../board'
+import { StatValue } from './StatValue'
 import { TierBadge } from '../../profiles/components/TierBadge'
 
 /** Reviewer first, then the buy-in; none for nickname registrations (FR-003). */
@@ -45,6 +47,7 @@ export function DraftPlayerCard({
   onToggle,
   onOpen,
   skill,
+  boss,
   picker,
 }: {
   player: Player
@@ -56,12 +59,16 @@ export function DraftPlayerCard({
   onOpen: () => void
   /** The skill chosen in the filter (032), shown with this player's level. */
   skill: Skill | null
+  /** The boss chosen in the filter (081), shown with this player's KC. */
+  boss: DraftBoss | null
   /** The "+ Draft" action (076); absent when nobody can be picked. */
   picker?: ReactNode
 }) {
   const { t } = useTranslation()
   const format = useStatFormat()
   const detailsId = useId()
+  const alts = hasAlts(player)
+  const size = large ? 'text-xl' : 'text-base'
   return (
     <article
       aria-label={player.display_name}
@@ -98,23 +105,31 @@ export function DraftPlayerCard({
         </span>
       </div>
       <div className="flex items-end justify-between gap-2">
-        <span className="flex gap-4 text-xs text-rs-muted">
+        <span className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-rs-muted">
           <span>
             {t('draft.ehb')}{' '}
-            <strong
-              className={`tabular-nums text-rs-gold-bright ${large ? 'text-xl' : 'text-base'}`}
-            >
-              {format.hours(player.ehb_total ?? null)}
-            </strong>
+            <StatValue
+              value={format.hours(player.account_ehb ?? null)}
+              total={alts ? format.hours(player.ehb_total ?? null) : null}
+              className={size}
+            />
           </span>
           <span>
             {t('draft.bossKc')}{' '}
-            <strong
-              className={`tabular-nums text-rs-gold-bright ${large ? 'text-xl' : 'text-base'}`}
-            >
-              {format.whole(player.boss_kc_total ?? null)}
-            </strong>
+            <StatValue
+              value={format.whole(player.account_boss_kc ?? null)}
+              total={alts ? format.whole(player.boss_kc_total ?? null) : null}
+              className={size}
+            />
           </span>
+          {boss && (
+            <span>
+              {t(`draft.bosses.${boss}`)}{' '}
+              <strong className="text-base tabular-nums text-rs-gold-bright">
+                {format.whole(bossKc(player, boss))}
+              </strong>
+            </span>
+          )}
           {skill && (
             <span>
               {t(`skills.${skill}`)}{' '}
@@ -149,6 +164,7 @@ export function DraftPlayerCard({
 function PlayerDetails({ player, large }: { player: Player; large: boolean }) {
   const { t } = useTranslation()
   const format = useStatFormat()
+  const withTotal = hasAlts(player)
   const alts =
     player.alt_count === null || player.alt_count === undefined
       ? null
@@ -158,15 +174,22 @@ function PlayerDetails({ player, large }: { player: Player; large: boolean }) {
   return (
     <>
       <div className="grid grid-cols-3 gap-2">
-        <Stat label={t('draft.ehb')} value={format.hours(player.ehb_total ?? null)} large={large} />
+        <Stat
+          label={t('draft.ehb')}
+          value={format.hours(player.account_ehb ?? null)}
+          total={withTotal ? format.hours(player.ehb_total ?? null) : null}
+          large={large}
+        />
         <Stat
           label={t('draft.bossKc')}
-          value={format.whole(player.boss_kc_total ?? null)}
+          value={format.whole(player.account_boss_kc ?? null)}
+          total={withTotal ? format.whole(player.boss_kc_total ?? null) : null}
           large={large}
         />
         <Stat
           label={t('draft.raidsKc')}
-          value={format.whole(player.raids_kc_total ?? null)}
+          value={format.whole(player.account_raids_kc ?? null)}
+          total={withTotal ? format.whole(player.raids_kc_total ?? null) : null}
           large={large}
         />
       </div>
@@ -223,13 +246,24 @@ function PlayerDetails({ player, large }: { player: Player; large: boolean }) {
   )
 }
 
-function Stat({ label, value, large }: { label: string; value: string; large: boolean }) {
+function Stat({
+  label,
+  value,
+  total,
+  large,
+}: {
+  label: string
+  value: string
+  total: string | null
+  large: boolean
+}) {
   return (
-    <div className="flex flex-col rounded-[3px] border border-rs-border/60 bg-rs-inset px-2.5 py-1.5">
+    <div className="flex min-w-0 flex-col rounded-[3px] border border-rs-border/60 bg-rs-inset px-2.5 py-1.5">
       <span className="text-[10px] uppercase tracking-[.06em] text-rs-muted">{label}</span>
       <strong className={`tabular-nums text-rs-gold-bright ${large ? 'text-2xl' : 'text-xl'}`}>
         {value}
       </strong>
+      {total !== null && <span className="text-xs tabular-nums text-rs-muted">({total})</span>}
     </div>
   )
 }

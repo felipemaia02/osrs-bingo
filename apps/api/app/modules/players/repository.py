@@ -54,6 +54,17 @@ def _experience_stages(excluded: builtin_list[str]) -> builtin_list[dict[str, An
         }
     }
     joined = {"$ne": [{"$ifNull": ["$account_id", None]}, None]}
+    # The account playing the bingo (feature 081), when WOM has it and its boss KC is stored.
+    bingo_account = {
+        "$first": {
+            "$filter": {
+                "input": "$counted_accounts",
+                "as": "account",
+                "cond": {"$eq": ["$$account.id", "$account_id"]},
+            }
+        }
+    }
+    has_bingo_account = {"$ne": [{"$type": "$bingo_account"}, "missing"]}
     return [
         {
             "$lookup": {
@@ -64,15 +75,17 @@ def _experience_stages(excluded: builtin_list[str]) -> builtin_list[dict[str, An
             }
         },
         {"$addFields": {"counted_accounts": counted}},
+        {"$addFields": {"bingo_account": bingo_account}},
         {
             "$addFields": {
+                "bingo_kc": kc_expression("$bingo_account", excluded),
                 "account_kc": {
                     "$map": {
                         "input": "$counted_accounts",
                         "as": "account",
                         "in": kc_expression("$$account", excluded),
                     }
-                }
+                },
             }
         },
         {
@@ -82,13 +95,30 @@ def _experience_stages(excluded: builtin_list[str]) -> builtin_list[dict[str, An
                 "ehb_total": {
                     "$cond": [joined, {"$round": [{"$sum": "$counted_accounts.ehb"}, 2]}, None]
                 },
+                "account_boss_kc": {"$cond": [has_bingo_account, "$bingo_kc.boss", None]},
+                "account_raids_kc": {"$cond": [has_bingo_account, "$bingo_kc.raids", None]},
+                "account_ehb": {
+                    "$cond": [
+                        has_bingo_account,
+                        {"$round": [{"$ifNull": ["$bingo_account.ehb", 0]}, 2]},
+                        None,
+                    ]
+                },
                 "account_count": {"$cond": [joined, {"$size": accounts}, None]},
                 "profile_accounts": {"$cond": [joined, accounts, []]},
                 "timezone": {"$first": "$profile.timezone"},
                 "tier_override": {"$first": "$profile.tier_override"},
             }
         },
-        {"$project": {"profile": 0, "counted_accounts": 0, "account_kc": 0}},
+        {
+            "$project": {
+                "profile": 0,
+                "counted_accounts": 0,
+                "account_kc": 0,
+                "bingo_account": 0,
+                "bingo_kc": 0,
+            }
+        },
     ]
 
 

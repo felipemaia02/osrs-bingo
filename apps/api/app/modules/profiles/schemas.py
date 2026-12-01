@@ -132,6 +132,7 @@ class BalanceTotals(BaseModel):
 class ProgressionTier(StrEnum):
     EARLY = "early"
     MID = "mid"
+    LATE = "late"
     END = "end"
 
 

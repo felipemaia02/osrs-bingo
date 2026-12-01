@@ -14,9 +14,12 @@ import { InfoBanner } from '../../../components/ui/InfoBanner'
 import { MAX_SKILL_LEVEL, MIN_SKILL_LEVEL, SKILLS, type Skill } from '../../profiles/skills'
 import {
   DEFAULT_FILTER,
+  DRAFT_BOSS_KEYS,
   SORTS,
   visiblePlayers,
+  withoutBossData,
   withoutSkillData,
+  type DraftBoss,
   type DraftFilter,
 } from '../filters'
 import type { DraftParticipantActions } from './DraftBoard'
@@ -38,7 +41,9 @@ export function DraftPool({ players, onDraft, onOpen, actions }: DraftPoolProps)
   const [filter, setFilter] = useState<DraftFilter>(DEFAULT_FILTER)
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const skill = filter.skill === 'any' ? null : filter.skill
+  const boss = filter.boss === 'any' ? null : filter.boss
   const missingSkills = useMemo(() => withoutSkillData(players, filter), [players, filter])
+  const missingBosses = useMemo(() => withoutBossData(players, filter), [players, filter])
   // Skills sorted by their name in the current language (feature 032).
   const skillOptions = useMemo(
     () => [...SKILLS].sort((a, b) => t(`skills.${a}`).localeCompare(t(`skills.${b}`))),
@@ -83,7 +88,7 @@ export function DraftPool({ players, onDraft, onOpen, actions }: DraftPoolProps)
         >
           {t('draft.board.pool', { count: players.length })}
         </h2>
-        <span className="text-xs text-rs-muted">{t('draft.board.poolHint')}</span>
+        {onDraft && <span className="text-xs text-rs-muted">{t('draft.board.poolHint')}</span>}
       </div>
       <label className="relative flex items-center">
         <SearchOutlinedIcon
@@ -150,8 +155,33 @@ export function DraftPool({ players, onDraft, onOpen, actions }: DraftPoolProps)
           </label>
         )}
       </div>
+      <div className="flex items-end gap-2">
+        {select(
+          t('draft.boss'),
+          filter.boss,
+          ['any', ...DRAFT_BOSS_KEYS] as const,
+          (option) => (option === 'any' ? t('draft.anyBoss') : t(`draft.bosses.${option}`)),
+          (value: DraftBoss | 'any') => setFilter({ ...filter, boss: value }),
+        )}
+        {boss && (
+          <label className="flex flex-col gap-0.5 text-[11px] font-semibold uppercase tracking-[.08em] text-rs-muted">
+            {t('draft.minKc')}
+            <input
+              type="number"
+              inputMode="numeric"
+              min={MIN_KC}
+              value={filter.minKc ?? ''}
+              onChange={(change) => setFilter({ ...filter, minKc: kcOf(change.target.value) })}
+              className={`${FIELD_CLASS} min-h-9 w-20`}
+            />
+          </label>
+        )}
+      </div>
       {missingSkills > 0 && (
         <InfoBanner>{t('draft.noSkillData', { count: missingSkills })}</InfoBanner>
+      )}
+      {missingBosses > 0 && (
+        <InfoBanner>{t('draft.noBossData', { count: missingBosses })}</InfoBanner>
       )}
       {!players.length ? (
         <p className="m-0 rounded border border-rs-border/60 bg-rs-inset p-4 text-center text-sm text-rs-muted">
@@ -165,6 +195,7 @@ export function DraftPool({ players, onDraft, onOpen, actions }: DraftPoolProps)
                 player={player}
                 large={false}
                 skill={skill}
+                boss={boss}
                 expanded={expandedId === player.id}
                 onToggle={() => setExpandedId(expandedId === player.id ? null : player.id)}
                 onOpen={() => onOpen(player)}
@@ -220,6 +251,15 @@ function levelOf(value: string): number | null {
   const level = Math.trunc(Number(value))
   if (Number.isNaN(level)) return null
   return Math.min(MAX_SKILL_LEVEL, Math.max(MIN_SKILL_LEVEL, level))
+}
+
+const MIN_KC = 0
+
+/** The typed minimum KC, never negative; empty means no minimum yet. */
+function kcOf(value: string): number | null {
+  if (value.trim() === '') return null
+  const kc = Math.trunc(Number(value))
+  return Number.isNaN(kc) ? null : Math.max(MIN_KC, kc)
 }
 
 /** Small icon button inside a pool card; clicks don't toggle the card. */

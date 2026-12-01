@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import ArrowBackIosNewOutlinedIcon from '@mui/icons-material/ArrowBackIosNewOutlined'
 import ArrowForwardIosOutlinedIcon from '@mui/icons-material/ArrowForwardIosOutlined'
 import CheckOutlinedIcon from '@mui/icons-material/CheckOutlined'
@@ -19,6 +19,7 @@ import {
   draftPlayer,
   hasChanges,
   moveInOrder,
+  newSession,
   onTheClock,
   removeMember,
   roundAndPick,
@@ -38,13 +39,15 @@ export interface DraftParticipantActions {
 }
 
 /** The Draft tab of Teams (feature 076): snake order, picks kept in the browser until
- * "Save teams". Shown in place, not full screen (revision 1). */
+ * "Save teams". Shown in place, not full screen (revision 1). Without `actions` it is the
+ * captains' read-only view of the saved teams (feature 081). */
 export function DraftBoard({
   event,
   actions,
 }: {
   event: BingoEvent
-  actions: DraftParticipantActions
+  /** Null for the captains' read-only view. */
+  actions: DraftParticipantActions | null
 }) {
   const { t } = useTranslation()
   const preview = useDraftPreview(event.id)
@@ -66,7 +69,85 @@ export function DraftBoard({
         <InfoBanner>{t('draft.board.noTeams')}</InfoBanner>
       </div>
     )
-  return <DraftBoardContent event={event} preview={preview.data} actions={actions} />
+  return actions ? (
+    <DraftBoardContent event={event} preview={preview.data} actions={actions} />
+  ) : (
+    <DraftReadOnly preview={preview.data} />
+  )
+}
+
+/** Pool and saved teams, no picks or edits (feature 081, FR-005). */
+function DraftReadOnly({ preview }: { preview: DraftPreview }) {
+  const { t } = useTranslation()
+  const [openPlayer, setOpenPlayer] = useState<Player | null>(null)
+  const session = useMemo(() => newSession(preview.captains.map((team) => team.team_id)), [preview])
+  const columns = useMemo(() => draftColumns(preview, session), [preview, session])
+  const pool = useMemo(() => draftPool(preview, session), [preview, session])
+  return (
+    <section aria-label={t('draft.board.title')} className="flex flex-col">
+      <DraftPanels
+        pool={<DraftPool players={pool} onDraft={null} onOpen={setOpenPlayer} actions={null} />}
+        teams={columns.map((column) => (
+          <DraftTeamColumn
+            key={column.team.team_id}
+            column={column}
+            onClock={false}
+            onReturn={null}
+            onEdit={null}
+            onOpen={setOpenPlayer}
+          />
+        ))}
+      />
+      {openPlayer && <DraftPlayerModal player={openPlayer} onClose={() => setOpenPlayer(null)} />}
+    </section>
+  )
+}
+
+/** Pool beside the team columns on desktop; two switchable views on mobile (076 FR-010). */
+function DraftPanels({ pool, teams }: { pool: ReactNode; teams: ReactNode }) {
+  const { t } = useTranslation()
+  const isDesktop = useIsDesktop()
+  const [view, setView] = useState<MobileView>('pool')
+  const poolPanel = (
+    <div className="flex flex-col p-3 lg:max-h-[75vh] lg:w-[360px] lg:shrink-0 lg:border-r lg:border-rs-border/60">
+      {pool}
+    </div>
+  )
+  const teamsPanel = (
+    <div className="min-w-0 flex-1 overflow-x-auto p-3">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start">{teams}</div>
+    </div>
+  )
+  if (isDesktop)
+    return (
+      <div className="flex min-h-0">
+        {poolPanel}
+        {teamsPanel}
+      </div>
+    )
+  return (
+    <>
+      <div role="tablist" aria-label={t('draft.board.views')} className="flex gap-2 px-3 pt-3">
+        {(['pool', 'teams'] as const).map((value) => (
+          <button
+            key={value}
+            type="button"
+            role="tab"
+            aria-selected={view === value}
+            onClick={() => setView(value)}
+            className={`min-h-11 flex-1 rounded-[3px] border text-sm font-semibold ${
+              view === value
+                ? 'border-rs-gold bg-rs-raised text-rs-gold-bright'
+                : 'border-rs-border bg-rs-surface'
+            }`}
+          >
+            {t(`draft.board.view.${value}`)}
+          </button>
+        ))}
+      </div>
+      {view === 'pool' ? poolPanel : teamsPanel}
+    </>
+  )
 }
 
 function DraftBoardContent({
@@ -79,18 +160,15 @@ function DraftBoardContent({
   actions: DraftParticipantActions
 }) {
   const { t } = useTranslation()
-  const isDesktop = useIsDesktop()
   const { session, setSession, restored, save, discard } = useDraftSession(event.id, preview)
   // Drafts allow every change; during the event only players without a team move (037).
   const editable = event.status === 'draft' || event.status === 'active'
   const live = event.status === 'active'
-  const [view, setView] = useState<MobileView>('pool')
   const [openPlayer, setOpenPlayer] = useState<Player | null>(null)
   const [confirmDiscard, setConfirmDiscard] = useState(false)
   const columns = useMemo(() => draftColumns(preview, session), [preview, session])
   const pool = useMemo(() => draftPool(preview, session), [preview, session])
   const clock = onTheClock(session)
-  const clockTeam = preview.captains.find((team) => team.team_id === clock) ?? null
   const { round, pick } = roundAndPick(session)
   const changed = hasChanges(session)
   const names = new Map(
@@ -99,25 +177,10 @@ function DraftBoardContent({
 
   const header = editable && (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b border-rs-border/60 p-3">
-      <p className="m-0 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm uppercase tracking-[.12em] text-rs-muted">
-        <span>
-          {t('draft.board.round')} <strong className="text-rs-gold-bright">{round}</strong>
-          {' · '}
-          {t('draft.board.pick')} <strong className="text-rs-gold-bright">{pick}</strong>
-        </span>
-        <span className="flex items-center gap-2" role="status">
-          {t('draft.board.onTheClock')}
-          {clockTeam && (
-            <strong className="inline-flex items-center gap-2 rounded-[3px] border border-rs-gold px-2.5 py-1 normal-case tracking-normal text-rs-gold-bright">
-              <span
-                aria-hidden="true"
-                className="size-2.5 rounded-full"
-                style={{ backgroundColor: clockTeam.color ?? undefined }}
-              />
-              {clockTeam.team_name}
-            </strong>
-          )}
-        </span>
+      <p role="status" className="m-0 text-sm uppercase tracking-[.12em] text-rs-muted">
+        {t('draft.board.round')} <strong className="text-rs-gold-bright">{round}</strong>
+        {' · '}
+        {t('draft.board.pick')} <strong className="text-rs-gold-bright">{pick}</strong>
       </p>
       <div className="ml-auto flex items-center gap-2">
         <Button
@@ -238,66 +301,31 @@ function DraftBoardContent({
     editable && (!live || session.picks.some((item) => item.playerId === playerId))
 
   const poolPanel = (
-    <div className="flex flex-col p-3 lg:max-h-[75vh] lg:w-[360px] lg:shrink-0 lg:border-r lg:border-rs-border/60">
-      <DraftPool
-        players={pool}
-        onDraft={editable && clock ? (player) => setSession(draftPlayer(session, player.id)) : null}
-        onOpen={setOpenPlayer}
-        actions={editable ? actions : null}
-      />
-    </div>
+    <DraftPool
+      players={pool}
+      onDraft={editable && clock ? (player) => setSession(draftPlayer(session, player.id)) : null}
+      onOpen={setOpenPlayer}
+      actions={editable ? actions : null}
+    />
   )
-  const teamsPanel = (
-    <div className="min-w-0 flex-1 overflow-x-auto p-3">
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
-        {columns.map((column) => (
-          <DraftTeamColumn
-            key={column.team.team_id}
-            column={column}
-            onClock={editable && column.team.team_id === clock}
-            canReturn={canReturn}
-            onReturn={(playerId) => setSession(removeMember(session, playerId))}
-            onEdit={editable ? actions.onEdit : null}
-            onOpen={setOpenPlayer}
-          />
-        ))}
-      </div>
-    </div>
-  )
+  const teamColumns = columns.map((column) => (
+    <DraftTeamColumn
+      key={column.team.team_id}
+      column={column}
+      onClock={editable && column.team.team_id === clock}
+      canReturn={canReturn}
+      onReturn={(playerId) => setSession(removeMember(session, playerId))}
+      onEdit={editable ? actions.onEdit : null}
+      onOpen={setOpenPlayer}
+    />
+  ))
 
   return (
     <section aria-label={t('draft.board.title')} className="flex flex-col">
       {header}
       {orderStrip}
       {notices}
-      {isDesktop ? (
-        <div className="flex min-h-0">
-          {poolPanel}
-          {teamsPanel}
-        </div>
-      ) : (
-        <>
-          <div role="tablist" aria-label={t('draft.board.views')} className="flex gap-2 px-3 pt-3">
-            {(['pool', 'teams'] as const).map((value) => (
-              <button
-                key={value}
-                type="button"
-                role="tab"
-                aria-selected={view === value}
-                onClick={() => setView(value)}
-                className={`min-h-11 flex-1 rounded-[3px] border text-sm font-semibold ${
-                  view === value
-                    ? 'border-rs-gold bg-rs-raised text-rs-gold-bright'
-                    : 'border-rs-border bg-rs-surface'
-                }`}
-              >
-                {t(`draft.board.view.${value}`)}
-              </button>
-            ))}
-          </div>
-          {view === 'pool' ? poolPanel : teamsPanel}
-        </>
-      )}
+      <DraftPanels pool={poolPanel} teams={teamColumns} />
       {openPlayer && <DraftPlayerModal player={openPlayer} onClose={() => setOpenPlayer(null)} />}
       {confirmDiscard && (
         <ConfirmDialog

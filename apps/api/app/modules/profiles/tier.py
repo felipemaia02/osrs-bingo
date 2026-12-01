@@ -1,12 +1,14 @@
-"""Progression tier (feature 069): early, mid or end game, suggested from the main's WOM stats."""
+"""Progression tier (069, 081): early, mid, late or end game, from the main's WOM stats."""
 
 from collections.abc import Mapping, Sequence
 from typing import Any
 
 from app.modules.profiles.schemas import ProgressionTier, TierInfo, WomStatus
 
-END_GAME_TOTAL_LEVEL = 2000
-END_GAME_EHB = 300
+END_GAME_TOTAL_LEVEL = 2200
+END_GAME_EHB = 600
+LATE_GAME_TOTAL_LEVEL = 2000
+LATE_GAME_EHB = 300
 MID_GAME_TOTAL_LEVEL = 1750
 MID_GAME_EHB = 75
 
@@ -25,6 +27,8 @@ def suggest_tier(accounts: Sequence[Mapping[str, Any]]) -> ProgressionTier | Non
         return None
     if _reaches(level, ehb, END_GAME_TOTAL_LEVEL, END_GAME_EHB):
         return ProgressionTier.END
+    if _reaches(level, ehb, LATE_GAME_TOTAL_LEVEL, LATE_GAME_EHB):
+        return ProgressionTier.LATE
     if _reaches(level, ehb, MID_GAME_TOTAL_LEVEL, MID_GAME_EHB):
         return ProgressionTier.MID
     return ProgressionTier.EARLY

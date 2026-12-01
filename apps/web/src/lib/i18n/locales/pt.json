@@ -1428,15 +1428,15 @@
       "kc": "KC de bosses total ↓",
       "name": "Nome A–Z"
     },
-    "ehb": "Σ EHB",
-    "bossKc": "Σ KC de bosses",
+    "ehb": "EHB",
+    "bossKc": "KC de bosses",
     "alts_one": "{{count}} alt",
     "alts_other": "{{count}} alts",
     "noAlts": "sem alts",
     "wants": "Quer:",
     "noPreference": "Sem preferência",
     "buyInPending": "Buy-in pendente",
-    "sigma": "Σ = main + alts encontradas no Wise Old Man.",
+    "sigma": "Números da conta do bingo; (…) = todas as contas (main + alts encontradas no Wise Old Man).",
     "totalLevel": "Total",
     "combatLevel": "Combate",
     "modal": {
@@ -1450,7 +1450,7 @@
     "minLevel": "Nível mín.",
     "noSkillData_one": "{{count}} jogador ainda não tem dados de habilidades — precisa clicar em “Atualizar do WOM” em Meu perfil.",
     "noSkillData_other": "{{count}} jogadores ainda não têm dados de habilidades — precisam clicar em “Atualizar do WOM” em Meu perfil.",
-    "raidsKc": "Raids Σ",
+    "raidsKc": "KC de raids",
     "pick": {
       "allDetails": "Todos os detalhes",
       "empty": "Nenhum jogador ainda"
@@ -1459,8 +1459,6 @@
       "title": "Quadro de draft",
       "round": "Rodada",
       "pick": "Pick",
-      "onTheClock": "Da vez:",
-      "onTheClockBadge": "Da vez",
       "undo": "Desfazer",
       "save": "Salvar times",
       "order": "Ordem do draft",
@@ -1469,7 +1467,7 @@
       "prevTeam": "Time anterior",
       "nextTeam": "Próximo time",
       "pool": "Disponíveis ({{count}})",
-      "poolHint": "\"+ Draft\" escolhe para o time da vez",
+      "poolHint": "\"+ Draft\" coloca o jogador no próximo time da ordem do draft",
       "search": "Buscar players não escolhidos…",
       "draft": "Draft",
       "draftPlayer": "Escolher {{name}}",
@@ -1494,6 +1492,25 @@
       "liveHint": "Durante o evento só players sem time podem ser colocados; os times já formados ficam travados.",
       "fullDetails": "Clique no nome para ver tudo",
       "openDetails": "Detalhes de {{name}}"
+    },
+    "boss": "Boss",
+    "anyBoss": "Qualquer",
+    "minKc": "KC mín.",
+    "noBossData_one": "{{count}} jogador ainda não tem KC por boss — precisa clicar em “Atualizar do WOM” em Meu perfil.",
+    "noBossData_other": "{{count}} jogadores ainda não têm KC por boss — precisam clicar em “Atualizar do WOM” em Meu perfil.",
+    "bosses": {
+      "doom_of_mokhaiotl": "Doom of Mokhaiotl",
+      "alchemical_hydra": "Alchemical Hydra",
+      "maggot_king": "Maggot King",
+      "theatre_of_blood": "Theatre of Blood",
+      "the_fractured_archive": "The Fractured Archive"
+    },
+    "captain": {
+      "title": "Draft",
+      "description": "Jogadores disponíveis e os times como foram salvos pelos admins. Escolhas ainda não salvas não aparecem aqui.",
+      "notCaptain": "Só os capitães deste evento podem ver o draft.",
+      "noEvent": "Nenhum bingo em draft agora.",
+      "back": "Voltar para Meu time"
     }
   },
   "status": {
@@ -1609,7 +1626,8 @@
     "rsn": "RSN",
     "discord": "Discord",
     "timezone": "Fuso horário",
-    "activity": "Atividade"
+    "activity": "Atividade",
+    "viewDraft": "Ver draft"
   },
   "homePage": {
     "eyebrow": "OSRS Bingo · AstralStar",
@@ -1829,6 +1847,7 @@
     "label": "Progressão",
     "early": "Early game",
     "mid": "Mid game",
+    "late": "Late game",
     "end": "End game",
     "unknown": "Desconhecido",
     "useSuggestion": "Usar sugestão do WOM ({{tier}})",

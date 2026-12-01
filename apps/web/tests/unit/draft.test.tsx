@@ -6,7 +6,11 @@ import type { BingoEvent } from '../../src/features/events/types'
 import { AppRouter } from '../../src/app/router'
 import { fetchSession } from '../../src/features/auth/api/authApi'
 import { DraftBoard } from '../../src/features/draft/components/DraftBoard'
-import { fetchDraftPreview, saveDraft } from '../../src/features/teams/api/teamsApi'
+import {
+  fetchDraftPreview,
+  fetchOwnRegistration,
+  saveDraft,
+} from '../../src/features/teams/api/teamsApi'
 import type { Player } from '../../src/features/teams/types'
 import { renderApp } from '../render'
 
@@ -87,7 +91,13 @@ const ALT = {
   skills: null,
   wikisync: null,
 }
-const HAL = { ...MAIN, id: 'acc-hal', rsn: 'Holy Hal', skills: { slayer: 93 } }
+const HAL = {
+  ...MAIN,
+  id: 'acc-hal',
+  rsn: 'Holy Hal',
+  skills: { slayer: 93 },
+  bosses: { alchemical_hydra: 250, theatre_of_blood: 40, theatre_of_blood_hard_mode: 5 },
+}
 
 const CAPTAIN = player('felps_', {
   team_id: 't1',
@@ -103,6 +113,8 @@ const PLAYERS = [
     discord_username: 'iris.btw',
     ehb_total: 845.2,
     boss_kc_total: 17950,
+    account_ehb: 700.2,
+    account_boss_kc: 15000,
     timezone: 'America/New_York',
     activity: 'over_3h',
     alt_count: 1,
@@ -113,6 +125,8 @@ const PLAYERS = [
     account: HAL,
     ehb_total: 702.5,
     boss_kc_total: 15230,
+    account_ehb: 702.5,
+    account_boss_kc: 15230,
     timezone: 'Europe/London',
     activity: 'one_to_three_h',
     role: 'reviewer',
@@ -120,6 +134,15 @@ const PLAYERS = [
   player('Varrock Vic', {
     ehb_total: 402,
     boss_kc_total: 18870,
+    account_ehb: 402,
+    account_boss_kc: 18870,
+    account: {
+      ...MAIN,
+      id: 'acc-vic',
+      rsn: 'Varrock Vic',
+      skills: null,
+      bosses: { alchemical_hydra: 0 },
+    },
     timezone: 'Europe/Berlin',
     activity: 'one_to_three_h',
   }),
@@ -183,8 +206,10 @@ describe('Draft board (076)', () => {
     // In place, not a full-screen dialog (076 revision 1).
     expect(screen.getByRole('region', { name: 'Draft board' })).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).toBeNull()
-    expect(screen.getByRole('status')).toHaveTextContent('On the clock:Saradomin')
-    expect(screen.getByText(/Round/).closest('span')).toHaveTextContent('Round 1 · Pick 1')
+    expect(team('Saradomin')).toHaveAttribute('aria-current', 'true')
+    expect(screen.getByRole('status')).toHaveTextContent('Round 1 · Pick 1')
+    // No "On the clock" text or badge (081 FR-003).
+    expect(screen.queryByText(/On the clock/i)).toBeNull()
     const sara = team('Saradomin')
     expect(sara).toHaveAttribute('aria-current', 'true')
     expect(sara).toHaveTextContent('Captain: felps_')
@@ -193,7 +218,8 @@ describe('Draft board (076)', () => {
     expect(within(sara).queryByRole('button', { name: /Return felps_/ })).toBeNull()
     expect(team('Guthix')).toHaveTextContent('No captain yet')
     const names = screen.getAllByRole('article').map((card) => card.getAttribute('aria-label'))
-    expect(names).toEqual(['Ironman Iris', 'Holy Hal', 'Varrock Vic', 'Old Nick'])
+    // Sorted by the bingo account's EHB (081): Hal 702.5 before Iris 700.2 (845.2 with alts).
+    expect(names).toEqual(['Holy Hal', 'Ironman Iris', 'Varrock Vic', 'Old Nick'])
   })
 
   it('drafts in snake order, with undo and returning a pick', async () => {
@@ -204,26 +230,26 @@ describe('Draft board (076)', () => {
     await draft(user, 'Varrock Vic')
     expect(memberNames('Saradomin')).toEqual(['felps_', 'Ironman Iris'])
     expect(memberNames('Guthix')).toEqual(['Holy Hal', 'Varrock Vic'])
-    expect(screen.getByRole('status')).toHaveTextContent('On the clock:Saradomin')
+    expect(team('Saradomin')).toHaveAttribute('aria-current', 'true')
     expect(screen.getByText('Available pool (1)')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Undo' }))
     expect(memberNames('Guthix')).toEqual(['Holy Hal'])
-    expect(screen.getByRole('status')).toHaveTextContent('On the clock:Guthix')
+    expect(team('Guthix')).toHaveAttribute('aria-current', 'true')
 
     await user.click(screen.getByRole('button', { name: 'Return Holy Hal to the pool' }))
     expect(memberNames('Guthix')).toEqual([])
     expect(screen.getByText('Available pool (3)')).toBeInTheDocument()
-    expect(screen.getByRole('status')).toHaveTextContent('On the clock:Guthix')
+    expect(team('Guthix')).toHaveAttribute('aria-current', 'true')
   })
 
   it('reorders teams before the first pick and lets Prev/Next correct the turn', async () => {
     const { user } = renderBoard()
 
     await user.click(await screen.findByRole('button', { name: 'Move Guthix earlier' }))
-    expect(screen.getByRole('status')).toHaveTextContent('On the clock:Guthix')
+    expect(team('Guthix')).toHaveAttribute('aria-current', 'true')
     await user.click(screen.getByRole('button', { name: 'Next team' }))
-    expect(screen.getByRole('status')).toHaveTextContent('On the clock:Saradomin')
+    expect(team('Saradomin')).toHaveAttribute('aria-current', 'true')
     await draft(user, 'Old Nick')
     expect(memberNames('Saradomin')).toEqual(['felps_', 'Old Nick'])
     // The order is fixed once picking started.
@@ -282,7 +308,7 @@ describe('Draft board (076)', () => {
     await user.hover(name)
     const summary = await screen.findByRole('tooltip')
     expect(summary).toHaveTextContent('Ironman Iris')
-    expect(summary).toHaveTextContent('845.2')
+    expect(summary).toHaveTextContent('700.2(845.2)')
     expect(summary).toHaveTextContent('17,950')
     expect(summary).toHaveTextContent('2,277')
     expect(summary).toHaveTextContent('New York')
@@ -356,8 +382,38 @@ describe('Draft board (076)', () => {
     await user.clear(screen.getByRole('searchbox', { name: /Search unpicked/ }))
     await user.selectOptions(screen.getByLabelText('Region'), 'all')
     await user.selectOptions(screen.getByLabelText('Skill'), 'slayer')
-    expect(names()).toEqual(['Ironman Iris', 'Holy Hal'])
+    expect(names()).toEqual(['Holy Hal', 'Ironman Iris'])
     expect(screen.getByRole('article', { name: 'Holy Hal' })).toHaveTextContent('Slayer 93')
+  })
+
+  it("shows the bingo account's numbers with every account in parentheses (081)", async () => {
+    renderBoard()
+
+    const iris = await screen.findByRole('article', { name: 'Ironman Iris' })
+    expect(iris).toHaveTextContent('EHB 700.2(845.2)')
+    expect(iris).toHaveTextContent('Boss KC 15,000(17,950)')
+    // Without alts both numbers are the same: no parentheses.
+    expect(screen.getByRole('article', { name: 'Holy Hal' })).toHaveTextContent('EHB 702.5Boss')
+  })
+
+  it('filters by KC at a bingo boss on the bingo account (081)', async () => {
+    const { user } = renderBoard()
+
+    await screen.findByRole('article', { name: 'Ironman Iris' })
+    const names = () =>
+      screen.getAllByRole('article').map((card) => card.getAttribute('aria-label'))
+    await user.selectOptions(screen.getByLabelText('Boss'), 'theatre_of_blood')
+    // Normal and hard mode add up; Vic has 0, Iris has no per-boss KC stored.
+    expect(names()).toEqual(['Holy Hal'])
+    expect(screen.getByRole('article', { name: 'Holy Hal' })).toHaveTextContent(
+      'Theatre of Blood 45',
+    )
+    expect(screen.getByText(/no per-boss KC yet/)).toBeInTheDocument()
+    await user.clear(screen.getByLabelText('Min KC'))
+    await user.type(screen.getByLabelText('Min KC'), '46')
+    expect(screen.queryAllByRole('article')).toEqual([])
+    await user.selectOptions(screen.getByLabelText('Boss'), 'any')
+    expect(names()).toHaveLength(4)
   })
 
   it('asks for teams first when the event has none', async () => {
@@ -379,5 +435,40 @@ describe('Draft board (076)', () => {
     expect(tab).toHaveAttribute('aria-selected', 'true')
     expect(await screen.findByText('Available pool (4)')).toBeInTheDocument()
     expect(screen.queryByRole('tab', { name: /Unassigned|Assigned/ })).toBeNull()
+  })
+})
+
+describe('Captain draft view (081)', () => {
+  function signIn(role: Player['role']) {
+    vi.mocked(fetchSession).mockResolvedValue({
+      id: 'cap',
+      discord_id: '7',
+      username: 'felps_',
+      is_admin: false,
+    })
+    vi.mocked(fetchOwnRegistration).mockResolvedValue({ ...CAPTAIN, role })
+  }
+
+  it('shows the saved teams and the pool without any action', async () => {
+    signIn('captain')
+    renderApp(<AppRouter />, '/team/draft')
+
+    expect(await screen.findByText('Available pool (4)')).toBeInTheDocument()
+    expect(team('Saradomin')).toHaveTextContent('#1felps_C')
+    for (const name of [/^Draft /, 'Undo', 'Save teams', /^Edit /, /^Remove /, /^Return /])
+      expect(screen.queryByRole('button', { name })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Move Guthix earlier' })).toBeNull()
+    // Filters and details still work.
+    expect(screen.getByLabelText('Boss')).toBeInTheDocument()
+  })
+
+  it('explains that only captains can see it', async () => {
+    signIn(null)
+    renderApp(<AppRouter />, '/team/draft')
+
+    expect(
+      await screen.findByText(/Only this event's captains can see the draft/),
+    ).toBeInTheDocument()
+    expect(fetchDraftPreview).not.toHaveBeenCalled()
   })
 })
