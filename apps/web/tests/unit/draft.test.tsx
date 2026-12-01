@@ -115,6 +115,7 @@ const PLAYERS = [
     boss_kc_total: 17950,
     account_ehb: 700.2,
     account_boss_kc: 15000,
+    bosses: ['theatre_of_blood'],
     timezone: 'America/New_York',
     activity: 'over_3h',
     alt_count: 1,
@@ -127,6 +128,7 @@ const PLAYERS = [
     boss_kc_total: 15230,
     account_ehb: 702.5,
     account_boss_kc: 15230,
+    bosses: ['alchemical_hydra', 'theatre_of_blood'],
     timezone: 'Europe/London',
     activity: 'one_to_three_h',
     role: 'reviewer',
@@ -367,23 +369,18 @@ describe('Draft board (076)', () => {
     expect(within(dialog).getByRole('article', { name: 'Iris Alt' })).toBeInTheDocument()
   })
 
-  it('searches, filters and sorts the pool, including by skill level', async () => {
+  it('searches and sorts the pool, without skill, region or activity filters (084)', async () => {
     const { user } = renderBoard()
 
     await screen.findByRole('article', { name: 'Ironman Iris' })
-    await user.selectOptions(screen.getByLabelText('Region'), 'europe')
-    await user.selectOptions(screen.getByLabelText('Sort by'), 'kc')
     const names = () =>
       screen.getAllByRole('article').map((card) => card.getAttribute('aria-label'))
-    expect(names()).toEqual(['Varrock Vic', 'Holy Hal'])
+    await user.selectOptions(screen.getByLabelText('Sort by'), 'kc')
+    expect(names()).toEqual(['Varrock Vic', 'Holy Hal', 'Ironman Iris', 'Old Nick'])
     await user.type(screen.getByRole('searchbox', { name: /Search unpicked/ }), 'hal')
     expect(names()).toEqual(['Holy Hal'])
-
-    await user.clear(screen.getByRole('searchbox', { name: /Search unpicked/ }))
-    await user.selectOptions(screen.getByLabelText('Region'), 'all')
-    await user.selectOptions(screen.getByLabelText('Skill'), 'slayer')
-    expect(names()).toEqual(['Holy Hal', 'Ironman Iris'])
-    expect(screen.getByRole('article', { name: 'Holy Hal' })).toHaveTextContent('Slayer 93')
+    for (const label of ['Skill', 'Region', 'Activity', 'Min KC'])
+      expect(screen.queryByLabelText(label)).toBeNull()
   })
 
   it("shows the bingo account's numbers with every account in parentheses (081)", async () => {
@@ -396,21 +393,18 @@ describe('Draft board (076)', () => {
     expect(screen.getByRole('article', { name: 'Holy Hal' })).toHaveTextContent('EHB 702.5Boss')
   })
 
-  it('filters by KC at a bingo boss on the bingo account (081)', async () => {
+  it('filters by the bosses an admin marked and shows them on the card (084)', async () => {
     const { user } = renderBoard()
 
-    await screen.findByRole('article', { name: 'Ironman Iris' })
+    const hal = await screen.findByRole('article', { name: 'Holy Hal' })
+    expect(within(hal).getByRole('list', { name: 'Bosses this player does' })).toHaveTextContent(
+      'HydraToB',
+    )
     const names = () =>
       screen.getAllByRole('article').map((card) => card.getAttribute('aria-label'))
     await user.selectOptions(screen.getByLabelText('Boss'), 'theatre_of_blood')
-    // Normal and hard mode add up; Vic has 0, Iris has no per-boss KC stored.
-    expect(names()).toEqual(['Holy Hal'])
-    expect(screen.getByRole('article', { name: 'Holy Hal' })).toHaveTextContent(
-      'Theatre of Blood 45',
-    )
-    expect(screen.getByText(/no per-boss KC yet/)).toBeInTheDocument()
-    await user.clear(screen.getByLabelText('Min KC'))
-    await user.type(screen.getByLabelText('Min KC'), '46')
+    expect(names()).toEqual(['Holy Hal', 'Ironman Iris'])
+    await user.selectOptions(screen.getByLabelText('Boss'), 'maggot_king')
     expect(screen.queryAllByRole('article')).toEqual([])
     await user.selectOptions(screen.getByLabelText('Boss'), 'any')
     expect(names()).toHaveLength(4)

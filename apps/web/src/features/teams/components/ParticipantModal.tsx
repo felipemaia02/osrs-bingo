@@ -4,6 +4,7 @@ import { Button } from '../../../components/ui/Button'
 import { FormModal } from '../../../components/ui/FormModal'
 import { FIELD_CLASS } from '../../../components/ui/fieldClass'
 import { useSession } from '../../auth/hooks/useSession'
+import { DRAFT_BOSSES, type DraftBoss } from '../../draft/filters'
 import { TierBadge } from '../../profiles/components/TierBadge'
 import { useStatFormat } from '../../profiles/hooks/useStatFormat'
 import { PROGRESSION_TIERS, type ProgressionTier } from '../../profiles/tier'
@@ -43,6 +44,11 @@ export function ParticipantModal({
   // '' = use the WOM suggestion (feature 069).
   const initialTier = player.tier_overridden ? (player.tier ?? '') : ''
   const [tier, setTierChoice] = useState<ProgressionTier | ''>(initialTier)
+  const [bosses, setBosses] = useState<DraftBoss[]>(player.bosses ?? [])
+  const toggleBoss = (boss: DraftBoss) =>
+    setBosses((current) =>
+      current.includes(boss) ? current.filter((item) => item !== boss) : [...current, boss],
+    )
   const [errorKey, setErrorKey] = useState<string | null>(null)
   // Paid defaults to the admin making the change (they usually received it).
   const receiver =
@@ -65,6 +71,8 @@ export function ParticipantModal({
           role: role || null,
           buy_in_status: status,
           buy_in_admin_id: status === 'paid' ? receiver : null,
+          // Kept in the list's order, not the click order (feature 084).
+          bosses: DRAFT_BOSSES.filter((boss) => bosses.includes(boss)),
         },
       })
       if (tier !== initialTier)
@@ -170,6 +178,24 @@ export function ParticipantModal({
             </select>
           </label>
         )}
+        <fieldset className="m-0 flex flex-col gap-1.5 border-0 p-0">
+          <legend className="mb-1 p-0 text-[13px] font-semibold">
+            {t('teams.participant.bosses')}
+          </legend>
+          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+            {DRAFT_BOSSES.map((boss) => (
+              <label key={boss} className="flex min-h-9 items-center gap-2 text-[13px]">
+                <input
+                  type="checkbox"
+                  checked={bosses.includes(boss)}
+                  onChange={() => toggleBoss(boss)}
+                  className="size-4 accent-rs-gold"
+                />
+                {t(`draft.bosses.${boss}`)}
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <p className="m-0 text-xs text-rs-muted">{t('teams.participant.captainHint')}</p>
         <p className="m-0 text-xs text-rs-muted">{t('teams.participant.reviewHint')}</p>
         {errorKey && (

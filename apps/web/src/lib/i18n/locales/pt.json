@@ -436,7 +436,8 @@
       "receivedBy": "Recebido por",
       "saved": "{{name}} atualizado.",
       "captainHint": "O capitão precisa estar aprovado e num time; cada time tem um capitão. Mudar o time dele remove a função.",
-      "reviewHint": "Capitães e revisores revisam os envios dos outros times, nunca os do próprio time."
+      "reviewHint": "Capitães e revisores revisam os envios dos outros times, nunca os do próprio time.",
+      "bosses": "Bosses que faz"
     },
     "edit": "Editar",
     "editTeam": "Editar {{name}}",
@@ -1416,18 +1417,7 @@
   },
   "draft": {
     "noCaptain": "Ainda sem capitão",
-    "region": "Região",
-    "activity": "Atividade",
     "sortBy": "Ordenar por",
-    "anyActivity": "Qualquer",
-    "regions": {
-      "all": "Todas as regiões",
-      "americas": "Américas",
-      "europe": "Europa",
-      "africa": "África",
-      "asia": "Ásia",
-      "oceania": "Oceania"
-    },
     "sorts": {
       "ehb": "EHB total ↓",
       "kc": "KC de bosses total ↓",
@@ -1450,11 +1440,6 @@
       "noAccounts": "Nenhuma conta ligada (inscrito antes dos perfis).",
       "playing": "Joga o bingo"
     },
-    "skill": "Habilidade",
-    "anySkill": "Qualquer",
-    "minLevel": "Nível mín.",
-    "noSkillData_one": "{{count}} jogador ainda não tem dados de habilidades — precisa clicar em “Atualizar do WOM” em Meu perfil.",
-    "noSkillData_other": "{{count}} jogadores ainda não têm dados de habilidades — precisam clicar em “Atualizar do WOM” em Meu perfil.",
     "raidsKc": "KC de raids",
     "pick": {
       "allDetails": "Todos os detalhes",
@@ -1500,9 +1485,6 @@
     },
     "boss": "Boss",
     "anyBoss": "Qualquer",
-    "minKc": "KC mín.",
-    "noBossData_one": "{{count}} jogador ainda não tem KC por boss — precisa clicar em “Atualizar do WOM” em Meu perfil.",
-    "noBossData_other": "{{count}} jogadores ainda não têm KC por boss — precisam clicar em “Atualizar do WOM” em Meu perfil.",
     "bosses": {
       "doom_of_mokhaiotl": "Doom of Mokhaiotl",
       "alchemical_hydra": "Alchemical Hydra",
@@ -1516,7 +1498,15 @@
       "notCaptain": "Só os capitães deste evento podem ver o draft.",
       "noEvent": "Nenhum bingo em draft agora.",
       "back": "Voltar para Meu time"
-    }
+    },
+    "bossShort": {
+      "doom_of_mokhaiotl": "DOM",
+      "alchemical_hydra": "Hydra",
+      "maggot_king": "Maggot King",
+      "theatre_of_blood": "ToB",
+      "the_fractured_archive": "TFA"
+    },
+    "doesBosses": "Bosses que este jogador faz"
   },
   "status": {
     "home": "Teleportar para o início",

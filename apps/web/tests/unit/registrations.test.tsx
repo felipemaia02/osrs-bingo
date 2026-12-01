@@ -532,6 +532,10 @@ describe('participants and team balance (feature 023)', () => {
     const receiver = await within(dialog).findByLabelText('Received by')
     expect(receiver).toHaveValue('admin-1')
     await user.selectOptions(receiver, 'admin-2')
+    // Bosses the player does (084), sent in the list's order.
+    const bosses = within(dialog).getByRole('group', { name: 'Bosses they do' })
+    await user.click(within(bosses).getByRole('checkbox', { name: 'Theatre of Blood' }))
+    await user.click(within(bosses).getByRole('checkbox', { name: 'Doom of Mokhaiotl' }))
     await user.click(within(dialog).getByRole('button', { name: 'Save' }))
 
     expect(await within(dialog).findByText('This team already has a captain.')).toBeInTheDocument()
@@ -540,7 +544,12 @@ describe('participants and team balance (feature 023)', () => {
     expect(vi.mocked(api.updateParticipation).mock.calls[1][0]).toEqual({
       eventId: EVENT.id,
       playerId: 'a1',
-      payload: { role: 'captain', buy_in_status: 'paid', buy_in_admin_id: 'admin-2' },
+      payload: {
+        role: 'captain',
+        buy_in_status: 'paid',
+        buy_in_admin_id: 'admin-2',
+        bosses: ['doom_of_mokhaiotl', 'theatre_of_blood'],
+      },
     })
   })
 

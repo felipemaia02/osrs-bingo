@@ -11,7 +11,7 @@ from app.modules.events.repository import EventRepository
 from app.modules.events.schemas import EventStatus
 from app.modules.players.models import NewRegistration
 from app.modules.players.repository import CaptainTakenError, PlayerRepository
-from app.modules.players.roster import to_roster_entry
+from app.modules.players.roster import to_player_response, to_roster_entry
 from app.modules.players.schemas import (
     BuyInStatus,
     DraftAssignment,
@@ -478,6 +478,32 @@ async def test_paid_buy_in_records_a_current_administrator(
         await service.update_participation(
             EVENT_ID, PLAYER_ID, participation(None, "paid", str(ObjectId()))
         )
+
+
+async def test_admins_mark_the_bosses_a_player_does(
+    participants: tuple[PlayerService, AsyncMock],
+) -> None:
+    """084 FR-001: stored on the registration; repeats dropped; omitted keeps the stored list."""
+    service, players = participants
+    payload = ParticipationUpdate(
+        role=None,
+        buy_in_status=BuyInStatus.PENDING,
+        bosses=["theatre_of_blood", "maggot_king", "theatre_of_blood"],
+    )
+    await service.update_participation(EVENT_ID, PLAYER_ID, payload)
+    assert players.set_participation.await_args.kwargs["bosses"] == [
+        "theatre_of_blood",
+        "maggot_king",
+    ]
+    await service.update_participation(EVENT_ID, PLAYER_ID, participation(None))
+    assert players.set_participation.await_args.kwargs["bosses"] is None
+    with pytest.raises(ValidationError):
+        ParticipationUpdate(role=None, buy_in_status=BuyInStatus.PENDING, bosses=["zulrah"])
+
+
+def test_registration_carries_its_bosses() -> None:
+    document = {**registration(), "bosses": ["alchemical_hydra", "retired_boss"]}
+    assert to_player_response(document).bosses == ["alchemical_hydra"]  # type: ignore[arg-type]
 
 
 async def test_unchanged_buy_in_is_not_rewritten(
