@@ -720,6 +720,7 @@
     "linkItems": "Link drops to OSRS items",
     "category": {
       "solo_bosses": "Solo bosses",
+      "group_bosses": "Group bossing",
       "slayer_bosses": "Slayer bosses",
       "wilderness_bosses": "Wilderness bosses",
       "raids": "Raids",

@@ -720,6 +720,7 @@
     "linkItems": "Vincular drops a ítems de OSRS",
     "category": {
       "solo_bosses": "Jefes en solitario",
+      "group_bosses": "Group bossing",
       "slayer_bosses": "Jefes de Slayer",
       "wilderness_bosses": "Jefes del Wilderness",
       "raids": "Raids",

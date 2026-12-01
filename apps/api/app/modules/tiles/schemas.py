@@ -40,6 +40,7 @@ class CardCategory(StrEnum):
     WILDERNESS_BOSSES = "wilderness_bosses"
     RAIDS = "raids"
     SOLO_BOSSES = "solo_bosses"
+    GROUP_BOSSES = "group_bosses"
     SKILLING = "skilling"
     MINIGAMES = "minigames"
     OTHER = "other"

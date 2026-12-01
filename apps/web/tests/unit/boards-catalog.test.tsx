@@ -939,6 +939,13 @@ it('filters the catalog by category and saves the categories of a card (040)', a
   expect(payload.categories).toEqual(['solo_bosses', 'raids'])
 })
 
+it('offers the Group bossing category (082)', async () => {
+  const { user, dialog } = await openEditor([CARD.revision.drops[0]])
+  await user.click(within(dialog).getByRole('checkbox', { name: 'Group bossing' }))
+  const payload = await save(user, dialog)
+  expect(payload.categories).toEqual(['group_bosses'])
+})
+
 it('uploads clan artwork with the artist credit and saves it on the card (041)', async () => {
   const key = `cards/artwork/${'a'.repeat(32)}.png`
   vi.mocked(uploadCardArtwork).mockResolvedValue({ key, content_type: 'image/png' })
