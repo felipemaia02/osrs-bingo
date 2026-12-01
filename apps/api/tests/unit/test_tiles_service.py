@@ -231,5 +231,7 @@ async def test_workbook_cards_without_categories_get_the_bundled_ones() -> None:
 def test_card_categories_are_unique_and_known() -> None:
     payload = card_payload(categories=["raids", "raids", "solo_bosses"])
     assert payload.categories == ["raids", "solo_bosses"]
+    # Feature 082.
+    assert card_payload(categories=["group_bosses"]).categories == ["group_bosses"]
     with pytest.raises(ValidationError):
         card_payload(categories=["pvm"])

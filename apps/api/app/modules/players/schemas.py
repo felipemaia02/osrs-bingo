@@ -153,6 +153,10 @@ class RosterEntry(PlayerResponse):
     # Raids KC apart from boss KC (feature 039).
     raids_kc_total: int | None = None
     ehb_total: float | None = None
+    # The bingo account alone (feature 081); the totals above add every linked account.
+    account_boss_kc: int | None = None
+    account_raids_kc: int | None = None
+    account_ehb: float | None = None
     alt_count: int | None = None
     timezone: str | None = None
     teammates: list[str] = Field(default_factory=list)

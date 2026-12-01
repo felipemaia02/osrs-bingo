@@ -51,6 +51,10 @@ class RosterDocument(PlayerDocument, total=False):
     boss_kc_total: int | None
     raids_kc_total: int | None
     ehb_total: float | None
+    # The bingo account's own numbers (feature 081); None without WOM data for it.
+    account_boss_kc: int | None
+    account_raids_kc: int | None
+    account_ehb: float | None
     account_count: int | None
     profile_accounts: list[dict[str, Any]]
     timezone: str | None

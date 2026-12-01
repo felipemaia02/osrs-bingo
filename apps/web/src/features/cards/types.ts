@@ -4,6 +4,7 @@ export type CardDifficulty = 'Low' | 'Mid' | 'High'
 /** Clan-style groups for browsing (feature 040); never used for scoring. */
 export const CARD_CATEGORIES = [
   'solo_bosses',
+  'group_bosses',
   'slayer_bosses',
   'wilderness_bosses',
   'raids',

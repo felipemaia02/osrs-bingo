@@ -13,6 +13,7 @@ import { DEFAULT_BOARD_SIZE } from '../../boards/draft'
 import type { BoardPosition } from '../../boards/types'
 import { boardToTiles, isFiltering, matchTile } from '../boardTiles'
 import { BingoBoard } from '../components/BingoBoard'
+import { DropTrackerNotice } from '../components/DropTrackerNotice'
 import { BoardToolbar, MobileSearch } from '../components/BoardToolbar'
 import { EventHeader, MobileEventSummary } from '../components/EventHeader'
 import { HelpDialog } from '../components/HelpDialog'
@@ -150,6 +151,7 @@ export function BoardPage() {
                   </Link>
                 </InfoBanner>
               )}
+              {event && playing && <DropTrackerNotice />}
               {boardView}
             </>
           )

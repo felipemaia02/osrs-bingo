@@ -128,7 +128,11 @@
       "unavailable": "O progresso do seu time não está disponível agora."
     },
     "notPlaying": "Você não está jogando este evento.",
-    "goHome": "Ver eventos na home"
+    "goHome": "Ver eventos na home",
+    "droptrackerNotice": {
+      "title": "Configure o DropTracker",
+      "dismiss": "Esconder este aviso"
+    }
   },
   "tile": {
     "points": "{{count}} pts",
@@ -720,6 +724,7 @@
     "linkItems": "Vincular drops aos itens do OSRS",
     "category": {
       "solo_bosses": "Bosses solo",
+      "group_bosses": "Group bossing",
       "slayer_bosses": "Bosses de Slayer",
       "wilderness_bosses": "Bosses da Wilderness",
       "raids": "Raids",
@@ -1376,6 +1381,7 @@
         "progress": "Cada drop aceito adiciona <b>progresso</b> a um card. O card vale seus pontos uma vez, quando o progresso atinge o requisito.",
         "preverification": "Alguns cards pedem uma screenshot de <b>pré-verificação</b> antes de começar. Os detalhes do card avisam quando.",
         "screenshots": "Envie cada drop com uma screenshot. Admins, capitães e revisores dos <b>outros</b> times revisam — nunca alguém do seu próprio time.",
+        "droptracker": "Use o plugin <b>DropTracker</b> no RuneLite e defina o valor mínimo de screenshot em <b>30k gp</b>. Sem isso o DropTracker não tira o print do seu drop.",
         "lines": "Linhas e colunas completas dão pontos bônus ao time. Os cards da linha bônus pontuam sozinhos.",
         "teams": "Os admins aprovam os jogadores e fazem o draft de times equilibrados. Você só vê o progresso do seu time.",
         "buyIn": "O valor do buy-in aparece quando você se inscreve. Como pagar está explicado nas regras do evento."
@@ -1427,15 +1433,15 @@
       "kc": "KC de bosses total ↓",
       "name": "Nome A–Z"
     },
-    "ehb": "Σ EHB",
-    "bossKc": "Σ KC de bosses",
+    "ehb": "EHB",
+    "bossKc": "KC de bosses",
     "alts_one": "{{count}} alt",
     "alts_other": "{{count}} alts",
     "noAlts": "sem alts",
     "wants": "Quer:",
     "noPreference": "Sem preferência",
     "buyInPending": "Buy-in pendente",
-    "sigma": "Σ = main + alts encontradas no Wise Old Man.",
+    "sigma": "Números da conta do bingo; (…) = todas as contas (main + alts encontradas no Wise Old Man).",
     "totalLevel": "Total",
     "combatLevel": "Combate",
     "modal": {
@@ -1449,7 +1455,7 @@
     "minLevel": "Nível mín.",
     "noSkillData_one": "{{count}} jogador ainda não tem dados de habilidades — precisa clicar em “Atualizar do WOM” em Meu perfil.",
     "noSkillData_other": "{{count}} jogadores ainda não têm dados de habilidades — precisam clicar em “Atualizar do WOM” em Meu perfil.",
-    "raidsKc": "Raids Σ",
+    "raidsKc": "KC de raids",
     "pick": {
       "allDetails": "Todos os detalhes",
       "empty": "Nenhum jogador ainda"
@@ -1458,8 +1464,6 @@
       "title": "Quadro de draft",
       "round": "Rodada",
       "pick": "Pick",
-      "onTheClock": "Da vez:",
-      "onTheClockBadge": "Da vez",
       "undo": "Desfazer",
       "save": "Salvar times",
       "order": "Ordem do draft",
@@ -1468,7 +1472,7 @@
       "prevTeam": "Time anterior",
       "nextTeam": "Próximo time",
       "pool": "Disponíveis ({{count}})",
-      "poolHint": "\"+ Draft\" escolhe para o time da vez",
+      "poolHint": "\"+ Draft\" coloca o jogador no próximo time da ordem do draft",
       "search": "Buscar players não escolhidos…",
       "draft": "Draft",
       "draftPlayer": "Escolher {{name}}",
@@ -1493,6 +1497,25 @@
       "liveHint": "Durante o evento só players sem time podem ser colocados; os times já formados ficam travados.",
       "fullDetails": "Clique no nome para ver tudo",
       "openDetails": "Detalhes de {{name}}"
+    },
+    "boss": "Boss",
+    "anyBoss": "Qualquer",
+    "minKc": "KC mín.",
+    "noBossData_one": "{{count}} jogador ainda não tem KC por boss — precisa clicar em “Atualizar do WOM” em Meu perfil.",
+    "noBossData_other": "{{count}} jogadores ainda não têm KC por boss — precisam clicar em “Atualizar do WOM” em Meu perfil.",
+    "bosses": {
+      "doom_of_mokhaiotl": "Doom of Mokhaiotl",
+      "alchemical_hydra": "Alchemical Hydra",
+      "maggot_king": "Maggot King",
+      "theatre_of_blood": "Theatre of Blood",
+      "the_fractured_archive": "The Fractured Archive"
+    },
+    "captain": {
+      "title": "Draft",
+      "description": "Jogadores disponíveis e os times como foram salvos pelos admins. Escolhas ainda não salvas não aparecem aqui.",
+      "notCaptain": "Só os capitães deste evento podem ver o draft.",
+      "noEvent": "Nenhum bingo em draft agora.",
+      "back": "Voltar para Meu time"
     }
   },
   "status": {
@@ -1608,7 +1631,8 @@
     "rsn": "RSN",
     "discord": "Discord",
     "timezone": "Fuso horário",
-    "activity": "Atividade"
+    "activity": "Atividade",
+    "viewDraft": "Ver draft"
   },
   "homePage": {
     "eyebrow": "OSRS Bingo · AstralStar",
@@ -1828,6 +1852,7 @@
     "label": "Progressão",
     "early": "Early game",
     "mid": "Mid game",
+    "late": "Late game",
     "end": "End game",
     "unknown": "Desconhecido",
     "useSuggestion": "Usar sugestão do WOM ({{tier}})",

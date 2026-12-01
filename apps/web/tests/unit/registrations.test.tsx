@@ -141,11 +141,13 @@ it('shows approval conflicts without assigning a team', async () => {
 
 it('approves a pending player as reviewer in one step (079)', async () => {
   setPlayers([PLAYER])
-  vi.mocked(api.approvePlayer).mockResolvedValue({ ...PLAYER, status: 'approved', role: 'reviewer' })
+  vi.mocked(api.approvePlayer).mockResolvedValue({
+    ...PLAYER,
+    status: 'approved',
+    role: 'reviewer',
+  })
   const user = await openAdministration()
-  await user.click(
-    await screen.findByRole('button', { name: 'Approve Thunder Crab as reviewer' }),
-  )
+  await user.click(await screen.findByRole('button', { name: 'Approve Thunder Crab as reviewer' }))
   expect(await screen.findByText('Thunder Crab approved as reviewer.')).toBeInTheDocument()
   expect(vi.mocked(api.approvePlayer).mock.calls[0][0]).toEqual({
     eventId: EVENT.id,
@@ -567,6 +569,12 @@ describe('participants and team balance (feature 023)', () => {
     const dialog = screen.getByRole('dialog', { name: 'Edit Player 1' })
     const tier = within(dialog).getByLabelText(/Progression/)
     expect(tier).toHaveValue('end')
+    // Late game sits between Mid and End game (081).
+    expect(
+      within(tier)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(expect.arrayContaining(['Mid game', 'Late game', 'End game']))
     await user.selectOptions(tier, '')
     await user.click(within(dialog).getByRole('button', { name: 'Save' }))
 

@@ -1,14 +1,20 @@
 from collections.abc import Sequence
 
 from app.core.config import Settings
-from app.core.exceptions import ConflictError, DomainValidationError, NotFoundError
+from app.core.exceptions import (
+    AppException,
+    ConflictError,
+    DomainValidationError,
+    NotFoundError,
+)
+from app.modules.auth.schemas import CurrentUser
 from app.modules.events.models import EventDocument
 from app.modules.events.repository import EventRepository
 from app.modules.events.schemas import EventStatus
 from app.modules.players.models import RosterDocument
 from app.modules.players.repository import PlayerRepository
 from app.modules.players.roster import for_event, to_roster_entry
-from app.modules.players.schemas import RegistrationStatus
+from app.modules.players.schemas import ParticipantRole, RegistrationStatus, RosterEntry
 from app.modules.teams.models import TeamDocument
 from app.modules.teams.repository import TeamRepository
 from app.modules.teams.schemas import (
@@ -24,6 +30,10 @@ from app.modules.teams.schemas import (
 TEAM_CONFLICT_DETAIL = "Team name already exists in this event"
 READ_ONLY_EVENT_DETAIL = "Only draft events can be changed"
 TEAM_EMBLEMS_DISABLED_DETAIL = "Team emblems are disabled"
+DRAFT_VIEW_FORBIDDEN_DETAIL = "Only administrators and this event's captains can see the draft"
+# What captains don't see on the draft (feature 081 BR-001): other players' contacts and who
+# confirmed their buy-in.
+CAPTAIN_HIDDEN_FIELDS: dict[str, None] = {"discord_username": None, "buy_in_admin_name": None}
 # A team within ±15% of the average EHB per team counts as balanced (feature 023).
 BALANCE_TOLERANCE_PERCENT = 15
 PERCENT = 100
@@ -93,9 +103,13 @@ class TeamService:
             )
         return TeamBalanceResponse(average_ehb=average, teams=balance)
 
-    async def draft_preview(self, event_id: str) -> DraftPreviewResponse:
-        """Captains per team and approved players without a team (feature 024)."""
+    async def draft_preview(self, event_id: str, viewer: CurrentUser) -> DraftPreviewResponse:
+        """Captains per team and approved players without a team (feature 024); the event's
+        captains see it too, without contacts (feature 081)."""
         event = await self._require_event(event_id)
+        captain_view = not viewer.is_admin
+        if captain_view and not await self._is_captain(event_id, viewer.id):
+            raise AppException(403, DRAFT_VIEW_FORBIDDEN_DETAIL)
         teams = await self._teams.list(event_id)
         captains = {row["team_id"]: row for row in await self._players.captains(event_id)}
         players = await self._approved(event_id, assigned=False)
@@ -113,9 +127,24 @@ class TeamService:
                 for team in teams
                 for captain in [captains.get(team["_id"])]
             ],
-            players=[for_event(to_roster_entry(player), event) for player in players],
-            members=[for_event(to_roster_entry(member), event) for member in members],
+            players=[self._draft_entry(player, event, captain_view) for player in players],
+            members=[self._draft_entry(member, event, captain_view) for member in members],
         )
+
+    async def _is_captain(self, event_id: str, user_id: str) -> bool:
+        registration = await self._players.get_for_user(event_id, user_id)
+        return bool(
+            registration
+            and registration.get("status") == RegistrationStatus.APPROVED
+            and registration.get("role") == ParticipantRole.CAPTAIN
+        )
+
+    @staticmethod
+    def _draft_entry(
+        document: RosterDocument, event: EventDocument, captain_view: bool
+    ) -> RosterEntry:
+        entry = for_event(to_roster_entry(document), event)
+        return entry.model_copy(update=CAPTAIN_HIDDEN_FIELDS) if captain_view else entry
 
     async def _approved(self, event_id: str, *, assigned: bool) -> Sequence[RosterDocument]:
         documents, _ = await self._players.page(

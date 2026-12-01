@@ -5,16 +5,27 @@ import { TierBadge } from '../../profiles/components/TierBadge'
 import { useStatFormat } from '../../profiles/hooks/useStatFormat'
 import { timezoneCity, useAccountsLine } from '../../teams/rosterFormat'
 import type { Player } from '../../teams/types'
+import { hasAlts } from '../board'
 
 /** A short read of a player's stats, for hovering a team member on the draft board (076). */
 function SummaryContent({ player }: { player: Player }) {
   const { t } = useTranslation()
   const format = useStatFormat()
   const accountsLine = useAccountsLine()
-  const stats: Array<[string, string]> = [
-    [t('draft.ehb'), format.hours(player.ehb_total ?? null)],
-    [t('draft.bossKc'), format.whole(player.boss_kc_total ?? null)],
-    [t('draft.totalLevel'), format.whole(player.account?.total_level ?? null)],
+  const alts = hasAlts(player)
+  // The bingo account, then every account when there are alts (feature 081).
+  const stats: Array<[string, string, string | null]> = [
+    [
+      t('draft.ehb'),
+      format.hours(player.account_ehb ?? null),
+      alts ? format.hours(player.ehb_total ?? null) : null,
+    ],
+    [
+      t('draft.bossKc'),
+      format.whole(player.account_boss_kc ?? null),
+      alts ? format.whole(player.boss_kc_total ?? null) : null,
+    ],
+    [t('draft.totalLevel'), format.whole(player.account?.total_level ?? null), null],
   ]
   return (
     <div className="flex w-56 flex-col gap-2 text-[12px] text-rs-text">
@@ -24,10 +35,13 @@ function SummaryContent({ player }: { player: Player }) {
       </div>
       <span className="text-rs-muted">{accountsLine(player)}</span>
       <dl className="m-0 grid grid-cols-3 gap-1 text-center">
-        {stats.map(([label, value]) => (
+        {stats.map(([label, value, total]) => (
           <div key={label} className="rounded-[3px] border border-rs-border/60 bg-rs-inset py-1">
             <dt className="text-[10px] uppercase tracking-[.06em] text-rs-muted">{label}</dt>
             <dd className="m-0 font-semibold tabular-nums">{value}</dd>
+            {total !== null && (
+              <dd className="m-0 text-[10px] tabular-nums text-rs-muted">({total})</dd>
+            )}
           </div>
         ))}
       </dl>

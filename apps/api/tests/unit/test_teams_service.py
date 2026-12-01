@@ -5,13 +5,17 @@ from unittest.mock import AsyncMock
 import pytest
 from bson import ObjectId
 
-from app.core.exceptions import ConflictError, DomainValidationError
+from app.core.exceptions import AppException, ConflictError, DomainValidationError
+from app.modules.auth.schemas import CurrentUser
 from app.modules.events.repository import EventRepository
 from app.modules.events.schemas import EventStatus
 from app.modules.players.repository import PlayerRepository
 from app.modules.teams.repository import TeamRepository
 from app.modules.teams.schemas import TeamCreate
 from app.modules.teams.service import TeamService
+
+ADMIN = CurrentUser(id=str(ObjectId()), discord_id="1", username="felps_", is_admin=True)
+PLAYER = CurrentUser(id=str(ObjectId()), discord_id="2", username="iris", is_admin=False)
 
 
 def draft_event() -> dict[str, object]:
@@ -157,7 +161,7 @@ async def test_draft_preview_lists_captains_and_players_without_a_team() -> None
     events.get.return_value = draft_event()
     service = TeamService(teams, players, events, SimpleNamespace(team_emblems_enabled=False))
 
-    preview = await service.draft_preview(str(ObjectId()))
+    preview = await service.draft_preview(str(ObjectId()), ADMIN)
 
     assert [(c.team_name, c.captain, c.captain_ehb) for c in preview.captains] == [
         ("Saradomin", "felps_", 1229.1),
@@ -171,3 +175,50 @@ async def test_draft_preview_lists_captains_and_players_without_a_team() -> None
         ("approved", False),
         ("approved", True),
     }
+
+
+def _preview_service(registration: dict[str, object] | None) -> TeamService:
+    now = datetime.now(UTC)
+    teams = AsyncMock(spec=TeamRepository)
+    teams.list.return_value = []
+    players = AsyncMock(spec=PlayerRepository)
+    players.captains.return_value = []
+    players.get_for_user.return_value = registration
+    row = {
+        "_id": ObjectId(),
+        "event_id": ObjectId(),
+        "team_id": None,
+        "status": "approved",
+        "display_name": "Iris",
+        "discord_username": "iris#1",
+        "created_at": now,
+        "updated_at": now,
+    }
+
+    async def page(*_: object, assigned: bool, **__: object) -> tuple[list[object], int]:
+        return ([] if assigned else [row]), 1
+
+    players.page.side_effect = page
+    events = AsyncMock(spec=EventRepository)
+    events.get.return_value = draft_event()
+    return TeamService(teams, players, events, SimpleNamespace(team_emblems_enabled=False))
+
+
+async def test_captains_see_the_draft_without_contacts() -> None:
+    service = _preview_service({"status": "approved", "role": "captain"})
+
+    preview = await service.draft_preview(str(ObjectId()), PLAYER)
+
+    assert [(p.display_name, p.discord_username) for p in preview.players] == [("Iris", None)]
+    admin_view = await _preview_service(None).draft_preview(str(ObjectId()), ADMIN)
+    assert admin_view.players[0].discord_username == "iris#1"
+
+
+@pytest.mark.parametrize(
+    "registration",
+    [None, {"status": "approved", "role": None}, {"status": "pending", "role": "captain"}],
+)
+async def test_other_players_cannot_see_the_draft(registration: dict[str, object] | None) -> None:
+    with pytest.raises(AppException) as error:
+        await _preview_service(registration).draft_preview(str(ObjectId()), PLAYER)
+    assert error.value.status_code == 403

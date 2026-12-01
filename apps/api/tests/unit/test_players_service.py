@@ -671,12 +671,26 @@ def test_roster_entry_carries_the_tier() -> None:
     document = {
         **registration(RegistrationStatus.APPROVED),
         "profile_accounts": [
-            {"id": MAIN_ID, "rsn": "Main", "is_main": True, "wom_status": "found", "ehb": 400}
+            {"id": MAIN_ID, "rsn": "Main", "is_main": True, "wom_status": "found", "ehb": 700}
         ],
         "tier_override": None,
     }
     entry = to_roster_entry(document)  # type: ignore[arg-type]
     assert (entry.tier, entry.tier_suggested) == (ProgressionTier.END, ProgressionTier.END)
+
+
+def test_roster_entry_carries_the_bingo_account_apart_from_the_totals() -> None:
+    document = {
+        **registration(RegistrationStatus.APPROVED),
+        "ehb_total": 1152.8,
+        "boss_kc_total": 23707,
+        "account_ehb": 320.5,
+        "account_boss_kc": 9000,
+        "account_raids_kc": 400,
+    }
+    entry = to_roster_entry(document)  # type: ignore[arg-type]
+    assert (entry.account_ehb, entry.account_boss_kc, entry.account_raids_kc) == (320.5, 9000, 400)
+    assert (entry.ehb_total, entry.boss_kc_total) == (1152.8, 23707)
 
 
 def draft(*moves: tuple[str, str | None, str | None]) -> DraftSave:

@@ -12,8 +12,11 @@ def main(total_level: int | None, ehb: float | None, wom_status: str = "found") 
     ("total_level", "ehb", "expected"),
     [
         (2200, 10, ProgressionTier.END),
-        (1500, 300, ProgressionTier.END),
-        (2000, 0, ProgressionTier.END),
+        (1500, 600, ProgressionTier.END),
+        (2199, 599.9, ProgressionTier.LATE),
+        (2100, 100, ProgressionTier.LATE),
+        (1500, 300, ProgressionTier.LATE),
+        (2000, 0, ProgressionTier.LATE),
         (1999, 0, ProgressionTier.MID),
         (1750, None, ProgressionTier.MID),
         (1200, 75, ProgressionTier.MID),

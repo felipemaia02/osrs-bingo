@@ -3,7 +3,7 @@ from typing import Annotated
 from fastapi import APIRouter, Depends, Request
 
 from app.modules.audit.decorator import audited
-from app.modules.auth.dependencies import AdminDependency
+from app.modules.auth.dependencies import AdminDependency, UserDependency
 from app.modules.balance.kc import RAIDS
 from app.modules.balance.repository import BossKcSettingsRepository
 from app.modules.balance.schemas import BossKcSettings, BossKcSettingsUpdate
@@ -26,8 +26,10 @@ async def _response(settings: BossKcSettingsRepository) -> BossKcSettings:
 
 @router.get("", response_model=BossKcSettings)
 async def get_boss_kc_settings(
-    admin: AdminDependency, settings: SettingsDependency
+    user: UserDependency, settings: SettingsDependency
 ) -> BossKcSettings:
+    """Any signed-in user: profiles split raids and mark excluded bosses with it (039 FR-003,
+    FR-004). Changing it stays admin-only."""
     return await _response(settings)
 
 

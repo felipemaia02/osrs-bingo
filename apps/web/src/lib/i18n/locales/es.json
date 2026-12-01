@@ -128,7 +128,11 @@
       "unavailable": "El progreso de tu equipo no está disponible ahora."
     },
     "notPlaying": "No estás jugando este evento.",
-    "goHome": "Ver eventos en el inicio"
+    "goHome": "Ver eventos en el inicio",
+    "droptrackerNotice": {
+      "title": "Configura DropTracker",
+      "dismiss": "Ocultar este aviso"
+    }
   },
   "tile": {
     "points": "{{count}} pts",
@@ -720,6 +724,7 @@
     "linkItems": "Vincular drops a ítems de OSRS",
     "category": {
       "solo_bosses": "Jefes en solitario",
+      "group_bosses": "Group bossing",
       "slayer_bosses": "Jefes de Slayer",
       "wilderness_bosses": "Jefes del Wilderness",
       "raids": "Raids",
@@ -1376,6 +1381,7 @@
         "progress": "Cada drop aceptado añade <b>progreso</b> a una casilla. La casilla vale sus puntos una vez, cuando el progreso llega al requisito.",
         "preverification": "Algunas casillas piden una captura de <b>preverificación</b> antes de empezar. Los detalles de la casilla indican cuándo.",
         "screenshots": "Envía cada drop con una captura. Admins, capitanes y revisores de los <b>otros</b> equipos lo revisan — nunca alguien de tu propio equipo.",
+        "droptracker": "Usa el plugin <b>DropTracker</b> en RuneLite y pon su valor mínimo de captura en <b>30k gp</b>. Sin eso DropTracker no saca la captura de tu drop.",
         "lines": "Las filas y columnas completas dan puntos extra a tu equipo. Las casillas de la fila extra puntúan por sí solas.",
         "teams": "Los admins aprueban a los jugadores y hacen el draft de equipos equilibrados. Solo ves el progreso de tu equipo.",
         "buyIn": "El importe del buy-in se muestra al inscribirte. Cómo pagar se explica en las reglas del evento."
@@ -1427,15 +1433,15 @@
       "kc": "KC de jefes total ↓",
       "name": "Nombre A–Z"
     },
-    "ehb": "Σ EHB",
-    "bossKc": "Σ KC de jefes",
+    "ehb": "EHB",
+    "bossKc": "KC de jefes",
     "alts_one": "{{count}} alt",
     "alts_other": "{{count}} alts",
     "noAlts": "sin alts",
     "wants": "Quiere:",
     "noPreference": "Sin preferencia",
     "buyInPending": "Buy-in pendiente",
-    "sigma": "Σ = main + alts encontradas en Wise Old Man.",
+    "sigma": "Números de la cuenta del bingo; (…) = todas las cuentas (main + alts encontradas en Wise Old Man).",
     "totalLevel": "Total",
     "combatLevel": "Combate",
     "modal": {
@@ -1449,7 +1455,7 @@
     "minLevel": "Nivel mín.",
     "noSkillData_one": "{{count}} jugador aún no tiene datos de habilidades — debe pulsar “Actualizar desde WOM” en Mi perfil.",
     "noSkillData_other": "{{count}} jugadores aún no tienen datos de habilidades — deben pulsar “Actualizar desde WOM” en Mi perfil.",
-    "raidsKc": "Raids Σ",
+    "raidsKc": "KC de raids",
     "pick": {
       "allDetails": "Todos los detalles",
       "empty": "Aún no hay jugadores"
@@ -1458,8 +1464,6 @@
       "title": "Tablero de draft",
       "round": "Ronda",
       "pick": "Pick",
-      "onTheClock": "Le toca:",
-      "onTheClockBadge": "Le toca",
       "undo": "Deshacer",
       "save": "Guardar equipos",
       "order": "Orden del draft",
@@ -1468,7 +1472,7 @@
       "prevTeam": "Equipo anterior",
       "nextTeam": "Equipo siguiente",
       "pool": "Disponibles ({{count}})",
-      "poolHint": "\"+ Draft\" elige para el equipo al que le toca",
+      "poolHint": "\"+ Draft\" pone al jugador en el siguiente equipo del orden del draft",
       "search": "Buscar jugadores sin elegir…",
       "draft": "Draft",
       "draftPlayer": "Elegir a {{name}}",
@@ -1493,6 +1497,25 @@
       "liveHint": "Durante el evento solo se pueden colocar jugadores sin equipo; los equipos ya formados quedan bloqueados.",
       "fullDetails": "Haz clic en el nombre para ver todo",
       "openDetails": "Detalles de {{name}}"
+    },
+    "boss": "Jefe",
+    "anyBoss": "Cualquiera",
+    "minKc": "KC mín.",
+    "noBossData_one": "{{count}} jugador aún no tiene KC por jefe — debe pulsar “Actualizar desde WOM” en Mi perfil.",
+    "noBossData_other": "{{count}} jugadores aún no tienen KC por jefe — deben pulsar “Actualizar desde WOM” en Mi perfil.",
+    "bosses": {
+      "doom_of_mokhaiotl": "Doom of Mokhaiotl",
+      "alchemical_hydra": "Alchemical Hydra",
+      "maggot_king": "Maggot King",
+      "theatre_of_blood": "Theatre of Blood",
+      "the_fractured_archive": "The Fractured Archive"
+    },
+    "captain": {
+      "title": "Draft",
+      "description": "Jugadores disponibles y los equipos como los guardaron los admins. Las elecciones sin guardar no aparecen aquí.",
+      "notCaptain": "Solo los capitanes de este evento pueden ver el draft.",
+      "noEvent": "No hay ningún bingo en draft ahora.",
+      "back": "Volver a Mi equipo"
     }
   },
   "status": {
@@ -1608,7 +1631,8 @@
     "rsn": "RSN",
     "discord": "Discord",
     "timezone": "Zona horaria",
-    "activity": "Actividad"
+    "activity": "Actividad",
+    "viewDraft": "Ver draft"
   },
   "homePage": {
     "eyebrow": "OSRS Bingo · AstralStar",
@@ -1828,6 +1852,7 @@
     "label": "Progresión",
     "early": "Early game",
     "mid": "Mid game",
+    "late": "Late game",
     "end": "End game",
     "unknown": "Desconocido",
     "useSuggestion": "Usar sugerencia de WOM ({{tier}})",

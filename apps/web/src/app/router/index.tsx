@@ -18,6 +18,7 @@ import { JoinEventPage } from '../../features/join/pages/JoinEventPage'
 import { ProfilePage } from '../../features/profiles/pages/ProfilePage'
 import { ReviewPage } from '../../features/submissions/pages/ReviewPage'
 import { TeamHomePage } from '../../features/team/pages/TeamHomePage'
+import { TeamDraftPage } from '../../features/team/pages/TeamDraftPage'
 
 export function AppRouter() {
   return (
@@ -31,6 +32,7 @@ export function AppRouter() {
       <Route path="/submissions" element={<MySubmissionsPage />} />
       <Route path="/profile" element={<ProfilePage />} />
       <Route path="/team" element={<TeamHomePage />} />
+      <Route path="/team/draft" element={<TeamDraftPage />} />
       <Route path="/teams" element={<Navigate to="/admin/teams" replace />} />
       <Route path="/admin" element={<AdminRoute />}>
         <Route index element={<AdminHomePage />} />

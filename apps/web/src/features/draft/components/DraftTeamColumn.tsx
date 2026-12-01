@@ -5,8 +5,10 @@ import { useStatFormat } from '../../profiles/hooks/useStatFormat'
 import type { Player } from '../../teams/types'
 import type { DraftColumn } from '../board'
 import { PlayerSummaryTooltip } from './PlayerSummary'
+import { StatValue } from './StatValue'
 
-/** One team: colour, name, picks, captain, totals and members in pick order (076 FR-005). */
+/** One team: colour, name, picks, captain, totals and members in pick order (076 FR-005);
+ * no "On the clock" badge since 081. */
 export function DraftTeamColumn({
   column,
   onClock,
@@ -18,8 +20,9 @@ export function DraftTeamColumn({
   column: DraftColumn
   onClock: boolean
   /** Whether × can send this member back to the pool (never captains; 037 during the event). */
-  canReturn: (playerId: string) => boolean
-  onReturn: (playerId: string) => void
+  canReturn?: (playerId: string) => boolean
+  /** Null when read-only (captains' view, 081). */
+  onReturn: ((playerId: string) => void) | null
   /** Role, buy-in and tier of a member; null when read-only. */
   onEdit: ((player: Player) => void) | null
   /** Opens the full details modal (024). */
@@ -55,16 +58,20 @@ export function DraftTeamColumn({
           {team.captain ? t('draft.board.captain', { name: team.captain }) : t('draft.noCaptain')}
         </span>
         <span className="text-xs text-rs-muted">
-          {t('draft.ehb')} <strong className="text-rs-text">{format.hours(column.ehbTotal)}</strong>
+          {t('draft.ehb')}{' '}
+          <StatValue
+            value={format.hours(column.ehb)}
+            total={column.ehb === column.ehbTotal ? null : format.hours(column.ehbTotal)}
+            className="text-sm"
+          />
           {' · '}
           {t('draft.bossKc')}{' '}
-          <strong className="text-rs-text">{format.whole(column.bossKcTotal)}</strong>
+          <StatValue
+            value={format.whole(column.bossKc)}
+            total={column.bossKc === column.bossKcTotal ? null : format.whole(column.bossKcTotal)}
+            className="text-sm"
+          />
         </span>
-        {onClock && (
-          <span className="mt-1 rounded-[3px] border border-rs-gold bg-rs-warning-bg py-0.5 text-center text-[11px] font-semibold uppercase tracking-[.14em] text-rs-gold-bright">
-            {t('draft.board.onTheClockBadge')}
-          </span>
-        )}
       </header>
       <ol className="m-0 flex list-none flex-col gap-1.5 p-2">
         {column.members.map((member, index) => (
@@ -103,7 +110,7 @@ export function DraftTeamColumn({
                 <EditOutlinedIcon sx={{ fontSize: 16 }} aria-hidden="true" />
               </button>
             )}
-            {!member.captain && canReturn(member.player.id) && (
+            {onReturn && !member.captain && canReturn?.(member.player.id) && (
               <button
                 type="button"
                 onClick={() => onReturn(member.player.id)}

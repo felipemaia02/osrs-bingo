@@ -13,6 +13,7 @@ import { useOwnTeamScore } from '../../scoring/hooks/useScoring'
 import { TeamEmblem } from '../../teams/components/TeamEmblem'
 import { useOwnRegistration } from '../../teams/hooks/useTeams'
 import { BoardHeatmap } from '../components/BoardHeatmap'
+import { CaptainDraftLink } from '../components/CaptainDraftLink'
 import { NextObjectives } from '../components/NextObjectives'
 import { RecentDrops } from '../components/RecentDrops'
 import { TeamLeaderboard } from '../components/TeamLeaderboard'
@@ -86,6 +87,7 @@ export function TeamHomePage() {
           </h1>
           <span className="text-[13px] text-rs-muted md:text-sm">{t('teamHome.description')}</span>
         </div>
+        <CaptainDraftLink />
         {loading ? (
           <p role="status" className="text-rs-muted">
             {t('common.loading')}

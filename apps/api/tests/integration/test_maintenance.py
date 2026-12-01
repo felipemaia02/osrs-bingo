@@ -11,6 +11,14 @@ from app.modules.events.router import get_event_service
 from app.modules.maintenance import gate
 
 
+@pytest.fixture(autouse=True)
+def site_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Defaults from config, not the local .env (which may turn these on)."""
+    monkeypatch.setattr(settings, "maintenance_mode", False)
+    monkeypatch.setattr(settings, "maintenance_message", None)
+    monkeypatch.setattr(settings, "christmas_theme_enabled", False)
+
+
 @pytest.fixture
 def maintenance(monkeypatch: pytest.MonkeyPatch) -> AsyncMock:
     monkeypatch.setattr(settings, "maintenance_mode", True)

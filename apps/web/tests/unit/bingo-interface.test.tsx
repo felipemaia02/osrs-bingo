@@ -168,6 +168,7 @@ describe('first screen (feature 026)', () => {
 
     expect(await screen.findByRole('region', { name: '6 by 6 board' })).toBeInTheDocument()
     expect(screen.getByText(/You're not playing this event./)).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Set up DropTracker' })).toBeNull()
     expect(screen.getByRole('link', { name: 'See events on the home page' })).toHaveAttribute(
       'href',
       '/',
@@ -196,6 +197,29 @@ describe('first screen (feature 026)', () => {
 
     expect(await screen.findByRole('region', { name: '6 by 6 board' })).toBeInTheDocument()
     expect(screen.queryByText(/You're not playing this event./)).toBeNull()
+  })
+
+  it('reminds players to set DropTracker screenshots at 30k gp until closed (083)', async () => {
+    window.localStorage.clear()
+    vi.mocked(fetchOwnRegistration).mockResolvedValue({
+      id: 'p1',
+      event_id: EVENT.id,
+      team_id: null,
+      display_name: 'Zezima',
+      status: 'pending',
+    })
+    const user = userEvent.setup()
+    const { unmount } = renderApp(<BoardPage />, '/board')
+
+    const notice = await screen.findByRole('region', { name: 'Set up DropTracker' })
+    expect(notice).toHaveTextContent('30k gp')
+    await user.click(within(notice).getByRole('button', { name: 'Hide this notice' }))
+    expect(screen.queryByRole('region', { name: 'Set up DropTracker' })).toBeNull()
+
+    unmount()
+    renderApp(<BoardPage />, '/board')
+    expect(await screen.findByRole('region', { name: '6 by 6 board' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Set up DropTracker' })).toBeNull()
   })
 })
 

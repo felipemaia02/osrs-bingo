@@ -128,7 +128,11 @@
       "unavailable": "Your team's progress isn't available right now."
     },
     "notPlaying": "You're not playing this event.",
-    "goHome": "See events on the home page"
+    "goHome": "See events on the home page",
+    "droptrackerNotice": {
+      "title": "Set up DropTracker",
+      "dismiss": "Hide this notice"
+    }
   },
   "tile": {
     "points": "{{count}} pts",
@@ -720,6 +724,7 @@
     "linkItems": "Link drops to OSRS items",
     "category": {
       "solo_bosses": "Solo bosses",
+      "group_bosses": "Group bossing",
       "slayer_bosses": "Slayer bosses",
       "wilderness_bosses": "Wilderness bosses",
       "raids": "Raids",
@@ -1378,6 +1383,7 @@
         "progress": "Each accepted drop adds <b>progress</b> to a tile. A tile is worth its points once, when progress reaches its requirement.",
         "preverification": "Some tiles need a <b>pre-verification</b> screenshot before you start. The tile's details say when.",
         "screenshots": "Submit each drop with a screenshot. Admins, captains and reviewers of the <b>other</b> teams review it — never someone from your own team.",
+        "droptracker": "Use the <b>DropTracker</b> plugin on RuneLite and set its minimum screenshot value to <b>30k gp</b>. Without it DropTracker doesn't take the screenshot of your drop.",
         "lines": "Full rows and columns give your team bonus points. Bonus-row cards score on their own.",
         "teams": "Admins approve players and draft balanced teams. You only see your own team's progress.",
         "buyIn": "The buy-in amount is shown when you join. How to pay is explained in the event rules."
@@ -1429,15 +1435,15 @@
       "kc": "Boss KC total ↓",
       "name": "Name A–Z"
     },
-    "ehb": "EHB Σ",
-    "bossKc": "Boss KC Σ",
+    "ehb": "EHB",
+    "bossKc": "Boss KC",
     "alts_one": "{{count}} alt",
     "alts_other": "{{count}} alts",
     "noAlts": "no alts",
     "wants": "Wants:",
     "noPreference": "No preference",
     "buyInPending": "Buy-in pending",
-    "sigma": "Σ = main + alts found on Wise Old Man.",
+    "sigma": "Numbers are the bingo account's; (…) = every account (main + alts found on Wise Old Man).",
     "totalLevel": "Total",
     "combatLevel": "Combat",
     "modal": {
@@ -1451,7 +1457,7 @@
     "minLevel": "Min level",
     "noSkillData_one": "{{count}} player has no skill data yet — they need to “Update from WOM” on My profile.",
     "noSkillData_other": "{{count}} players have no skill data yet — they need to “Update from WOM” on My profile.",
-    "raidsKc": "Raids Σ",
+    "raidsKc": "Raids KC",
     "pick": {
       "allDetails": "All details",
       "empty": "No players yet"
@@ -1460,8 +1466,6 @@
       "title": "Draft board",
       "round": "Round",
       "pick": "Pick",
-      "onTheClock": "On the clock:",
-      "onTheClockBadge": "On the clock",
       "undo": "Undo",
       "save": "Save teams",
       "order": "Draft order",
@@ -1470,7 +1474,7 @@
       "prevTeam": "Prev team",
       "nextTeam": "Next team",
       "pool": "Available pool ({{count}})",
-      "poolHint": "\"+ Draft\" picks for the team on the clock",
+      "poolHint": "\"+ Draft\" adds the player to the next team in the draft order",
       "search": "Search unpicked players…",
       "draft": "Draft",
       "draftPlayer": "Draft {{name}}",
@@ -1495,6 +1499,25 @@
       "liveHint": "During the event only players without a team can be placed; teams already formed stay locked.",
       "fullDetails": "Click the name for all details",
       "openDetails": "Details of {{name}}"
+    },
+    "boss": "Boss",
+    "anyBoss": "Any",
+    "minKc": "Min KC",
+    "noBossData_one": "{{count}} player has no per-boss KC yet — they need to “Update from WOM” on My profile.",
+    "noBossData_other": "{{count}} players have no per-boss KC yet — they need to “Update from WOM” on My profile.",
+    "bosses": {
+      "doom_of_mokhaiotl": "Doom of Mokhaiotl",
+      "alchemical_hydra": "Alchemical Hydra",
+      "maggot_king": "Maggot King",
+      "theatre_of_blood": "Theatre of Blood",
+      "the_fractured_archive": "The Fractured Archive"
+    },
+    "captain": {
+      "title": "Draft",
+      "description": "Available players and the teams as saved by the admins. Picks not saved yet don't show here.",
+      "notCaptain": "Only this event's captains can see the draft.",
+      "noEvent": "There is no bingo being drafted right now.",
+      "back": "Back to My team"
     }
   },
   "status": {
@@ -1610,7 +1633,8 @@
     "rsn": "RSN",
     "discord": "Discord",
     "timezone": "Time zone",
-    "activity": "Activity"
+    "activity": "Activity",
+    "viewDraft": "View draft"
   },
   "homePage": {
     "eyebrow": "OSRS Bingo · AstralStar",
@@ -1830,6 +1854,7 @@
     "label": "Progression",
     "early": "Early game",
     "mid": "Mid game",
+    "late": "Late game",
     "end": "End game",
     "unknown": "Unknown",
     "useSuggestion": "Use WOM suggestion ({{tier}})",

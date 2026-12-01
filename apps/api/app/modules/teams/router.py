@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, Request, status
 
 from app.core.config import settings
 from app.modules.audit.decorator import audited
-from app.modules.auth.dependencies import require_admin
+from app.modules.auth.dependencies import UserDependency, require_admin
 from app.modules.events.repository import EventRepository
 from app.modules.players.repository import PlayerRepository
 from app.modules.teams.repository import TeamRepository
@@ -49,13 +49,12 @@ async def team_balance(event_id: str, service: TeamServiceDependency) -> TeamBal
     return await service.balance(event_id)
 
 
-@router.get(
-    "/draft-preview",
-    response_model=DraftPreviewResponse,
-    dependencies=[Depends(require_admin)],
-)
-async def draft_preview(event_id: str, service: TeamServiceDependency) -> DraftPreviewResponse:
-    return await service.draft_preview(event_id)
+@router.get("/draft-preview", response_model=DraftPreviewResponse)
+async def draft_preview(
+    event_id: str, user: UserDependency, service: TeamServiceDependency
+) -> DraftPreviewResponse:
+    """Admins, and the event's captains read-only (feature 081)."""
+    return await service.draft_preview(event_id, user)
 
 
 @router.get("", response_model=TeamListResponse)
