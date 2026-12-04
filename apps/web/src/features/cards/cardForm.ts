@@ -188,14 +188,27 @@ export function cardToForm(card: CardSummary): CardForm {
   }
 }
 
+/**
+ * A key for a new drop that no other row uses. A renamed row keeps its stored key, so a new
+ * row named like that row's old item would otherwise clash with it ("Tumeken's guardian").
+ */
+function uniqueKey(name: string, used: Set<string>): string {
+  const base = toKey(name)
+  let key = base
+  for (let suffix = 2; used.has(key); suffix += 1) key = `${base}-${suffix}`
+  used.add(key)
+  return key
+}
+
 /** The rows that have a name, as the API stores them. */
 export function toAcceptedDrops(rows: DropRow[]): AcceptedDrop[] {
-  return rows
-    .filter((row) => row.name.trim())
+  const named = rows.filter((row) => row.name.trim())
+  const used = new Set(named.flatMap((row) => (row.key ? [row.key] : [])))
+  return named
     .map((row) => {
       const name = row.name.trim().split(/\s+/).join(' ')
       return {
-        key: row.key ?? toKey(name),
+        key: row.key ?? uniqueKey(name, used),
         name,
         progress_weight: Number(row.weight),
         aliases: row.aliases,
