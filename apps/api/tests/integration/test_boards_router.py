@@ -98,12 +98,12 @@ async def test_regular_user_cannot_read_or_change_draft_board(
     services[1].save.assert_not_awaited()
 
 
-async def test_board_save_rejects_size_outside_three_to_six(
+async def test_board_save_rejects_size_outside_three_to_seven(
     client: AsyncClient, services: tuple[AsyncMock, AsyncMock]
 ) -> None:
     response = await client.put(
         f"/admin/events/{EVENT_ID}/board",
-        json={"expected_revision": 0, "size": 7, "positions": []},
+        json={"expected_revision": 0, "size": 8, "positions": []},
         headers={"Origin": "http://localhost:5173"},
     )
 

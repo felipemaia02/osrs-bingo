@@ -333,6 +333,7 @@ describe('board builder v2', () => {
       'aria-pressed',
       'true',
     )
+    expect(within(sizes).getByRole('button', { name: '7×7' })).toBeInTheDocument()
 
     await user.click(within(sizes).getByRole('button', { name: '4×4' }))
     const dialog = screen.getByRole('dialog', { name: 'Shrink to 4×4?' })

@@ -10,7 +10,7 @@ from app.modules.auth.schemas import CurrentUser
 from app.modules.boards.models import BoardDocument
 from app.modules.boards.repository import BoardRepository
 from app.modules.boards.schemas import BoardCardsUpdate, BoardPositionUpdate, BoardSave, BoardStatus
-from app.modules.boards.service import BoardService, is_publishable_board
+from app.modules.boards.service import BoardService, grid_place, is_publishable_board
 from app.modules.events.repository import EventRepository
 from app.modules.events.schemas import EventStatus
 from app.modules.tiles.models import CardDocument
@@ -266,10 +266,17 @@ async def test_save_computes_row_and_column_from_board_size(
     assert boards.save_draft.await_args.kwargs["size"] == 4
 
 
-@pytest.mark.parametrize("size", [2, 7])
-def test_board_size_must_be_between_three_and_six(size: int) -> None:
+@pytest.mark.parametrize("size", [2, 8])
+def test_board_size_must_be_between_three_and_seven(size: int) -> None:
     with pytest.raises(ValidationError):
         BoardSave(expected_revision=0, size=size, positions=[])
+
+
+def test_seven_by_seven_board_places_the_last_card_on_row_seven() -> None:
+    """086: 7x7 boards take 49 grid positions plus a bonus row of up to 7."""
+    BoardSave(expected_revision=0, size=7, positions=[], bonus_slots=7)
+    assert grid_place(49, 7) == (7, 7, False)
+    assert grid_place(56, 7) == (8, 7, True)
 
 
 def test_board_positions_must_fit_the_board_size() -> None:

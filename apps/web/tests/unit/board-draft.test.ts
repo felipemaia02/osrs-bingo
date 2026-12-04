@@ -1,4 +1,7 @@
+import { sameCellWidth } from '../../src/features/boards/gridStyle'
 import {
+  BOARD_SIZES,
+  DEFAULT_BOARD_SIZE,
   columnOf,
   emptyPositions,
   fillEmpty,
@@ -100,5 +103,17 @@ describe('board draft', () => {
       draft: { 1: 'a:1', 10: 'b:1' },
       removed: ['c:1'],
     })
+  })
+})
+
+describe('7×7 boards (086)', () => {
+  it('offers 7×7 and keeps 6×6 as the default', () => {
+    expect(BOARD_SIZES).toContain(7)
+    expect(DEFAULT_BOARD_SIZE).toBe(6)
+  })
+
+  it('fills the width with a 7×7 grid and keeps 6×6 cells on smaller boards', () => {
+    expect(sameCellWidth(40, 8, 7).width).toBe('calc(96px + 7 * ((100% - 96px) / 7))')
+    expect(sameCellWidth(40, 8, 3).width).toBe('calc(64px + 3 * ((100% - 88px) / 6))')
   })
 })

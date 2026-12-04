@@ -15,8 +15,8 @@ from app.modules.tiles.schemas import (
 )
 
 MIN_BOARD_SIZE = 3
-MAX_BOARD_SIZE = 6
-DEFAULT_BOARD_SIZE = MAX_BOARD_SIZE
+MAX_BOARD_SIZE = 7  # feature 086
+DEFAULT_BOARD_SIZE = 6
 LINE_BONUS_MAX = 1000
 UPDATE_REASON_MAX_LENGTH = 500
 # Grid positions plus a bonus row of up to `size` cards (feature 020).

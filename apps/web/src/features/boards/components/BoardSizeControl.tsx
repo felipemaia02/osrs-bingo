@@ -12,7 +12,7 @@ interface BoardSizeControlProps {
   variant?: 'segment' | 'chip'
 }
 
-/** Board size picker (3×3–6×6) while the event is a draft; read-only text otherwise. */
+/** Board size picker (3×3–7×7) while the event is a draft; read-only text otherwise. */
 export function BoardSizeControl({
   size,
   editable,

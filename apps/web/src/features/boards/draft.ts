@@ -4,7 +4,7 @@
  */
 export type Draft = Record<number, string>
 
-export const BOARD_SIZES = [3, 4, 5, 6] as const
+export const BOARD_SIZES = [3, 4, 5, 6, 7] as const
 export const DEFAULT_BOARD_SIZE = 6
 
 export function positionsOf(size: number): number[] {
