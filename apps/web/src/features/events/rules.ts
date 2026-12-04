@@ -6,9 +6,9 @@ export function hasRules(event: { rules_text?: string | null; rules_addenda?: Ru
   return Boolean(event.rules_text) || Boolean(event.rules_addenda?.length)
 }
 
-/** Whether players can request to join: drafts, or active events with late join (037). */
-export function canJoin(event: Pick<BingoEvent, 'status' | 'late_join'>) {
-  return event.status === 'draft' || (event.status === 'active' && Boolean(event.late_join))
+/** Whether players can request to join: the admin keeps registrations open (085). */
+export function canJoin(event: Pick<BingoEvent, 'status' | 'registration_open'>) {
+  return event.status !== 'finished' && Boolean(event.registration_open)
 }
 
 /** Whether the player's registration keeps them from joining again: removed ones don't (047). */

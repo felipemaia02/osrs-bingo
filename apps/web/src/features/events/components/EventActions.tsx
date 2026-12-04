@@ -4,6 +4,7 @@ import GridViewOutlinedIcon from '@mui/icons-material/GridViewOutlined'
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
 import PlayArrowIcon from '@mui/icons-material/PlayArrow'
 import PersonAddAlt1OutlinedIcon from '@mui/icons-material/PersonAddAlt1Outlined'
+import PersonAddDisabledOutlinedIcon from '@mui/icons-material/PersonAddDisabledOutlined'
 import RuleOutlinedIcon from '@mui/icons-material/RuleOutlined'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
@@ -19,8 +20,8 @@ interface EventActionsProps {
   onEdit: (event: BingoEvent) => void
   onRules: (event: BingoEvent) => void
   onTransition: (event: BingoEvent, action: EventTransition) => void
-  /** Late join on/off (feature 037); omitted where the page doesn't offer it. */
-  onLateJoin?: (event: BingoEvent) => void
+  /** Registrations open/closed (feature 085); omitted where the page doesn't offer it. */
+  onRegistration?: (event: BingoEvent) => void
 }
 
 const ICON = { fontSize: 18 }
@@ -32,7 +33,7 @@ export function EventActions({
   onEdit,
   onRules,
   onTransition,
-  onLateJoin,
+  onRegistration,
 }: EventActionsProps) {
   const { t } = useTranslation()
   const size = mobile ? 'md' : 'sm'
@@ -49,24 +50,29 @@ export function EventActions({
         {t('events.readOnly')}
       </span>
     )
-  const lateJoin = onLateJoin && (
+  const registrationLabel = event.registration_open
+    ? 'events.actions.registrationOpen'
+    : 'events.actions.registrationClosed'
+  const registration = onRegistration && (
     <Button
       size={size}
       className={grow}
-      aria-pressed={Boolean(event.late_join)}
-      aria-label={named(
-        event.late_join ? 'events.actions.lateJoinOn' : 'events.actions.lateJoinOff',
-      )}
-      onClick={() => onLateJoin(event)}
+      aria-pressed={Boolean(event.registration_open)}
+      aria-label={named(registrationLabel)}
+      onClick={() => onRegistration(event)}
     >
-      <PersonAddAlt1OutlinedIcon sx={ICON} aria-hidden="true" />
-      {t(event.late_join ? 'events.actions.lateJoinOn' : 'events.actions.lateJoinOff')}
+      {event.registration_open ? (
+        <PersonAddAlt1OutlinedIcon sx={ICON} aria-hidden="true" />
+      ) : (
+        <PersonAddDisabledOutlinedIcon sx={ICON} aria-hidden="true" />
+      )}
+      {t(registrationLabel)}
     </Button>
   )
   if (event.status === 'active')
     return (
       <div className={`flex flex-wrap items-center gap-2 ${mobile ? '' : 'justify-end'}`}>
-        {lateJoin}
+        {registration}
         <Button
           size={size}
           className={grow}
@@ -91,7 +97,7 @@ export function EventActions({
   const linkSize = mobile ? 'min-h-11 px-3.5 text-sm' : 'min-h-[34px] px-2.5 text-[13px]'
   return (
     <div className={`flex flex-wrap items-center gap-2 ${mobile ? '' : 'justify-end'}`}>
-      {lateJoin}
+      {registration}
       <Button
         size={size}
         className={grow}

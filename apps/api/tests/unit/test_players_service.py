@@ -129,17 +129,17 @@ async def test_finished_events_refuse_every_registration_change(
     players.remove.assert_not_awaited()
 
 
-async def test_joining_an_active_event_needs_late_join(
+async def test_joining_an_active_event_needs_open_registrations(
     repositories: tuple[PlayerService, AsyncMock, AsyncMock, AsyncMock],
 ) -> None:
-    """037: active events take new players only when late join is on; they're marked late."""
+    """037/085: active events take new players only while open; they're marked late."""
     service, players, _, events = repositories
     events.get.return_value = {"status": EventStatus.ACTIVE}
     with pytest.raises(ConflictError, match="isn't taking new players"):
         await service.create(EVENT_ID, join(), USER_ID)
     players.create.assert_not_awaited()
 
-    events.get.return_value = {"status": EventStatus.ACTIVE, "late_join": True}
+    events.get.return_value = {"status": EventStatus.ACTIVE, "registration_open": True}
     players.get_for_user.return_value = None
     players.create.return_value = registration()
     await service.create(EVENT_ID, join(), USER_ID)
@@ -227,6 +227,17 @@ async def test_lost_rejoin_race_returns_conflict(
     players.rejoin.return_value = None
     with pytest.raises(ConflictError, match="Registration already exists"):
         await service.create(EVENT_ID, join(), USER_ID)
+
+
+async def test_closed_draft_refuses_new_players(
+    repositories: tuple[PlayerService, AsyncMock, AsyncMock, AsyncMock],
+) -> None:
+    """085: an admin can close registrations while the event is still a draft."""
+    service, players, _, events = repositories
+    events.get.return_value = {"status": EventStatus.DRAFT, "registration_open": False}
+    with pytest.raises(ConflictError, match="isn't taking new players"):
+        await service.create(EVENT_ID, join(), USER_ID)
+    players.create.assert_not_awaited()
 
 
 async def test_removed_player_cannot_join_a_closed_event(

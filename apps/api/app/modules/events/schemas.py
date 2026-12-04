@@ -80,12 +80,12 @@ class EventRules(BaseModel):
         return text or None
 
 
-class LateJoinUpdate(BaseModel):
-    """Allow players to join while the event is active (feature 037)."""
+class RegistrationUpdate(BaseModel):
+    """Open or close new registrations (feature 085)."""
 
     model_config = ConfigDict(extra="forbid")
 
-    enabled: bool
+    open: bool
 
 
 class RulesAddendumCreate(BaseModel):
@@ -121,7 +121,7 @@ class EventResponse(BaseModel):
     status: EventStatus
     rules_text: str | None = None
     rules_addenda: list[RulesAddendum] = Field(default_factory=list)
-    late_join: bool = False
+    registration_open: bool = False
     buy_in: str | None = None
     # Feature 071: when the event was finished; events finished earlier use updated_at.
     finished_at: datetime | None = None

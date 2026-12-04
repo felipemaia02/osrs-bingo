@@ -62,13 +62,13 @@ export async function addRulesAddendum({
   return (await apiClient.post<BingoEvent>(`/events/${eventId}/rules/addenda`, { text })).data
 }
 
-/** Lets players join while the event is active (feature 037). */
-export async function setLateJoin({
+/** Opens or closes new registrations (feature 085). */
+export async function setRegistrationOpen({
   eventId,
-  enabled,
+  open,
 }: {
   eventId: string
-  enabled: boolean
+  open: boolean
 }): Promise<BingoEvent> {
-  return (await apiClient.patch<BingoEvent>(`/events/${eventId}/late-join`, { enabled })).data
+  return (await apiClient.patch<BingoEvent>(`/events/${eventId}/registration`, { open })).data
 }

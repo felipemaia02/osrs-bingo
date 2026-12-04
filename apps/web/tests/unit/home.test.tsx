@@ -152,6 +152,7 @@ const DRAFT: BingoEvent = {
   id: 'draft-1',
   name: 'Winter Bingo',
   status: 'draft',
+  registration_open: true,
   start_at: new Date(Date.now() + 5 * DAY_MS).toISOString(),
   end_at: new Date(Date.now() + 12 * DAY_MS).toISOString(),
 }
@@ -201,8 +202,8 @@ describe('Events and rules on the home page (068)', () => {
     )
   })
 
-  it('offers joining an active event only when late join is on (037)', async () => {
-    vi.mocked(fetchEvents).mockResolvedValue([{ ...EVENT, late_join: true }])
+  it('offers joining an active event only while registrations are open (085)', async () => {
+    vi.mocked(fetchEvents).mockResolvedValue([{ ...EVENT, registration_open: true }])
     renderApp(<HomePage />, '/')
 
     const banner = await screen.findByRole('region', {

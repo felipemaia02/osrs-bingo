@@ -18,6 +18,7 @@ const EVENT: BingoEvent = {
   name: 'Winter Bingo 2026',
   description: null,
   status: 'draft',
+  registration_open: true,
   start_at: '2026-12-10T12:00:00Z',
   end_at: '2026-12-24T12:00:00Z',
   rules_text: 'Only drops after the start count.',
@@ -184,7 +185,9 @@ describe('Join event', () => {
     vi.mocked(fetchEvents).mockResolvedValue([{ ...EVENT, buy_in: '5M gp' }])
     renderJoin()
 
-    expect(await screen.findByText(/your status here changes once it's received/)).toBeInTheDocument()
+    expect(
+      await screen.findByText(/your status here changes once it's received/),
+    ).toBeInTheDocument()
     expect(screen.queryByText(/admin in game/i)).toBeNull()
   })
 
@@ -236,7 +239,15 @@ describe('Join event', () => {
   it.each([
     [
       'an active event',
-      () => vi.mocked(fetchEvents).mockResolvedValue([{ ...EVENT, status: 'active' }]),
+      () =>
+        vi
+          .mocked(fetchEvents)
+          .mockResolvedValue([{ ...EVENT, status: 'active', registration_open: false }]),
+      'Registrations are closed for this event.',
+    ],
+    [
+      'a draft with registrations closed (085)',
+      () => vi.mocked(fetchEvents).mockResolvedValue([{ ...EVENT, registration_open: false }]),
       'Registrations are closed for this event.',
     ],
     [

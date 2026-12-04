@@ -96,13 +96,13 @@ class EventRepository:
         )
         return cast(EventDocument | None, document)
 
-    async def set_late_join(self, event_id: str, enabled: bool) -> EventDocument | None:
+    async def set_registration_open(self, event_id: str, open_: bool) -> EventDocument | None:
         object_id = self._object_id(event_id)
         if object_id is None:
             return None
         document = await self._collection.find_one_and_update(
             {"_id": object_id, "status": {"$ne": EventStatus.FINISHED}},
-            {"$set": {"late_join": enabled, "updated_at": datetime.now(UTC)}},
+            {"$set": {"registration_open": open_, "updated_at": datetime.now(UTC)}},
             return_document=ReturnDocument.AFTER,
         )
         return cast(EventDocument | None, document)
@@ -145,7 +145,11 @@ class EventRepository:
         try:
             document = await self._collection.find_one_and_update(
                 {"_id": object_id, "status": EventStatus.DRAFT},
-                {"$set": {"status": EventStatus.ACTIVE, "updated_at": datetime.now(UTC)}},
+                {
+                    "$set": {"status": EventStatus.ACTIVE, "updated_at": datetime.now(UTC)},
+                    # Activation restarts the registrations default: closed (feature 085).
+                    "$unset": {"registration_open": ""},
+                },
                 return_document=ReturnDocument.AFTER,
             )
         except DuplicateKeyError:

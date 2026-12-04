@@ -12,7 +12,8 @@ export interface BingoEvent {
   /** Dated clarifications added while the event is active (feature 036). */
   rules_addenda?: RulesAddendum[]
   /** Players may request to join while the event is active (feature 037). */
-  late_join?: boolean
+  /** Whether new registrations are taken (feature 085). */
+  registration_open?: boolean
   /** Free text such as "5M gp" (feature 022); null when the event has no buy-in. */
   buy_in?: string | null
   /** When an admin finished the event (feature 071); null otherwise. */

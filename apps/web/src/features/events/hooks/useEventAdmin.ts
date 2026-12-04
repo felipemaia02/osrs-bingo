@@ -40,17 +40,20 @@ export function useEventAdmin() {
     setRulesEvent(null)
   }
 
-  async function toggleLateJoin(event: BingoEvent) {
+  async function toggleRegistration(event: BingoEvent) {
     setFeedback(null)
     try {
-      const updated = await mutations.setLateJoin.mutateAsync({
+      const updated = await mutations.setRegistrationOpen.mutateAsync({
         eventId: event.id,
-        enabled: !event.late_join,
+        open: !event.registration_open,
       })
       setFeedback(
-        t(updated.late_join ? 'events.feedback.lateJoinOn' : 'events.feedback.lateJoinOff', {
-          name: event.name,
-        }),
+        t(
+          updated.registration_open
+            ? 'events.feedback.registrationOpen'
+            : 'events.feedback.registrationClosed',
+          { name: event.name },
+        ),
       )
     } catch (error) {
       setFeedback(t(eventErrorKey(error)))
@@ -93,8 +96,8 @@ export function useEventAdmin() {
     rulesEvent,
     savingRules: mutations.updateRules.isPending || mutations.addAddendum.isPending,
     addAddendum,
-    toggleLateJoin,
-    togglingLateJoin: mutations.setLateJoin.isPending,
+    toggleRegistration,
+    togglingRegistration: mutations.setRegistrationOpen.isPending,
     openRules: (event: BingoEvent) => {
       setFeedback(null)
       setRulesEvent(event)

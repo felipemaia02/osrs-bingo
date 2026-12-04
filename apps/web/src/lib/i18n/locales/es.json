@@ -184,8 +184,8 @@
       "board": "Tablero",
       "activateShort": "Activar",
       "rules": "Reglas",
-      "lateJoinOn": "Entrada tardía: activada",
-      "lateJoinOff": "Entrada tardía: desactivada"
+      "registrationOpen": "Inscripciones: abiertas",
+      "registrationClosed": "Inscripciones: cerradas"
     },
     "form": {
       "createTitle": "Crear evento",
@@ -215,8 +215,8 @@
       "finished": "Evento finalizado.",
       "rulesSaved": "Reglas guardadas.",
       "clarificationAdded": "Aclaración añadida a las reglas.",
-      "lateJoinOn": "Entrada tardía activada para {{name}}: los jugadores pueden pedir unirse durante el evento.",
-      "lateJoinOff": "Entrada tardía desactivada para {{name}}."
+      "registrationOpen": "Inscripciones abiertas para {{name}}: los jugadores pueden pedir unirse.",
+      "registrationClosed": "Inscripciones cerradas para {{name}}."
     },
     "confirm": {
       "activateTitle": "¿Activar evento?",
@@ -1731,6 +1731,7 @@
         "updated": "Evento editado",
         "rules_updated": "Reglas editadas",
         "late_join_set": "Entrada tardía cambiada",
+        "registration_set": "Inscripciones abiertas o cerradas",
         "addendum_added": "Aclaración añadida",
         "activated": "Evento activado",
         "finished": "Evento terminado"

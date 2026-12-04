@@ -8,7 +8,7 @@ import {
   activateEvent,
   addRulesAddendum,
   createEvent,
-  setLateJoin,
+  setRegistrationOpen,
   fetchEventReadiness,
   fetchEvents,
   updateEvent,
@@ -73,24 +73,48 @@ describe('Events feature', () => {
     expect(await screen.findByText('Clarification added to the rules.')).toBeInTheDocument()
   })
 
-  it('switches late join on for the active event (037)', async () => {
+  it('opens registrations for the active event (085)', async () => {
     vi.mocked(fetchEvents).mockResolvedValue([ACTIVE_EVENT])
-    vi.mocked(setLateJoin).mockResolvedValue({ ...ACTIVE_EVENT, late_join: true })
+    vi.mocked(setRegistrationOpen).mockResolvedValue({ ...ACTIVE_EVENT, registration_open: true })
     const user = userEvent.setup()
     renderApp(<AdminEventsPage />, '/admin/events')
 
     const toggle = (
-      await screen.findAllByRole('button', { name: 'Late join: off · Thunder Summer' })
+      await screen.findAllByRole('button', { name: 'Registrations: closed · Thunder Summer' })
     )[0]
     expect(toggle).toHaveAttribute('aria-pressed', 'false')
     await user.click(toggle)
 
-    await waitFor(() => expect(setLateJoin).toHaveBeenCalledOnce())
-    expect(vi.mocked(setLateJoin).mock.calls[0][0]).toEqual({
+    await waitFor(() => expect(setRegistrationOpen).toHaveBeenCalledOnce())
+    expect(vi.mocked(setRegistrationOpen).mock.calls[0][0]).toEqual({
       eventId: ACTIVE_EVENT.id,
-      enabled: true,
+      open: true,
     })
-    expect(await screen.findByText(/Late join is on for Thunder Summer/)).toBeInTheDocument()
+    expect(await screen.findByText(/Registrations are open for Thunder Summer/)).toBeInTheDocument()
+  })
+
+  it('closes registrations for a draft event (085)', async () => {
+    const draft: BingoEvent = { ...ACTIVE_EVENT, status: 'draft', registration_open: true }
+    vi.mocked(fetchEvents).mockResolvedValue([draft])
+    vi.mocked(setRegistrationOpen).mockResolvedValue({ ...draft, registration_open: false })
+    const user = userEvent.setup()
+    renderApp(<AdminEventsPage />, '/admin/events')
+
+    const toggle = (
+      await screen.findAllByRole('button', { name: 'Registrations: open · Thunder Summer' })
+    )[0]
+    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    await user.click(toggle)
+
+    await waitFor(() =>
+      expect(setRegistrationOpen).toHaveBeenLastCalledWith(
+        { eventId: draft.id, open: false },
+        expect.anything(),
+      ),
+    )
+    expect(
+      await screen.findByText('Registrations are closed for Thunder Summer.'),
+    ).toBeInTheDocument()
   })
 
   it('creates an event using timezone-safe instants', async () => {

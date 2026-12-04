@@ -6,7 +6,7 @@ from bson import ObjectId
 
 from app.core.exceptions import ConflictError, DomainValidationError, NotFoundError
 from app.modules.administration.repository import AdministrationRepository
-from app.modules.events.models import EventDocument
+from app.modules.events.models import EventDocument, registration_open
 from app.modules.events.repository import EventRepository
 from app.modules.events.schemas import EventStatus
 from app.modules.players.models import NewRegistration, PlayerDocument
@@ -69,7 +69,7 @@ class PlayerService:
     async def create(self, event_id: str, payload: JoinRequest, user_id: str) -> PlayerResponse:
         event = await self._require_event(event_id)
         late = event["status"] == EventStatus.ACTIVE
-        if not (event["status"] == EventStatus.DRAFT or (late and event.get("late_join"))):
+        if not registration_open(event):
             raise ConflictError(JOIN_CLOSED)
         existing = await self._players.get_for_user(event_id, user_id)
         if existing is not None and existing.get("status") != RegistrationStatus.REMOVED:

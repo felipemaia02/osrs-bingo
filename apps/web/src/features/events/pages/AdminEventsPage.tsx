@@ -45,7 +45,7 @@ export function AdminEventsPage() {
         events={tabs.visible}
         onEdit={admin.openEdit}
         onRules={admin.openRules}
-        onLateJoin={(event) => void admin.toggleLateJoin(event)}
+        onRegistration={(event) => void admin.toggleRegistration(event)}
         onTransition={admin.openTransition}
       />
     ) : (
@@ -53,7 +53,7 @@ export function AdminEventsPage() {
         events={tabs.visible}
         onEdit={admin.openEdit}
         onRules={admin.openRules}
-        onLateJoin={(event) => void admin.toggleLateJoin(event)}
+        onRegistration={(event) => void admin.toggleRegistration(event)}
         onTransition={admin.openTransition}
       />
     )

@@ -10,7 +10,7 @@ interface AdminEventListProps {
   onEdit: (event: BingoEvent) => void
   onRules: (event: BingoEvent) => void
   onTransition: (event: BingoEvent, action: EventTransition) => void
-  onLateJoin?: (event: BingoEvent) => void
+  onRegistration?: (event: BingoEvent) => void
 }
 
 const CELL = 'border-b border-rs-border/45 px-3 py-2.5 align-middle'
@@ -23,7 +23,7 @@ export function AdminEventTable({
   onEdit,
   onRules,
   onTransition,
-  onLateJoin,
+  onRegistration,
 }: AdminEventListProps) {
   const { t } = useTranslation()
   return (
@@ -63,7 +63,7 @@ export function AdminEventTable({
                 onEdit={onEdit}
                 onRules={onRules}
                 onTransition={onTransition}
-                onLateJoin={onLateJoin}
+                onRegistration={onRegistration}
               />
             </td>
           </tr>
@@ -79,7 +79,7 @@ export function AdminEventCards({
   onEdit,
   onRules,
   onTransition,
-  onLateJoin,
+  onRegistration,
 }: AdminEventListProps) {
   return (
     <ul className="m-0 flex list-none flex-col gap-3 p-0">
@@ -103,7 +103,7 @@ export function AdminEventCards({
             onEdit={onEdit}
             onRules={onRules}
             onTransition={onTransition}
-            onLateJoin={onLateJoin}
+            onRegistration={onRegistration}
           />
         </li>
       ))}

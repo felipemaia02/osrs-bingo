@@ -184,8 +184,8 @@
       "board": "Board",
       "activateShort": "Activate",
       "rules": "Rules",
-      "lateJoinOn": "Late join: on",
-      "lateJoinOff": "Late join: off"
+      "registrationOpen": "Registrations: open",
+      "registrationClosed": "Registrations: closed"
     },
     "form": {
       "createTitle": "Create event",
@@ -215,8 +215,8 @@
       "finished": "Event finished.",
       "rulesSaved": "Rules saved.",
       "clarificationAdded": "Clarification added to the rules.",
-      "lateJoinOn": "Late join is on for {{name}}: players can request to join during the event.",
-      "lateJoinOff": "Late join is off for {{name}}."
+      "registrationOpen": "Registrations are open for {{name}}: players can request to join.",
+      "registrationClosed": "Registrations are closed for {{name}}."
     },
     "confirm": {
       "activateTitle": "Activate event?",
@@ -1733,6 +1733,7 @@
         "updated": "Event edited",
         "rules_updated": "Rules edited",
         "late_join_set": "Late join changed",
+        "registration_set": "Registrations opened or closed",
         "addendum_added": "Clarification added",
         "activated": "Event activated",
         "finished": "Event finished"

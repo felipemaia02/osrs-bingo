@@ -12,7 +12,7 @@ vi.mock('../src/features/events/api/eventsApi', () => ({
   updateEvent: vi.fn(),
   updateEventRules: vi.fn(),
   addRulesAddendum: vi.fn(),
-  setLateJoin: vi.fn(),
+  setRegistrationOpen: vi.fn(),
   activateEvent: vi.fn(),
   finishEvent: vi.fn(),
   // Default: a draft that can be activated (feature 073).

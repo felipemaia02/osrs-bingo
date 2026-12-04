@@ -264,23 +264,41 @@ async def test_clarifications_are_added_only_while_the_event_is_active(
     assert [item.text for item in response.rules_addenda] == ["Pets count once"]
 
 
-async def test_late_join_switches_before_and_during_the_event_only(
+async def test_registration_switches_before_and_during_the_event_only(
     repository: AsyncMock, service: EventService
 ) -> None:
-    """037: the option can change in draft or active events, never once finished."""
-    from app.modules.events.schemas import LateJoinUpdate
+    """085: registrations open/close in draft or active events, never once finished."""
+    from app.modules.events.schemas import RegistrationUpdate
 
     repository.get.return_value = event_document(EventStatus.FINISHED)
     with pytest.raises(ConflictError, match="finished"):
-        await service.set_late_join("event", LateJoinUpdate(enabled=True))
+        await service.set_registration("event", RegistrationUpdate(open=True))
 
-    active = event_document(EventStatus.ACTIVE)
-    repository.get.return_value = active
-    repository.set_late_join.return_value = {**active, "late_join": True}
-    response = await service.set_late_join("event", LateJoinUpdate(enabled=True))
+    draft = event_document(EventStatus.DRAFT)
+    repository.get.return_value = draft
+    repository.set_registration_open.return_value = {**draft, "registration_open": False}
+    response = await service.set_registration("event", RegistrationUpdate(open=False))
 
-    repository.set_late_join.assert_awaited_once_with("event", True)
-    assert response.late_join is True
+    repository.set_registration_open.assert_awaited_once_with("event", False)
+    assert response.registration_open is False
+
+
+@pytest.mark.parametrize(
+    ("status", "extra", "expected"),
+    [
+        (EventStatus.DRAFT, {}, True),
+        (EventStatus.ACTIVE, {}, False),
+        (EventStatus.ACTIVE, {"late_join": True}, True),
+        (EventStatus.ACTIVE, {"late_join": True, "registration_open": False}, False),
+        (EventStatus.DRAFT, {"registration_open": False}, False),
+        (EventStatus.FINISHED, {"registration_open": True}, False),
+    ],
+)
+def test_registration_defaults(status: EventStatus, extra: dict, expected: bool) -> None:  # type: ignore[type-arg]
+    """085: drafts start open, active events follow the old late join, finished are closed."""
+    from app.modules.events.models import registration_open
+
+    assert registration_open({**event_document(status), **extra}) is expected
 
 
 TEAM_A, TEAM_B = ObjectId(), ObjectId()

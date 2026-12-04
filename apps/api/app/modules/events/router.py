@@ -15,7 +15,7 @@ from app.modules.events.schemas import (
     EventRules,
     EventStatus,
     EventUpdate,
-    LateJoinUpdate,
+    RegistrationUpdate,
     RulesAddendumCreate,
 )
 from app.modules.events.service import EventService
@@ -97,16 +97,16 @@ async def update_rules(
     return await service.set_rules(event_id, payload)
 
 
-@router.patch("/{event_id}/late-join", response_model=EventResponse)
-@audited("event.late_join_set", resource_id="event_id")
-async def set_late_join(
+@router.patch("/{event_id}/registration", response_model=EventResponse)
+@audited("event.registration_set", resource_id="event_id")
+async def set_registration(
     event_id: str,
-    payload: LateJoinUpdate,
+    payload: RegistrationUpdate,
     admin: AdminDependency,
     service: EventServiceDependency,
 ) -> EventResponse:
-    """Let players join while the event is active (feature 037)."""
-    return await service.set_late_join(event_id, payload)
+    """Open or close new registrations (feature 085)."""
+    return await service.set_registration(event_id, payload)
 
 
 @router.post("/{event_id}/rules/addenda", response_model=EventResponse)
