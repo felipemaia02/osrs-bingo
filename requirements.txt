@@ -1,5 +1,5 @@
 # Runtime dependencies
-fastapi>=0.115.0
+fastapi>=0.115.0,<0.142  # 0.142+ pulls opentelemetry; 0.165.1 breaks with opentelemetry-api 1.46
 uvicorn[standard]>=0.30.0
 motor>=3.5.0
 pydantic>=2.9.0
