@@ -1,5 +1,5 @@
 import { cardImageUrl } from '../cards/artwork'
-import type { EventBoard } from '../boards/types'
+import { DEFAULT_BONUS_CAP, type EventBoard } from '../boards/types'
 import type { TeamScore } from '../scoring/types'
 import { normalizeSearch } from '../../lib/text/search'
 import type { SubmissionStatus } from '../submissions/types'
@@ -20,34 +20,39 @@ export function boardToTiles(
 ): Tile[] {
   const progress = new Map(score?.tiles.map((tile) => [tile.position, tile]))
   const workers = new Map(activity?.tiles.map((tile) => [tile.position, tile.players]))
-  return board.positions.map(({ position, row, column, card, bonus, updates }) => ({
-    id: `${card.card_id}:${card.card_revision}`,
-    position,
-    row,
-    col: column,
-    name: card.name,
-    tier: card.difficulty,
-    points: card.tile_score,
-    requirement: card.completion_requirement,
-    drops: card.drops,
-    ruleNote: card.rule_note,
-    requiresPreverification: card.requires_preverification ?? false,
-    preverification:
-      preverifications && card.requires_preverification
-        ? toPreverification(preverifications.get(position))
-        : undefined,
-    bonus: Boolean(bonus),
-    imageUrl: cardImageUrl(card),
-    imageSourceUrl: card.artwork ? null : (card.wiki_image?.file_page_url ?? null),
-    imageAttribution: card.artwork ? null : (card.wiki_image?.attribution ?? null),
-    imageArtist: card.artwork?.artist ?? null,
-    estimate: card.estimate ?? null,
-    progress: toProgress(progress.get(position)),
-    workers: activity ? (workers.get(position) ?? []) : undefined,
-    lastUpdate: updates?.length
-      ? { reason: updates[updates.length - 1].reason, at: updates[updates.length - 1].updated_at }
-      : null,
-  }))
+  const cap = board.bonus_cap ?? DEFAULT_BONUS_CAP
+  return board.positions.map(({ position, row, column, card, bonus, updates }) => {
+    const perDrop = Boolean(bonus) && board.bonus_scoring === 'per_drop'
+    return {
+      id: `${card.card_id}:${card.card_revision}`,
+      position,
+      row,
+      col: column,
+      name: card.name,
+      tier: card.difficulty,
+      points: perDrop ? cap : card.tile_score,
+      requirement: perDrop ? cap : card.completion_requirement,
+      perDrop,
+      drops: card.drops,
+      ruleNote: card.rule_note,
+      requiresPreverification: card.requires_preverification ?? false,
+      preverification:
+        preverifications && card.requires_preverification
+          ? toPreverification(preverifications.get(position))
+          : undefined,
+      bonus: Boolean(bonus),
+      imageUrl: cardImageUrl(card),
+      imageSourceUrl: card.artwork ? null : (card.wiki_image?.file_page_url ?? null),
+      imageAttribution: card.artwork ? null : (card.wiki_image?.attribution ?? null),
+      imageArtist: card.artwork?.artist ?? null,
+      estimate: card.estimate ?? null,
+      progress: toProgress(progress.get(position), perDrop),
+      workers: activity ? (workers.get(position) ?? []) : undefined,
+      lastUpdate: updates?.length
+        ? { reason: updates[updates.length - 1].reason, at: updates[updates.length - 1].updated_at }
+        : null,
+    }
+  })
 }
 
 /** Rejected (or reverted) means it must be sent again. */
@@ -55,10 +60,15 @@ function toPreverification(status: SubmissionStatus | undefined): Preverificatio
   return status === 'pending' || status === 'accepted' ? status : 'needed'
 }
 
-function toProgress(tile: TeamScore['tiles'][number] | undefined): Tile['progress'] {
+function toProgress(
+  tile: TeamScore['tiles'][number] | undefined,
+  perDrop: boolean,
+): Tile['progress'] {
   if (!tile) return null
   return {
-    value: tile.progress,
+    // Progress past the cap gives nothing (087): show the points the card really gives.
+    value: perDrop ? tile.points : tile.progress,
+    perDrop,
     requirement: tile.requirement,
     complete: tile.complete,
     points: tile.points,

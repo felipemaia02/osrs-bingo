@@ -9,7 +9,8 @@ from bson import ObjectId
 from app.core.exceptions import AppException, NotFoundError
 from app.modules.auth.schemas import CurrentUser
 from app.modules.boards.repository import BoardRepository
-from app.modules.boards.schemas import DEFAULT_BOARD_SIZE
+from app.modules.boards.schemas import DEFAULT_BOARD_SIZE, BonusScoring
+from app.modules.boards.service import board_bonus_cap, board_bonus_scoring
 from app.modules.events.models import EventDocument, finished_at
 from app.modules.events.repository import EventRepository
 from app.modules.events.schemas import EventStatus
@@ -18,6 +19,7 @@ from app.modules.players.repository import PlayerRepository
 from app.modules.players.roster import to_roster_entry
 from app.modules.players.schemas import RegistrationStatus
 from app.modules.scoring.engine import (
+    ZERO,
     AcceptedDrop,
     LineBonuses,
     TeamScore,
@@ -26,7 +28,7 @@ from app.modules.scoring.engine import (
     competition_positions,
     contributions,
     decimal,
-    drop_points,
+    drop_shares,
     max_total,
     score_team,
 )
@@ -73,6 +75,7 @@ class ScoringInputs:
     weights: dict[tuple[int, str], Decimal]
     # position -> card snapshot now on that square, for time estimates (060).
     cards: dict[int, dict[str, Any]] = field(default_factory=dict)
+    bonus_scoring: BonusScoring = BonusScoring.COMPLETION
 
     @property
     def grid_count(self) -> int:
@@ -192,15 +195,17 @@ class ScoringService:
         if missing:
             extra = await self._players.get_many(missing)
             names = {**names, **{str(key): value["display_name"] for key, value in extra.items()}}
-        tiles = {tile.position: tile for tile in inputs.tiles}
+        shares = dict(
+            zip(
+                (drop.submission_id for drop in inputs.drops),
+                drop_shares(inputs.tiles, inputs.drops),
+                strict=True,
+            )
+        )
         rows = []
         for document in documents:
-            weight = inputs.weights.get((document["position"], document.get("drop_key") or ""))
-            gained = (
-                drop_points(tiles.get(document["position"]), weight, document["quantity"])
-                if weight is not None
-                else Fraction(0)
-            )
+            # Drops no longer on the card (036) have no share and gave nothing.
+            gained = shares.get(str(document["_id"]), Fraction(0))
             rows.append(
                 TeamDrop(
                     submission_id=str(document["_id"]),
@@ -346,17 +351,9 @@ class ScoringService:
             raise NotFoundError("Event")
         board = await self._boards.get_by_event(event_id)
         positions = board.get("positions", []) if board else []
-        tiles = [
-            Tile(
-                position=item["position"],
-                row=item["row"],
-                column=item["column"],
-                score=decimal(item["card"]["tile_score"]),
-                requirement=decimal(item["card"]["completion_requirement"]),
-                bonus=bool(item.get("bonus", False)),
-            )
-            for item in positions
-        ]
+        bonus_scoring = board_bonus_scoring(board) if board else BonusScoring.COMPLETION
+        cap = decimal(board_bonus_cap(board)) if board else ZERO
+        tiles = [to_tile(item, bonus_scoring, cap) for item in positions]
         # A square fixed during the event (036) scores every accepted drop with its card's
         # current weight; drops no longer on the card stop counting.
         weights = current_weights(positions)
@@ -369,6 +366,7 @@ class ScoringService:
                 drop_name=document["drop_name"] or "",
                 weight=weights[(document["position"], document["drop_key"] or "")],
                 quantity=document["quantity"],
+                submission_id=str(document["_id"]),
             )
             for document in await self._submissions.accepted_drops(event["_id"])
             if (document["position"], document["drop_key"] or "") in weights
@@ -380,6 +378,7 @@ class ScoringService:
             drops=drops,
             weights=weights,
             cards={item["position"]: item["card"] for item in positions},
+            bonus_scoring=bonus_scoring,
             bonuses=LineBonuses(
                 row=board.get("row_bonus") if board else None,
                 column=board.get("column_bonus") if board else None,
@@ -408,6 +407,7 @@ class ScoringService:
             column_points=float(score.column_points),
             row_bonus=inputs.bonuses.row,
             column_bonus=inputs.bonuses.column,
+            bonus_scoring=inputs.bonus_scoring,
             tiles=[
                 TileProgressResponse(
                     position=result.tile.position,
@@ -451,6 +451,29 @@ class ScoringService:
             ],
             calculated_at=datetime.now(UTC),
         )
+
+
+def to_tile(item: dict[str, Any], bonus_scoring: BonusScoring, cap: Decimal) -> Tile:
+    """A board square as the engine scores it; per-drop bonus cards (087) aim at the cap."""
+    bonus = bool(item.get("bonus", False))
+    if bonus and bonus_scoring is BonusScoring.PER_DROP:
+        return Tile(
+            position=item["position"],
+            row=item["row"],
+            column=item["column"],
+            score=cap,
+            requirement=cap,
+            bonus=True,
+            per_drop=True,
+        )
+    return Tile(
+        position=item["position"],
+        row=item["row"],
+        column=item["column"],
+        score=decimal(item["card"]["tile_score"]),
+        requirement=decimal(item["card"]["completion_requirement"]),
+        bonus=bonus,
+    )
 
 
 def current_weights(positions: list[dict[str, Any]]) -> dict[tuple[int, str], Decimal]:

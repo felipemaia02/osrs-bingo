@@ -235,3 +235,9 @@ def test_card_categories_are_unique_and_known() -> None:
     assert card_payload(categories=["group_bosses"]).categories == ["group_bosses"]
     with pytest.raises(ValidationError):
         card_payload(categories=["pvm"])
+
+
+@pytest.mark.parametrize("difficulty", ["Raid", "MegaRare"])
+def test_cards_can_be_raid_or_megarare_with_their_own_points(difficulty: str) -> None:
+    card = card_payload(difficulty=difficulty, tile_score=35)
+    assert (card.difficulty.value, card.tile_score) == (difficulty, 35)

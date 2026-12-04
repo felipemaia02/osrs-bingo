@@ -5,6 +5,7 @@ import BlockOutlinedIcon from '@mui/icons-material/BlockOutlined'
 import DragIndicatorOutlinedIcon from '@mui/icons-material/DragIndicatorOutlined'
 import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined'
 import { useTranslation } from 'react-i18next'
+import { CARD_DIFFICULTIES } from '../../cards/cardForm'
 import { Badge } from '../../../components/ui/Badge'
 import { Button } from '../../../components/ui/Button'
 import { CardImage } from '../../../components/ui/CardImage'
@@ -12,7 +13,7 @@ import type { BuilderCard } from '../hooks/useBuilderCards'
 import type { CatalogMode, DifficultyFilter } from '../hooks/useCatalogFilter'
 import type { DragSource } from '../types'
 
-const DIFFICULTIES: DifficultyFilter[] = ['all', 'Low', 'Mid', 'High']
+const DIFFICULTIES: DifficultyFilter[] = ['all', ...CARD_DIFFICULTIES]
 
 interface BuilderCatalogProps {
   activeCount: number

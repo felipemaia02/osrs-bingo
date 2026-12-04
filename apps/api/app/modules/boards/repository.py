@@ -8,7 +8,12 @@ from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
 from app.modules.boards.models import BoardDocument
-from app.modules.boards.schemas import BoardPositionResponse, BoardStatus
+from app.modules.boards.schemas import (
+    DEFAULT_BONUS_CAP,
+    BoardPositionResponse,
+    BoardStatus,
+    BonusScoring,
+)
 
 
 class BoardRepository:
@@ -32,6 +37,8 @@ class BoardRepository:
         row_bonus: int | None = None,
         column_bonus: int | None = None,
         bonus_slots: int = 0,
+        bonus_scoring: BonusScoring = BonusScoring.COMPLETION,
+        bonus_cap: int = DEFAULT_BONUS_CAP,
     ) -> BoardDocument | None:
         object_id = self._object_id(event_id)
         if object_id is None:
@@ -52,6 +59,8 @@ class BoardRepository:
                 "row_bonus": row_bonus,
                 "column_bonus": column_bonus,
                 "bonus_slots": bonus_slots,
+                "bonus_scoring": bonus_scoring,
+                "bonus_cap": bonus_cap,
                 "positions": serialized,
                 "created_by": actor_id,
                 "updated_by": actor_id,
@@ -75,6 +84,8 @@ class BoardRepository:
                     "row_bonus": row_bonus,
                     "column_bonus": column_bonus,
                     "bonus_slots": bonus_slots,
+                    "bonus_scoring": bonus_scoring,
+                    "bonus_cap": bonus_cap,
                     "positions": serialized,
                     "updated_by": actor_id,
                     "updated_at": now,

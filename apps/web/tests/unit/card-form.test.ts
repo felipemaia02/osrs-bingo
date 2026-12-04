@@ -12,7 +12,7 @@ describe('toAcceptedDrops keys', () => {
     expect(drop.key).toBe('masori-piece-any')
   })
 
-  it("never gives a new drop the key a renamed drop still holds", () => {
+  it('never gives a new drop the key a renamed drop still holds', () => {
     const drops = toAcceptedDrops([
       newDropRow({ key: 'tumeken-s-guardian', name: "Tumeken's shadow (uncharged)" }),
       newDropRow({ name: "Tumeken's guardian" }),

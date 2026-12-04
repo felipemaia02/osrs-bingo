@@ -30,6 +30,9 @@ class CardDifficulty(StrEnum):
     LOW = "Low"
     MID = "Mid"
     HIGH = "High"
+    # Feature 087: labels only; points still come from the card's tile_score.
+    RAID = "Raid"
+    MEGARARE = "MegaRare"
 
 
 class CardCategory(StrEnum):

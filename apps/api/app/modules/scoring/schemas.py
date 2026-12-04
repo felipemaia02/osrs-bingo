@@ -3,6 +3,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from app.modules.boards.schemas import BonusScoring
 from app.modules.events.schemas import EventStatus
 from app.modules.players.schemas import ParticipantRole
 from app.modules.profiles.schemas import Activity
@@ -56,6 +57,8 @@ class TeamScoreResponse(BaseModel):
     column_points: float
     row_bonus: int | None
     column_bonus: int | None
+    # Feature 087: "per_drop" bonus tiles show progress as points out of their cap.
+    bonus_scoring: BonusScoring = BonusScoring.COMPLETION
     tiles: list[TileProgressResponse]
     # Feature 070: the most the board can give, and the rows/columns closest to their bonus.
     max_total: float = 0

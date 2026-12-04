@@ -35,6 +35,12 @@ Existing tokens in `apps/web/tailwind.config.js` already match the base palette.
 | `info-text` **new** | `#a9cde2` | Info badge text |
 | `info-bg` **new** | `#13202a` | Info badge and banner background |
 | `info-banner-text` **new** | `#cfe2ee` | Info banner body text |
+| `raid` | `#8a6bb8` | Raid card type: badge border, mini-map star (087) |
+| `raid-text` | `#d4c2f0` | Raid badge text (087) |
+| `raid-bg` | `#211a2b` | Raid badge background (087) |
+| `megarare` | `#c97a2e` | MegaRare card type: badge border, mini-map star (087) |
+| `megarare-text` | `#f5c48a` | MegaRare badge text (087) |
+| `megarare-bg` | `#2b1d10` | MegaRare badge background (087) |
 | `xmas-snow` | `#f4efe4` | Christmas theme (080): snowflakes, snow caps on tiles |
 | `xmas-red` | `#c4423a` | Christmas theme (080): garland bulbs, holly berries |
 | `xmas-green` | `#4e8a4f` | Christmas theme (080): garland bulbs, holly leaves |
@@ -102,8 +108,10 @@ Badges always carry text, so meaning never depends on color alone.
 | danger-outline | `danger-text` | `danger` | transparent | Retired card |
 | info | `info-text` | `info` | `info-bg` | Informational tags |
 | neutral | `text` | `border` | `raised` | Soon, counts, points, kind |
+| raid | `raid-text` | `raid` | `raid-bg` | Raid card type (087) |
+| megarare | `megarare-text` | `megarare` | `megarare-bg` | MegaRare card type (087) |
 
-Difficulty mapping is fixed: **Easy → success, Medium → gold, Hard → danger**.
+Difficulty mapping is fixed: **Easy → success, Medium → gold, Hard → danger, Raid → raid, MegaRare → megarare**.
 
 ## Shared patterns
 

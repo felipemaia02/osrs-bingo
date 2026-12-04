@@ -12,6 +12,8 @@ const STAR_COLOR: Record<TileTier, string> = {
   Low: 'text-rs-bronze',
   Mid: 'text-rs-silver',
   High: 'text-rs-gold',
+  Raid: 'text-rs-raid',
+  MegaRare: 'text-rs-megarare',
 }
 
 interface MiniMapProps {

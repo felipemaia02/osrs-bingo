@@ -204,7 +204,7 @@ function EventBoardBuilder({
   const tierCounts = placed.reduce<Record<CardDifficulty, number>>(
     (counts, card) =>
       card ? { ...counts, [card.difficulty]: counts[card.difficulty] + 1 } : counts,
-    { Low: 0, Mid: 0, High: 0 },
+    { Low: 0, Mid: 0, High: 0, Raid: 0, MegaRare: 0 },
   )
   const empty = emptyPositions(draft.draft, draft.size, draft.bonusSlots).length
   const fillCount = Math.min(empty, catalog.available.length)
@@ -433,6 +433,8 @@ function EventBoardBuilder({
             size={draft.size}
             bonusSlots={draft.bonusSlots}
             onBonusSlotsChange={requestBonusSlots}
+            bonusScoring={draft.bonusScoring}
+            onBonusScoringChange={draft.setBonusScoring}
             cardFor={builder.cardFor}
             editable={editable}
             selectedPosition={selectedPosition}
@@ -492,6 +494,8 @@ function EventBoardBuilder({
         size={draft.size}
         bonusSlots={draft.bonusSlots}
         onBonusSlotsChange={requestBonusSlots}
+        bonusScoring={draft.bonusScoring}
+        onBonusScoringChange={draft.setBonusScoring}
         cardFor={builder.cardFor}
         current={current}
         editable={editable}

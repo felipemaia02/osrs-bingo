@@ -82,10 +82,12 @@ export function TileCard({ tile, match, selected, onSelect }: TileCardProps) {
       {!complete && (
         <span className="mt-auto flex items-baseline justify-between text-xs">
           <span className="text-rs-muted">
-            {t('board.requirementShort', { count: tile.requirement })}
+            {tile.perDrop
+              ? t('board.perDropShort')
+              : t('board.requirementShort', { count: tile.requirement })}
           </span>
           <strong className="text-rs-gold-bright">
-            {t('tile.points', { count: tile.points })}
+            {t(tile.perDrop ? 'board.upToPoints' : 'tile.points', { count: tile.points })}
           </strong>
         </span>
       )}

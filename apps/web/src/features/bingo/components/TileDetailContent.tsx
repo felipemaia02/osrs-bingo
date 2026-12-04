@@ -68,7 +68,7 @@ export function TileDetailContent({
         )}
         <p className="m-0 rounded-[3px] border border-rs-border/60 bg-rs-inset px-3 py-2.5 text-[13px]">
           <Trans
-            i18nKey="board.panel.completes"
+            i18nKey={tile.perDrop ? 'board.panel.perDrop' : 'board.panel.completes'}
             values={{ requirement: tile.requirement, points: tile.points }}
             components={{ strong: <strong /> }}
           />
@@ -81,7 +81,7 @@ export function TileDetailContent({
         {tile.progress ? (
           <div className="flex flex-col gap-1.5 rounded-[3px] border border-rs-border/60 bg-rs-inset px-3 py-2.5">
             <strong className="text-[13px]">
-              {t('score.detailProgress', {
+              {t(tile.perDrop ? 'score.detailPerDrop' : 'score.detailProgress', {
                 value: tile.progress.value,
                 requirement: tile.progress.requirement,
                 points: tile.points,

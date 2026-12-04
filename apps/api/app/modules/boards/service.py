@@ -7,6 +7,7 @@ from app.modules.boards.models import BoardDocument
 from app.modules.boards.repository import BoardRepository
 from app.modules.boards.schemas import (
     DEFAULT_BOARD_SIZE,
+    DEFAULT_BONUS_CAP,
     BoardCardSnapshot,
     BoardCardsUpdate,
     BoardPositionResponse,
@@ -14,6 +15,7 @@ from app.modules.boards.schemas import (
     BoardResponse,
     BoardSave,
     BoardStatus,
+    BonusScoring,
     PositionUpdateRecord,
 )
 from app.modules.events.repository import EventRepository
@@ -81,6 +83,8 @@ class BoardService:
             row_bonus=payload.row_bonus,
             column_bonus=payload.column_bonus,
             bonus_slots=payload.bonus_slots,
+            bonus_scoring=payload.bonus_scoring,
+            bonus_cap=payload.bonus_cap,
         )
         if document is None:
             raise ConflictError(BOARD_CHANGED_DETAIL)
@@ -197,6 +201,8 @@ class BoardService:
             row_bonus=document.get("row_bonus"),
             column_bonus=document.get("column_bonus"),
             bonus_slots=board_bonus_slots(document),
+            bonus_scoring=board_bonus_scoring(document),
+            bonus_cap=board_bonus_cap(document),
             complete=is_publishable_board(document),
             positions=positions,
             created_at=document["created_at"],
@@ -257,6 +263,15 @@ def board_size(document: BoardDocument | dict[str, Any]) -> int:
 def board_bonus_slots(document: BoardDocument | dict[str, Any]) -> int:
     """Boards saved before feature 020 have no bonus row."""
     return int(document.get("bonus_slots") or 0)
+
+
+def board_bonus_scoring(document: BoardDocument | dict[str, Any]) -> BonusScoring:
+    """Boards saved before feature 087 score bonus cards on completion."""
+    return BonusScoring(document.get("bonus_scoring") or BonusScoring.COMPLETION)
+
+
+def board_bonus_cap(document: BoardDocument | dict[str, Any]) -> int:
+    return int(document.get("bonus_cap") or DEFAULT_BONUS_CAP)
 
 
 def grid_place(position: int, size: int) -> tuple[int, int, bool]:

@@ -1,6 +1,6 @@
-import type { AcceptedDrop, Estimate } from '../cards/types'
+import type { AcceptedDrop, CardDifficulty, Estimate } from '../cards/types'
 
-export type TileTier = 'Low' | 'Mid' | 'High'
+export type TileTier = CardDifficulty
 
 /** The viewer's own team progress on a tile (feature 006); weights are progress, not points. */
 export interface TileProgress {
@@ -11,6 +11,8 @@ export interface TileProgress {
   drops: Array<{ name: string; count: number; progress: number }>
   /** What the team still needs, on average (feature 060). */
   remaining?: Estimate | null
+  /** Per-drop bonus card (087): `value` is the points so far, `requirement` the cap. */
+  perDrop?: boolean
 }
 
 /** A teammate working on a tile (feature 061). */
@@ -46,6 +48,8 @@ export interface Tile {
   preverification?: PreverificationState
   /** Bonus-row card (feature 020): shown under the grid, never part of a row or column. */
   bonus: boolean
+  /** Per-drop bonus card (087): every drop gives points up to `points` (the board's cap). */
+  perDrop?: boolean
   /** Present only for players on a team in an active or finished event. */
   progress?: TileProgress | null
   imageUrl?: string | null

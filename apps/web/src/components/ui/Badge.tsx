@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 
 /** Badge tones from docs/design/design-system.md ("Badges"). */
-export type BadgeTone = 'success' | 'gold' | 'danger' | 'danger-outline' | 'info' | 'neutral'
+export type BadgeTone =
+  'success' | 'gold' | 'danger' | 'danger-outline' | 'info' | 'neutral' | 'raid' | 'megarare'
 
 interface BadgeProps {
   children: ReactNode
@@ -16,6 +17,8 @@ const TONE_CLASS: Record<BadgeTone, string> = {
   'danger-outline': 'border-rs-danger bg-transparent text-rs-danger-text',
   info: 'border-rs-info bg-rs-info-bg text-rs-info-text',
   neutral: 'border-rs-border bg-rs-raised text-rs-text',
+  raid: 'border-rs-raid bg-rs-raid-bg text-rs-raid-text',
+  megarare: 'border-rs-megarare bg-rs-megarare-bg text-rs-megarare-text',
 }
 
 export function Badge({ children, tone = 'neutral', className = '' }: BadgeProps) {

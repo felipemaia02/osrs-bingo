@@ -9,7 +9,13 @@ from app.core.exceptions import ConflictError, NotFoundError
 from app.modules.auth.schemas import CurrentUser
 from app.modules.boards.models import BoardDocument
 from app.modules.boards.repository import BoardRepository
-from app.modules.boards.schemas import BoardCardsUpdate, BoardPositionUpdate, BoardSave, BoardStatus
+from app.modules.boards.schemas import (
+    BoardCardsUpdate,
+    BoardPositionUpdate,
+    BoardSave,
+    BoardStatus,
+    BonusScoring,
+)
 from app.modules.boards.service import BoardService, grid_place, is_publishable_board
 from app.modules.events.repository import EventRepository
 from app.modules.events.schemas import EventStatus
@@ -507,3 +513,33 @@ async def test_update_all_is_only_for_the_active_board(
         await BoardService(boards, cards, events).update_all_cards(
             EVENT_ID, BoardCardsUpdate(reason="fix"), ADMIN
         )
+
+
+async def test_board_save_keeps_the_bonus_scoring_setting(
+    repositories: tuple[AsyncMock, AsyncMock, AsyncMock],
+) -> None:
+    boards, cards, events = repositories
+    service = BoardService(boards, cards, events)
+    payload = BoardSave(expected_revision=0, bonus_scoring="per_drop", bonus_cap=15, positions=[])
+
+    async def save(*_: object, **settings: object) -> BoardDocument:
+        return {**saved_board([]), **settings}  # type: ignore[typeddict-item]
+
+    boards.save_draft.side_effect = save
+
+    result = await service.save(EVENT_ID, payload, ADMIN)
+
+    assert (result.bonus_scoring, result.bonus_cap) == (BonusScoring.PER_DROP, 15)
+
+
+def test_boards_before_087_score_bonus_cards_on_completion() -> None:
+    from app.modules.boards.service import board_bonus_cap, board_bonus_scoring
+
+    assert (board_bonus_scoring({}), board_bonus_cap({})) == (BonusScoring.COMPLETION, 20)
+
+
+def test_bonus_cap_is_bounded() -> None:
+    with pytest.raises(ValidationError):
+        BoardSave(expected_revision=0, bonus_cap=0, positions=[])
+    with pytest.raises(ValidationError):
+        BoardSave(expected_revision=0, bonus_cap=1001, positions=[])

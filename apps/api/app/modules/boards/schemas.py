@@ -18,6 +18,8 @@ MIN_BOARD_SIZE = 3
 MAX_BOARD_SIZE = 7  # feature 086
 DEFAULT_BOARD_SIZE = 6
 LINE_BONUS_MAX = 1000
+BONUS_CAP_MAX = 1000
+DEFAULT_BONUS_CAP = 20
 UPDATE_REASON_MAX_LENGTH = 500
 # Grid positions plus a bonus row of up to `size` cards (feature 020).
 MAX_BOARD_POSITIONS = MAX_BOARD_SIZE**2 + MAX_BOARD_SIZE
@@ -26,6 +28,13 @@ MAX_BOARD_POSITIONS = MAX_BOARD_SIZE**2 + MAX_BOARD_SIZE
 class BoardStatus(StrEnum):
     DRAFT = "draft"
     PUBLISHED = "published"
+
+
+class BonusScoring(StrEnum):
+    """How bonus-row cards score (feature 087)."""
+
+    COMPLETION = "completion"  # the card's points once complete (feature 020)
+    PER_DROP = "per_drop"  # every drop's weight as points, up to bonus_cap per card
 
 
 class BoardPositionInput(BaseModel):
@@ -46,6 +55,8 @@ class BoardSave(BaseModel):
     column_bonus: int | None = Field(default=None, ge=0, le=LINE_BONUS_MAX)
     # Bonus cards under the grid (feature 020): positions size² + 1 … size² + bonus_slots.
     bonus_slots: int = Field(default=0, ge=0, le=MAX_BOARD_SIZE)
+    bonus_scoring: BonusScoring = BonusScoring.COMPLETION
+    bonus_cap: int = Field(default=DEFAULT_BONUS_CAP, ge=1, le=BONUS_CAP_MAX)
     positions: list[BoardPositionInput] = Field(
         default_factory=list, max_length=MAX_BOARD_POSITIONS
     )
@@ -153,6 +164,8 @@ class BoardResponse(BaseModel):
     row_bonus: int | None = None
     column_bonus: int | None = None
     bonus_slots: int = 0
+    bonus_scoring: BonusScoring = BonusScoring.COMPLETION
+    bonus_cap: int = DEFAULT_BONUS_CAP
     complete: bool
     positions: list[BoardPositionResponse]
     created_at: datetime

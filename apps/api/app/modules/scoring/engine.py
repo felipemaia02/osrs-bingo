@@ -6,6 +6,8 @@
 - Team total = tile points + completed rows * row bonus + completed columns * column bonus.
 - Individual contribution = weight * quantity / requirement * tile score per accepted drop
   (it keeps counting after completion and never adds to the team total).
+- Per-drop bonus card (feature 087): score = requirement = the board's cap; its points are
+  min(progress, cap), and each drop contributes only the points it really added under the cap.
 """
 
 from collections import defaultdict
@@ -31,6 +33,8 @@ class Tile:
     requirement: Decimal
     # Bonus-row card (feature 020): scores like a tile, never part of a row or column.
     bonus: bool = False
+    # Feature 087: points = min(progress, score) instead of all-or-nothing.
+    per_drop: bool = False
 
 
 @dataclass(frozen=True)
@@ -42,6 +46,7 @@ class AcceptedDrop:
     drop_name: str
     weight: Decimal
     quantity: int
+    submission_id: str = ""
 
 
 @dataclass(frozen=True)
@@ -72,6 +77,8 @@ class TileResult:
 
     @property
     def points(self) -> Decimal:
+        if self.tile.per_drop:
+            return min(self.progress, self.tile.score)
         return self.tile.score if self.complete else ZERO
 
 
@@ -188,22 +195,38 @@ def closest_lines(
 
 def drop_points(tile: Tile | None, weight: Decimal, quantity: int) -> Fraction:
     """One accepted drop's share of its tile's points: weight * quantity / requirement * score.
-    Zero when the square is gone or has no requirement."""
+    Zero when the square is gone or has no requirement. Uncapped: see `drop_shares`."""
     if tile is None or tile.requirement <= 0:
         return Fraction(0)
     share = Fraction(weight) * quantity / Fraction(tile.requirement)
     return share * Fraction(tile.score)
 
 
-def contributions(tiles: Sequence[Tile], drops: Iterable[AcceptedDrop]) -> dict[str, Fraction]:
-    """Exact fractions: summing per-drop shares (1/3 + 1/3 + 1/3) must give exactly 1."""
+def drop_shares(tiles: Sequence[Tile], drops: Iterable[AcceptedDrop]) -> list[Fraction]:
+    """Each drop's points, in the given order. On a per-drop tile a drop adds only what is left
+    under the cap for its team, so the shares of a team add up to that tile's points."""
     by_position = {tile.position: tile for tile in tiles}
-    totals: dict[str, Fraction] = defaultdict(Fraction)
+    left: dict[tuple[str, int], Fraction] = {}
+    shares = []
     for drop in drops:
         tile = by_position.get(drop.position)
-        if tile is None or tile.requirement <= 0:
-            continue
-        totals[drop.player_id] += drop_points(tile, drop.weight, drop.quantity)
+        share = drop_points(tile, drop.weight, drop.quantity)
+        if tile is not None and tile.per_drop:
+            key = (drop.team_id, tile.position)
+            remaining = left.get(key, Fraction(tile.score))
+            share = min(share, remaining)
+            left[key] = remaining - share
+        shares.append(share)
+    return shares
+
+
+def contributions(tiles: Sequence[Tile], drops: Iterable[AcceptedDrop]) -> dict[str, Fraction]:
+    """Exact fractions: summing per-drop shares (1/3 + 1/3 + 1/3) must give exactly 1."""
+    scored = {tile.position for tile in tiles if tile.requirement > 0}
+    ordered = [drop for drop in drops if drop.position in scored]
+    totals: dict[str, Fraction] = defaultdict(Fraction)
+    for drop, share in zip(ordered, drop_shares(tiles, ordered), strict=True):
+        totals[drop.player_id] += share
     return dict(totals)
 
 

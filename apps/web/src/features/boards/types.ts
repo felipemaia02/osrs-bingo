@@ -60,6 +60,9 @@ export interface EventBoard {
   column_bonus?: number | null
   /** Bonus cards under the grid (feature 020); 0 when there is no bonus row. */
   bonus_slots?: number
+  /** Feature 087: how bonus cards score; boards saved earlier use completion and 20. */
+  bonus_scoring?: BonusScoringMode
+  bonus_cap?: number
   complete: boolean
   positions: BoardPosition[]
   created_at: string
@@ -67,12 +70,24 @@ export interface EventBoard {
   published_at: string | null
 }
 
+/** Bonus cards give their points once complete, or every drop's weight up to a cap (087). */
+export type BonusScoringMode = 'completion' | 'per_drop'
+
+export interface BonusScoring {
+  mode: BonusScoringMode
+  cap: number
+}
+
+export const DEFAULT_BONUS_CAP = 20
+
 export interface BoardSavePayload {
   expected_revision: number
   size: number
   row_bonus: number | null
   column_bonus: number | null
   bonus_slots: number
+  bonus_scoring: BonusScoringMode
+  bonus_cap: number
   positions: Array<{ position: number; card_id: string; card_revision: number }>
 }
 

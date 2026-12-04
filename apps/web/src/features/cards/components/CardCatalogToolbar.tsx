@@ -1,5 +1,6 @@
 import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined'
 import { useTranslation } from 'react-i18next'
+import { CARD_DIFFICULTIES } from '../cardForm'
 import { SegmentedControl } from '../../../components/ui/SegmentedControl'
 import {
   STATUS_FILTERS,
@@ -23,7 +24,7 @@ interface CardCatalogToolbarProps {
   mobile: boolean
 }
 
-const DIFFICULTIES: DifficultyFilter[] = ['all', 'Low', 'Mid', 'High']
+const DIFFICULTIES: DifficultyFilter[] = ['all', ...CARD_DIFFICULTIES]
 
 /** Search, status and difficulty filters with the result line (local filtering only). */
 export function CardCatalogToolbar({

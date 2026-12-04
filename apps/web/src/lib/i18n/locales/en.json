@@ -82,6 +82,9 @@
     },
     "requirementShort": "Req. {{count}}",
     "gridLabel": "{{size}} by {{size}} board",
+    "perDropShort": "Points per drop",
+    "upToPoints": "Up to {{count}} pts",
+    "perDropSummary": "Points per drop · up to {{points}} pts",
     "pointsAndRequirement": "{{points}} pts · Req. {{requirement}}",
     "attribution": {
       "prefix": "Images:",
@@ -91,6 +94,7 @@
       "label": "Tile detail",
       "close": "Close detail",
       "prompt": "Select a tile to see its accepted drops and how it is completed.",
+      "perDrop": "Every accepted drop gives its progress as points, up to <strong>{{points}} pts</strong> for the team. Drops past the cap give nothing.",
       "completes": "Completes when progress reaches <strong>{{requirement}}</strong>. Worth <strong>{{points}} pts only once</strong> — extra progress gives no points.",
       "drops": "Accepted drops ({{count}})",
       "weightHint": "weight = progress",
@@ -139,13 +143,17 @@
     "tier": {
       "Low": "Easy",
       "Mid": "Medium",
-      "High": "Hard"
+      "High": "Hard",
+      "Raid": "Raid",
+      "MegaRare": "MegaRare"
     },
     "label": "{{name}}, row {{row}} column {{column}}, {{tier}}, {{points}} points",
     "tierLetter": {
       "Low": "E",
       "Mid": "M",
-      "High": "H"
+      "High": "H",
+      "Raid": "R",
+      "MegaRare": "MR"
     },
     "bonusLabel": "{{name}}, bonus card, {{tier}}, {{points}} points"
   },
@@ -855,6 +863,12 @@
       "shrinkConfirmation_one": "{{count}} card will leave the bonus row: {{names}}. Nothing is saved until you save the board.",
       "shrinkConfirmation_other": "{{count}} cards will leave the bonus row: {{names}}. Nothing is saved until you save the board."
     },
+    "bonusScoring": {
+      "label": "Bonus scoring",
+      "completion": "Card points when complete",
+      "per_drop": "Points per drop, capped",
+      "cap": "Cap per card"
+    },
     "live": {
       "title": "Card fixes during the event",
       "hint": "Fix a card in the catalog first (Edit → new revision), then update its square here. Scores are recalculated and players see the reason.",
@@ -1091,6 +1105,7 @@
   },
   "score": {
     "tileComplete": "Complete +{{points}}",
+    "tilePerDrop": "{{value}} / {{requirement}} pts",
     "tileProgress": "{{value}} / {{requirement}}",
     "panel": "Your team's score",
     "total": "Score",
@@ -1099,6 +1114,7 @@
     "notConfiguredShort": "not set",
     "labelComplete": "complete",
     "labelProgress": "progress {{value}} of {{requirement}}",
+    "detailPerDrop": "Team points: {{value}} of {{requirement}}",
     "detailProgress": "Team progress: {{value}} of {{requirement}} · worth {{points}} pts once",
     "dropCount": "{{name}} × {{count}}",
     "tiles": "Tiles",

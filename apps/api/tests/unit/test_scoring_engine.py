@@ -10,6 +10,7 @@ from app.modules.scoring.engine import (
     contributions,
     decimal,
     drop_points,
+    drop_shares,
     max_total,
     score_team,
 )
@@ -169,3 +170,45 @@ def test_closest_lines_lists_incomplete_lines_with_fewest_tiles_missing() -> Non
     ]
     empty = score_team(SA, tiles, 3, [], LineBonuses(row=20, column=30))
     assert closest_lines(empty, 3, LineBonuses(row=20, column=30)) == []
+
+
+def per_drop_card(position: int = 10, cap: int = 20) -> Tile:
+    return Tile(
+        position=position,
+        row=4,
+        column=1,
+        score=Decimal(cap),
+        requirement=Decimal(cap),
+        bonus=True,
+        per_drop=True,
+    )
+
+
+def test_per_drop_bonus_card_gives_each_drop_points_up_to_the_cap() -> None:
+    tiles = [*grid(3), per_drop_card(cap=20)]
+
+    partial = score_team(SA, tiles, 3, [drop(10, weight=3)], BONUSES)
+    capped = score_team(SA, tiles, 3, [drop(10, 3), drop(10, 10), drop(10, 10)], BONUSES)
+
+    assert (partial.bonus_points, partial.completed_bonus) == (3, 0)
+    assert (capped.bonus_points, capped.completed_bonus) == (20, 1)
+    assert capped.tiles[10].progress == 23
+    assert capped.total == 20
+
+
+def test_per_drop_shares_stop_at_the_cap_per_team_in_order() -> None:
+    tiles = [per_drop_card(cap=20)]
+    drops = [
+        drop(10, 10, player="hal"),
+        drop(10, 10, team=ZA, player="zed"),
+        drop(10, 8, player="pete"),
+        drop(10, 5, player="hal"),
+    ]
+
+    assert drop_shares(tiles, drops) == [10, 10, 8, 2]
+    assert contributions(tiles, drops) == {"hal": 12, "zed": 10, "pete": 8}
+
+
+def test_max_total_counts_a_per_drop_card_as_its_cap() -> None:
+    tiles = [*grid(3), per_drop_card(cap=20)]
+    assert max_total(tiles, 3, LineBonuses(row=None, column=None)) == Decimal(9 * 10 + 20)

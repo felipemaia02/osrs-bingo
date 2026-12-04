@@ -140,6 +140,8 @@ it('saves selected exact card revisions for a draft event board', async () => {
       row_bonus: null,
       column_bonus: null,
       bonus_slots: 0,
+      bonus_scoring: 'completion',
+      bonus_cap: 20,
       positions: [{ position: 1, card_id: CARD.id, card_revision: 1 }],
     },
   })
@@ -265,6 +267,8 @@ describe('board builder v2', () => {
         row_bonus: null,
         column_bonus: null,
         bonus_slots: 0,
+        bonus_scoring: 'completion',
+        bonus_cap: 20,
         positions: [
           { position: 1, card_id: CARD.id, card_revision: 1 },
           { position: 4, card_id: HYDRA.id, card_revision: 1 },
@@ -356,6 +360,8 @@ describe('board builder v2', () => {
       row_bonus: null,
       column_bonus: null,
       bonus_slots: 0,
+      bonus_scoring: 'completion',
+      bonus_cap: 20,
       positions: [{ position: 1, card_id: CARD.id, card_revision: 1 }],
     })
   })
@@ -400,9 +406,17 @@ describe('board builder v2', () => {
       within(bonusRow).getByRole('button', { name: /^Position Bonus 1: Alchemical Hydra/ }),
     ).toBeInTheDocument()
 
+    // Feature 087: the bonus row can score every drop up to a cap.
+    await user.selectOptions(screen.getAllByLabelText('Bonus scoring')[0], 'per_drop')
+    const cap = screen.getAllByLabelText('Cap per card')[0]
+    await user.clear(cap)
+    await user.type(cap, '25')
+
     await user.click(screen.getByRole('button', { name: 'Save board' }))
     expect(vi.mocked(saveBoard).mock.calls[0][0].payload).toMatchObject({
       bonus_slots: 2,
+      bonus_scoring: 'per_drop',
+      bonus_cap: 25,
       positions: [
         { position: 1, card_id: CARD.id, card_revision: 1 },
         { position: 37, card_id: HYDRA.id, card_revision: 1 },

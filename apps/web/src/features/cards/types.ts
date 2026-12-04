@@ -1,5 +1,5 @@
 export type CardStatus = 'active' | 'retired'
-export type CardDifficulty = 'Low' | 'Mid' | 'High'
+export type CardDifficulty = 'Low' | 'Mid' | 'High' | 'Raid' | 'MegaRare'
 
 /** Clan-style groups for browsing (feature 040); never used for scoring. */
 export const CARD_CATEGORIES = [

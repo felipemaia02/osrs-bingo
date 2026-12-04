@@ -266,7 +266,7 @@ class SubmissionRepository:
                 "progress_weight": 1,
                 "quantity": 1,
             },
-        )
+        ).sort("_id", 1)  # submission order decides which drops fit under a cap (087)
         return cast(list[SubmissionDocument], await cursor.to_list(length=None))
 
     async def recent_accepted_drops(

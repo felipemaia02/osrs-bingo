@@ -120,7 +120,7 @@ function TileRow({ tile, match, selected, onSelect }: TileRowProps) {
           {tile.preverification && <PreverificationChip state={tile.preverification} />}
           {!complete && (
             <span className="text-xs text-rs-muted">
-              {t('board.pointsAndRequirement', {
+              {t(tile.perDrop ? 'board.perDropSummary' : 'board.pointsAndRequirement', {
                 points: tile.points,
                 requirement: tile.requirement,
               })}

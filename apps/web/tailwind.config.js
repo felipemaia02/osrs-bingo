@@ -31,6 +31,13 @@ export default {
                     'info-text': '#a9cde2',
                     'info-bg': '#13202a',
                     'info-banner-text': '#cfe2ee',
+                    // Raid and MegaRare card types (feature 087).
+                    raid: '#8a6bb8',
+                    'raid-text': '#d4c2f0',
+                    'raid-bg': '#211a2b',
+                    megarare: '#c97a2e',
+                    'megarare-text': '#f5c48a',
+                    'megarare-bg': '#2b1d10',
                     // Christmas theme (feature 080), only while CHRISTMAS_THEME_ENABLED is on.
                     'xmas-snow': '#f4efe4',
                     'xmas-red': '#c4423a',

@@ -48,6 +48,7 @@ def board() -> dict[str, Any]:
 
 def accepted(team: ObjectId, player: ObjectId, position: int, weight: float = 1) -> dict[str, Any]:
     return {
+        "_id": ObjectId(),
         "team_id": team,
         "player_id": player,
         "position": position,
@@ -198,14 +199,15 @@ def roster_row(key: ObjectId, name: str, role: str | None = None) -> dict[str, A
     }
 
 
-def recent(player: ObjectId, position: int, weight: float, reviewed: datetime) -> dict[str, Any]:
+def recent(drop: dict[str, Any], reviewed: datetime) -> dict[str, Any]:
+    """The team page's view of an accepted drop: same submission, more fields."""
     return {
-        "_id": ObjectId(),
-        "player_id": player,
-        "position": position,
-        "card_name": f"Card {position}",
-        "drop_key": "rare" if weight == 2 else "unique",
-        "drop_name": "Rare" if weight == 2 else "Unique",
+        "_id": drop["_id"],
+        "player_id": drop["player_id"],
+        "position": drop["position"],
+        "card_name": f"Card {drop['position']}",
+        "drop_key": drop["drop_key"],
+        "drop_name": drop["drop_name"],
         "quantity": 1,
         "reviewed_at": reviewed,
         "submitted_at": reviewed,
@@ -222,9 +224,12 @@ def team_home(deps: dict[str, Any]) -> dict[str, Any]:
     submissions = deps["service"]._submissions
     # Hal: 3 rare drops on tiles 1-3 (10 points each). Pete moved to Saradomin later: his
     # two Zamorak drops don't count here. Sam: nothing.
+    accepted_drops = submissions.accepted_drops.return_value
+    hal_tile_3 = next(d for d in accepted_drops if d["player_id"] == HAL and d["position"] == 3)
+    gone_tile_5 = next(d for d in accepted_drops if d["player_id"] == GONE)
     submissions.recent_accepted_drops.return_value = [
-        recent(HAL, 3, 2, ACCEPTED_AT),
-        recent(GONE, 5, 1, ACCEPTED_AT),
+        recent(hal_tile_3, ACCEPTED_AT),
+        recent(gone_tile_5, ACCEPTED_AT),
     ]
     return {**deps, "sam": sam}
 
@@ -341,3 +346,35 @@ async def test_podium_of_events_finished_before_071_uses_updated_at(deps: dict[s
     deps["events"].get.return_value.pop("finished_at")
     deps["service"]._submissions.pending_counts.return_value = {}
     assert len((await deps["service"].podium(str(EVENT_ID))).teams) == 3
+
+
+def with_per_drop_bonus_card(document: dict[str, Any], cap: int) -> dict[str, Any]:
+    bonus_card = {**document["positions"][0], "position": 10, "row": 4, "column": 1}
+    return {
+        **document,
+        "bonus_slots": 1,
+        "bonus_scoring": "per_drop",
+        "bonus_cap": cap,
+        "positions": [*document["positions"], {**bonus_card, "bonus": True}],
+    }
+
+
+async def test_per_drop_bonus_card_scores_drops_up_to_the_board_cap(
+    deps: dict[str, Any],
+) -> None:
+    deps["boards"].get_by_event.return_value = with_per_drop_bonus_card(board(), cap=3)
+    submissions = deps["service"]._submissions
+    submissions.accepted_drops.return_value = [
+        accepted(SA, HAL, 10, 2),
+        accepted(SA, PETE, 10, 2),
+        accepted(SA, HAL, 10, 1),
+    ]
+
+    score = await deps["service"].own_team(str(EVENT_ID), USER)
+    ranking = await deps["service"].ranking(str(EVENT_ID))
+
+    bonus = score.tiles[-1]
+    assert (bonus.progress, bonus.requirement, bonus.points, bonus.complete) == (5, 3, 3, True)
+    assert (score.bonus_points, score.total, score.bonus_scoring) == (3, 3, "per_drop")
+    points = {player.display_name: player.contribution for player in ranking.players}
+    assert points == {"Holy Hal": 2, "Prayer Pete": 1}

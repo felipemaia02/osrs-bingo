@@ -82,6 +82,9 @@
     },
     "requirementShort": "Req. {{count}}",
     "gridLabel": "Tabuleiro {{size}} por {{size}}",
+    "perDropShort": "Pontos por drop",
+    "upToPoints": "Até {{count}} pts",
+    "perDropSummary": "Pontos por drop · até {{points}} pts",
     "pointsAndRequirement": "{{points}} pts · Req. {{requirement}}",
     "attribution": {
       "prefix": "Imagens:",
@@ -91,6 +94,7 @@
       "label": "Detalhes do tile",
       "close": "Fechar detalhes",
       "prompt": "Selecione um tile para ver os drops aceitos e como ele é completado.",
+      "perDrop": "Cada drop aceito dá o progresso dele em pontos, até <strong>{{points}} pts</strong> pro time. Drops depois do teto não dão pontos.",
       "completes": "Completa quando o progresso chega a <strong>{{requirement}}</strong>. Vale <strong>{{points}} pts uma única vez</strong> — progresso extra não dá pontos.",
       "drops": "Drops aceitos ({{count}})",
       "weightHint": "peso = progresso",
@@ -139,13 +143,17 @@
     "tier": {
       "Low": "Fácil",
       "Mid": "Médio",
-      "High": "Difícil"
+      "High": "Difícil",
+      "Raid": "Raid",
+      "MegaRare": "MegaRare"
     },
     "label": "{{name}}, linha {{row}} coluna {{column}}, {{tier}}, {{points}} pontos",
     "tierLetter": {
       "Low": "F",
       "Mid": "M",
-      "High": "D"
+      "High": "D",
+      "Raid": "R",
+      "MegaRare": "MR"
     },
     "bonusLabel": "{{name}}, card bônus, {{tier}}, {{points}} pontos"
   },
@@ -855,6 +863,12 @@
       "shrinkConfirmation_one": "{{count}} card vai sair da linha bônus: {{names}}. Nada é salvo até você salvar o tabuleiro.",
       "shrinkConfirmation_other": "{{count}} cards vão sair da linha bônus: {{names}}. Nada é salvo até você salvar o tabuleiro."
     },
+    "bonusScoring": {
+      "label": "Pontuação bônus",
+      "completion": "Pontos do card ao completar",
+      "per_drop": "Pontos por drop, com teto",
+      "cap": "Teto por card"
+    },
     "live": {
       "title": "Correções de cards durante o evento",
       "hint": "Corrija o card no catálogo primeiro (Editar → nova revisão) e depois atualize o quadrado aqui. As pontuações são recalculadas e os jogadores veem o motivo.",
@@ -1091,6 +1105,7 @@
   },
   "score": {
     "tileComplete": "Completo +{{points}}",
+    "tilePerDrop": "{{value}} / {{requirement}} pts",
     "tileProgress": "{{value}} / {{requirement}}",
     "panel": "Placar do seu time",
     "total": "Pontuação",
@@ -1099,6 +1114,7 @@
     "notConfiguredShort": "não definido",
     "labelComplete": "completo",
     "labelProgress": "progresso {{value}} de {{requirement}}",
+    "detailPerDrop": "Pontos do time: {{value}} de {{requirement}}",
     "detailProgress": "Progresso do time: {{value}} de {{requirement}} · vale {{points}} pts uma vez",
     "dropCount": "{{name}} × {{count}}",
     "tiles": "Tiles",

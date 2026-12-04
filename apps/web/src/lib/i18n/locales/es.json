@@ -82,6 +82,9 @@
     },
     "requirementShort": "Req. {{count}}",
     "gridLabel": "Tablero de {{size}} por {{size}}",
+    "perDropShort": "Puntos por drop",
+    "upToPoints": "Hasta {{count}} pts",
+    "perDropSummary": "Puntos por drop · hasta {{points}} pts",
     "pointsAndRequirement": "{{points}} pts · Req. {{requirement}}",
     "attribution": {
       "prefix": "Imágenes:",
@@ -91,6 +94,7 @@
       "label": "Detalle de la casilla",
       "close": "Cerrar detalle",
       "prompt": "Selecciona una casilla para ver los drops aceptados y cómo se completa.",
+      "perDrop": "Cada drop aceptado da su progreso en puntos, hasta <strong>{{points}} pts</strong> para el equipo. Los drops después del tope no dan puntos.",
       "completes": "Se completa cuando el progreso llega a <strong>{{requirement}}</strong>. Vale <strong>{{points}} pts una sola vez</strong> — el progreso extra no da puntos.",
       "drops": "Drops aceptados ({{count}})",
       "weightHint": "peso = progreso",
@@ -139,13 +143,17 @@
     "tier": {
       "Low": "Fácil",
       "Mid": "Media",
-      "High": "Difícil"
+      "High": "Difícil",
+      "Raid": "Raid",
+      "MegaRare": "MegaRare"
     },
     "label": "{{name}}, fila {{row}} columna {{column}}, {{tier}}, {{points}} puntos",
     "tierLetter": {
       "Low": "F",
       "Mid": "M",
-      "High": "D"
+      "High": "D",
+      "Raid": "R",
+      "MegaRare": "MR"
     },
     "bonusLabel": "{{name}}, carta bonus, {{tier}}, {{points}} puntos"
   },
@@ -855,6 +863,12 @@
       "shrinkConfirmation_one": "{{count}} carta saldrá de la fila de bonus: {{names}}. Nada se guarda hasta que guardes el tablero.",
       "shrinkConfirmation_other": "{{count}} cartas saldrán de la fila de bonus: {{names}}. Nada se guarda hasta que guardes el tablero."
     },
+    "bonusScoring": {
+      "label": "Puntuación bonus",
+      "completion": "Puntos de la carta al completarla",
+      "per_drop": "Puntos por drop, con tope",
+      "cap": "Tope por carta"
+    },
     "live": {
       "title": "Correcciones de cartas durante el evento",
       "hint": "Corrige la carta en el catálogo primero (Editar → nueva revisión) y luego actualiza su casilla aquí. Las puntuaciones se recalculan y los jugadores ven el motivo.",
@@ -1091,6 +1105,7 @@
   },
   "score": {
     "tileComplete": "Completa +{{points}}",
+    "tilePerDrop": "{{value}} / {{requirement}} pts",
     "tileProgress": "{{value}} / {{requirement}}",
     "panel": "Puntuación de tu equipo",
     "total": "Puntuación",
@@ -1099,6 +1114,7 @@
     "notConfiguredShort": "sin definir",
     "labelComplete": "completa",
     "labelProgress": "progreso {{value}} de {{requirement}}",
+    "detailPerDrop": "Puntos del equipo: {{value}} de {{requirement}}",
     "detailProgress": "Progreso del equipo: {{value}} de {{requirement}} · vale {{points}} pts una vez",
     "dropCount": "{{name}} × {{count}}",
     "tiles": "Casillas",

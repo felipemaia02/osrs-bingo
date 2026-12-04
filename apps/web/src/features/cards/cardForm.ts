@@ -50,7 +50,7 @@ export interface CardForm {
   changeReason: string
 }
 
-export const CARD_DIFFICULTIES: CardDifficulty[] = ['Low', 'Mid', 'High']
+export const CARD_DIFFICULTIES: CardDifficulty[] = ['Low', 'Mid', 'High', 'Raid', 'MegaRare']
 export const DEFAULT_DROP_WEIGHT = '1'
 
 let rowCounter = 0
@@ -204,21 +204,20 @@ function uniqueKey(name: string, used: Set<string>): string {
 export function toAcceptedDrops(rows: DropRow[]): AcceptedDrop[] {
   const named = rows.filter((row) => row.name.trim())
   const used = new Set(named.flatMap((row) => (row.key ? [row.key] : [])))
-  return named
-    .map((row) => {
-      const name = row.name.trim().split(/\s+/).join(' ')
-      return {
-        key: row.key ?? uniqueKey(name, used),
-        name,
-        progress_weight: Number(row.weight),
-        aliases: row.aliases,
-        verification_note: row.verificationNote,
-        counting_restriction: row.countingRestriction,
-        item_ids: row.itemIds,
-        match_by_name: row.matchByName,
-        drop_rate: row.dropRate.trim() || null,
-      }
-    })
+  return named.map((row) => {
+    const name = row.name.trim().split(/\s+/).join(' ')
+    return {
+      key: row.key ?? uniqueKey(name, used),
+      name,
+      progress_weight: Number(row.weight),
+      aliases: row.aliases,
+      verification_note: row.verificationNote,
+      counting_restriction: row.countingRestriction,
+      item_ids: row.itemIds,
+      match_by_name: row.matchByName,
+      drop_rate: row.dropRate.trim() || null,
+    }
+  })
 }
 
 /** Revision payload, or null when a drop is invalid (no name, progress ≤ 0 or repeated). */

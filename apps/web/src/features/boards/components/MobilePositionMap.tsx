@@ -2,6 +2,7 @@ import StarOutlinedIcon from '@mui/icons-material/StarOutlined'
 import { useTranslation } from 'react-i18next'
 import { initialsOf } from '../../../lib/text/initials'
 import type { CardDifficulty } from '../../cards/types'
+import type { BonusScoring } from '../types'
 import {
   axisOf,
   bonusIndexOf,
@@ -23,6 +24,8 @@ const LETTER_COLOR: Record<CardDifficulty, string> = {
   Low: 'text-rs-success-text',
   Mid: 'text-rs-gold-bright',
   High: 'text-rs-danger-text',
+  Raid: 'text-rs-raid-text',
+  MegaRare: 'text-rs-megarare-text',
 }
 
 interface MobilePositionMapProps {
@@ -30,6 +33,8 @@ interface MobilePositionMapProps {
   size: number
   bonusSlots: number
   onBonusSlotsChange: (slots: number) => void
+  bonusScoring: BonusScoring
+  onBonusScoringChange: (scoring: BonusScoring) => void
   cardFor: (key: string | undefined) => BuilderCard | null
   current: number | null
   editable: boolean
@@ -42,6 +47,8 @@ export function MobilePositionMap({
   size,
   bonusSlots,
   onBonusSlotsChange,
+  bonusScoring,
+  onBonusScoringChange,
   cardFor,
   current,
   editable,
@@ -156,6 +163,8 @@ export function MobilePositionMap({
           max={size}
           editable={editable}
           onChange={onBonusSlotsChange}
+          scoring={bonusScoring}
+          onScoringChange={onBonusScoringChange}
         />
       </div>
       <span className="text-[11px] text-rs-muted">{t('boards.mobile.legend')}</span>

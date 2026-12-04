@@ -3,7 +3,7 @@ from typing import Any, TypedDict
 
 from bson import ObjectId
 
-from app.modules.boards.schemas import BoardStatus
+from app.modules.boards.schemas import BoardStatus, BonusScoring
 
 
 class BoardDocument(TypedDict, total=False):
@@ -15,6 +15,8 @@ class BoardDocument(TypedDict, total=False):
     row_bonus: int | None
     column_bonus: int | None
     bonus_slots: int
+    bonus_scoring: BonusScoring
+    bonus_cap: int
     positions: list[dict[str, Any]]
     created_by: str
     updated_by: str

@@ -255,6 +255,34 @@ describe('Board v2', () => {
       expect(matchTile(hydra, 'granite', 'all').matches).toBe(false)
     })
 
+    it('shows a per-drop bonus card as points out of the board cap (087)', () => {
+      const base = makeBoard(3)
+      const bonusCard = { ...base.positions[0], position: 10, row: 4, column: 1, bonus: true }
+      const board = {
+        ...base,
+        bonus_slots: 1,
+        bonus_scoring: 'per_drop' as const,
+        bonus_cap: 20,
+        positions: [...base.positions, bonusCard],
+      }
+      const progress = {
+        position: 10,
+        progress: 23,
+        requirement: 20,
+        complete: true,
+        points: 20,
+        drops: [],
+      }
+      const score = { tiles: [progress] } as unknown as Parameters<typeof boardToTiles>[1]
+
+      const tiles = boardToTiles(board, score)
+      const bonus = tiles[tiles.length - 1]
+
+      expect(tiles[0].perDrop).toBe(false)
+      expect([bonus.perDrop, bonus.points, bonus.requirement]).toEqual([true, 20, 20])
+      expect(bonus.progress).toMatchObject({ value: 20, requirement: 20, perDrop: true })
+    })
+
     it('combines search with the difficulty filter and builds initials', () => {
       expect(matchTile(guardians, 'jar', 'High').matches).toBe(false)
       expect(matchTile(collector, 'jar', 'High').matches).toBe(true)

@@ -12,7 +12,12 @@ import {
   toPositions,
   type Draft,
 } from '../draft'
-import type { BoardSavePayload, EventBoard } from '../types'
+import {
+  DEFAULT_BONUS_CAP,
+  type BoardSavePayload,
+  type BonusScoring,
+  type EventBoard,
+} from '../types'
 
 function fromBoard(board: EventBoard | null | undefined): Draft {
   return Object.fromEntries(
@@ -36,12 +41,17 @@ function bonusesOf(board: EventBoard | null | undefined): LineBonuses {
   return { row: board?.row_bonus ?? null, column: board?.column_bonus ?? null }
 }
 
+function bonusScoringOf(board: EventBoard | null | undefined): BonusScoring {
+  return { mode: board?.bonus_scoring ?? 'completion', cap: board?.bonus_cap ?? DEFAULT_BONUS_CAP }
+}
+
 /** Local, unsaved board draft derived from the saved board (feature 007 save contract). */
 export function useBoardDraft(board: EventBoard | null | undefined, loaded: boolean) {
   const [draft, setDraft] = useState<Draft>({})
   const [size, setSize] = useState(DEFAULT_BOARD_SIZE)
   const [bonuses, setBonuses] = useState<LineBonuses>(bonusesOf(board))
   const [bonusSlots, setBonusSlots] = useState(board?.bonus_slots ?? 0)
+  const [bonusScoring, setBonusScoring] = useState<BonusScoring>(bonusScoringOf(board))
   const saved = fromBoard(board)
 
   useEffect(() => {
@@ -50,6 +60,7 @@ export function useBoardDraft(board: EventBoard | null | undefined, loaded: bool
     setSize(sizeOf(board))
     setBonuses(bonusesOf(board))
     setBonusSlots(board?.bonus_slots ?? 0)
+    setBonusScoring(bonusScoringOf(board))
   }, [board, loaded])
 
   return {
@@ -60,10 +71,14 @@ export function useBoardDraft(board: EventBoard | null | undefined, loaded: bool
     dirty:
       size !== sizeOf(board) ||
       bonusSlots !== (board?.bonus_slots ?? 0) ||
+      bonusScoring.mode !== bonusScoringOf(board).mode ||
+      bonusScoring.cap !== bonusScoringOf(board).cap ||
       bonuses.row !== bonusesOf(board).row ||
       bonuses.column !== bonusesOf(board).column ||
       !sameDraft(draft, saved),
     bonuses,
+    bonusScoring,
+    setBonusScoring,
     setBonus: (line: keyof LineBonuses, value: number | null) =>
       setBonuses((current) => ({ ...current, [line]: value })),
     place: (key: string, position?: number) => {
@@ -95,6 +110,8 @@ export function useBoardDraft(board: EventBoard | null | undefined, loaded: bool
       row_bonus: bonuses.row,
       column_bonus: bonuses.column,
       bonus_slots: bonusSlots,
+      bonus_scoring: bonusScoring.mode,
+      bonus_cap: bonusScoring.cap,
       positions: toPositions(draft),
     }),
   }

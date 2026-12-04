@@ -19,7 +19,10 @@ export function TileProgressLine({ progress }: { progress: TileProgress }) {
         <span className="block h-full bg-rs-gold" style={{ width: `${percent}%` }} />
       </span>
       <span className="tabular-nums text-rs-muted">
-        {t('score.tileProgress', { value: progress.value, requirement: progress.requirement })}
+        {t(progress.perDrop ? 'score.tilePerDrop' : 'score.tileProgress', {
+          value: progress.value,
+          requirement: progress.requirement,
+        })}
       </span>
     </span>
   )

@@ -12,7 +12,7 @@ import { gridColumns, sameCellWidth } from '../gridStyle'
 import type { BuilderCard } from '../hooks/useBuilderCards'
 import { usePositionLabel } from '../hooks/usePositionLabel'
 import { BonusRowControls } from './BonusRowControls'
-import type { DragSource } from '../types'
+import type { BonusScoring, DragSource } from '../types'
 
 const AXIS_PX = 18
 const GAP_PX = 8
@@ -22,6 +22,8 @@ interface BuilderGridProps {
   size: number
   bonusSlots: number
   onBonusSlotsChange: (slots: number) => void
+  bonusScoring: BonusScoring
+  onBonusScoringChange: (scoring: BonusScoring) => void
   cardFor: (key: string | undefined) => BuilderCard | null
   editable: boolean
   selectedPosition: number | null
@@ -38,6 +40,8 @@ export function BuilderGrid({
   size,
   bonusSlots,
   onBonusSlotsChange,
+  bonusScoring,
+  onBonusScoringChange,
   cardFor,
   editable,
   selectedPosition,
@@ -219,6 +223,8 @@ export function BuilderGrid({
           max={size}
           editable={editable}
           onChange={onBonusSlotsChange}
+          scoring={bonusScoring}
+          onScoringChange={onBonusScoringChange}
         />
       </div>
     </section>

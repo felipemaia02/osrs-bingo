@@ -4,6 +4,7 @@ import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
 import PlaylistAddOutlinedIcon from '@mui/icons-material/PlaylistAddOutlined'
 import SaveOutlinedIcon from '@mui/icons-material/SaveOutlined'
 import { useTranslation } from 'react-i18next'
+import { CARD_DIFFICULTIES } from '../../cards/cardForm'
 import { Badge } from '../../../components/ui/Badge'
 import { Button } from '../../../components/ui/Button'
 import type { CardDifficulty } from '../../cards/types'
@@ -12,7 +13,9 @@ import type { LineBonuses } from '../hooks/useBoardDraft'
 import { BoardSizeControl } from './BoardSizeControl'
 import { LineBonusFields } from './LineBonusFields'
 
-const TIERS: CardDifficulty[] = ['Low', 'Mid', 'High']
+const TIERS: CardDifficulty[] = CARD_DIFFICULTIES
+// Raid and MegaRare (087) only show once the board has one, to keep the panel short.
+const ALWAYS_SHOWN: CardDifficulty[] = ['Low', 'Mid', 'High']
 
 interface BuilderStatusPanelProps {
   editable: boolean
@@ -79,9 +82,9 @@ export function BuilderStatusPanel({
       </div>
       <BoardSizeControl size={size} editable={editable && !saving} onChange={onResize} />
       <LineBonusFields bonuses={bonuses} editable={editable && !saving} onChange={onBonusChange} />
-      <div className="flex items-center gap-2 text-[13px]">
+      <div className="flex flex-wrap items-center gap-2 text-[13px]">
         <span className="text-rs-muted">{t('boards.difficulty')}</span>
-        {TIERS.map((tier) => (
+        {TIERS.filter((tier) => ALWAYS_SHOWN.includes(tier) || tierCounts[tier] > 0).map((tier) => (
           <Badge key={tier} tone={TIER_TONE[tier]}>
             {t(`tile.tier.${tier}`)} {tierCounts[tier]}
           </Badge>
