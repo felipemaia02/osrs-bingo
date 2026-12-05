@@ -266,14 +266,26 @@ async def test_team_home_recent_drops_show_player_and_points(team_home: dict[str
     assert call.args[1] == SA and call.args[2] == 10
 
 
-async def test_team_home_waits_for_the_event_to_start(team_home: dict[str, Any]) -> None:
+async def test_team_home_shows_the_team_while_the_event_is_a_draft(
+    team_home: dict[str, Any],
+) -> None:
+    """091: a member placed during preparation sees the team before the event starts."""
     team_home["events"].get.return_value = {
         **team_home["events"].get.return_value,
         "status": "draft",
     }
-    with pytest.raises(AppException, match="once the event is active") as error:
-        await team_home["service"].own_team_home(str(EVENT_ID), USER)
-    assert error.value.status_code == 404
+    team_home["service"]._submissions.accepted_drops.return_value = []
+    team_home["service"]._submissions.recent_accepted_drops.return_value = []
+
+    result = await team_home["service"].own_team_home(str(EVENT_ID), USER)
+
+    assert result.team_name == "Saradomin"
+    assert [(m.display_name, m.points) for m in result.members] == [
+        ("Holy Hal", 0),
+        ("Pete", 0),
+        ("Sam", 0),
+    ]
+    assert result.recent_drops == []
 
 
 async def test_team_home_needs_a_team(team_home: dict[str, Any]) -> None:

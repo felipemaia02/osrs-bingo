@@ -1632,6 +1632,7 @@
     "description": "La puntuación de tu equipo, quién está puntuando y los últimos drops.",
     "login": "Inicia sesión para ver tu equipo.",
     "notStarted": "Tu equipo se mostrará cuando empiece el evento.",
+    "draftNotice": "Los equipos aún pueden cambiar hasta que empiece el evento.",
     "removed": "Tu inscripción fue retirada de este evento.",
     "noTeam": "Todavía no tienes equipo. Revisa tu inscripción en",
     "leaderboard": "Clasificación del equipo",

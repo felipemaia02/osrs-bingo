@@ -56,7 +56,6 @@ from app.modules.teams.repository import TeamRepository
 CONTRIBUTION_DECIMALS = 4
 SCORE_NOT_AVAILABLE = "Team scores are available once the event is active"
 NOT_ON_A_TEAM = "Only approved players with a team have a team score"
-TEAM_PAGE_NOT_AVAILABLE = "Team pages are available once the event is active"
 NOT_ON_A_TEAM_PAGE = "Only approved players with a team have a team page"
 RECENT_DROPS_LIMIT = 10
 TEAM_MEMBERS_LIMIT = 500
@@ -122,10 +121,9 @@ class ScoringService:
 
     async def own_team_home(self, event_id: str, user: CurrentUser) -> TeamHomeResponse:
         """The viewer's own team: members ranked by their points in it and the newest
-        accepted drops (feature 050). The team always comes from the caller's registration."""
+        accepted drops (feature 050). The team always comes from the caller's registration;
+        a draft event shows it too, with no points or drops yet (091)."""
         inputs = await self._inputs(event_id)
-        if inputs.event["status"] not in VISIBLE_STATUSES:
-            raise AppException(404, TEAM_PAGE_NOT_AVAILABLE)
         team = await self._own_team(event_id, user, NOT_ON_A_TEAM_PAGE)
         team_key = str(team["_id"])
         # Only drops this team earned: a player who moved keeps them with the old team (EC-002).

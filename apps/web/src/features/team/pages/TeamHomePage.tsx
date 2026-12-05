@@ -23,20 +23,26 @@ import { TEAM_HOME_REFRESH_MS, useOwnTeamHome } from '../hooks/useOwnTeamHome'
 
 const LINK_CLASS = 'font-semibold text-rs-gold-bright'
 
-/** The player's own team in the active event (feature 050). */
+/** The player's own team in the active event (feature 050), or in the draft event before it
+ * starts: then only the team sheet, since there are no points yet (091). */
 export function TeamHomePage() {
   const { t } = useTranslation()
   const session = useSession()
-  const events = useEvents('active')
-  const event = events.data?.find((candidate) => candidate.status === 'active') ?? null
+  const events = useEvents(['active', 'draft'])
+  const event =
+    events.data?.find((candidate) => candidate.status === 'active') ??
+    events.data?.find((candidate) => candidate.status === 'draft') ??
+    null
+  const preparing = event?.status === 'draft'
   const registration = useOwnRegistration(event?.id ?? '', event ? session.data?.id : undefined)
   const own = registration.data
   const onTeam = own?.status === 'approved' && Boolean(own.team_id)
   const home = useOwnTeamHome(event?.id ?? null, onTeam)
-  const score = useOwnTeamScore(event?.id ?? null, onTeam, TEAM_HOME_REFRESH_MS)
+  const scored = onTeam && !preparing
+  const score = useOwnTeamScore(event?.id ?? null, scored, TEAM_HOME_REFRESH_MS)
   // The board gives names, images and estimates; activity says who is on each tile (077).
-  const board = usePublicBoard(onTeam ? (event?.id ?? null) : null)
-  const activity = useTeamActivity(event?.id ?? null, onTeam)
+  const board = usePublicBoard(scored ? (event?.id ?? null) : null)
+  const activity = useTeamActivity(event?.id ?? null, scored)
   const tiles = useMemo(
     () =>
       board.data ? boardToTiles(board.data, score.data ?? null, { activity: activity.data }) : [],
@@ -101,6 +107,11 @@ export function TeamHomePage() {
           </p>
         ) : home.isError || !team ? (
           <p role="alert">{t('common.apiError')}</p>
+        ) : preparing ? (
+          <>
+            <InfoBanner>{t('teamHome.draftNotice')}</InfoBanner>
+            <TeamSheet members={team.members} />
+          </>
         ) : (
           <>
             {score.data && <TeamScorePanel score={score.data} />}

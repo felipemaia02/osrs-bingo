@@ -1634,6 +1634,7 @@
     "description": "Your team's score, who's scoring and the latest drops.",
     "login": "Log in to see your team.",
     "notStarted": "Your team will be shown when the event starts.",
+    "draftNotice": "Teams can still change until the event starts.",
     "removed": "Your registration was removed from this event.",
     "noTeam": "You don't have a team yet. Check your registration on",
     "leaderboard": "Team leaderboard",

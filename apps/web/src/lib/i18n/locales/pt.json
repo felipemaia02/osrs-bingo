@@ -1632,6 +1632,7 @@
     "description": "A pontuação do seu time, quem está pontuando e os últimos drops.",
     "login": "Entre para ver o seu time.",
     "notStarted": "Seu time será mostrado quando o evento começar.",
+    "draftNotice": "Os times ainda podem mudar até o evento começar.",
     "removed": "Sua inscrição foi removida deste evento.",
     "noTeam": "Você ainda não tem um time. Veja sua inscrição em",
     "leaderboard": "Ranking do time",

@@ -144,7 +144,7 @@ describe('team home (050)', () => {
     expect(fetchOwnTeamHome).not.toHaveBeenCalled()
   })
 
-  it('waits for the event to start', async () => {
+  it('waits for an event when there is none', async () => {
     vi.mocked(fetchEvents).mockResolvedValue([])
     renderApp(<TeamHomePage />, '/team')
 
@@ -152,6 +152,27 @@ describe('team home (050)', () => {
       await screen.findByText('Your team will be shown when the event starts.'),
     ).toBeInTheDocument()
     expect(fetchOwnTeamHome).not.toHaveBeenCalled()
+  })
+
+  it('shows only the team sheet while the event is a draft (091)', async () => {
+    vi.mocked(fetchEvents).mockResolvedValue([{ ...EVENT, status: 'draft' }])
+    renderApp(<TeamHomePage />, '/team')
+
+    expect(await screen.findByRole('heading', { name: 'Saradomin', level: 1 })).toBeInTheDocument()
+    expect(screen.getByText('Teams can still change until the event starts.')).toBeInTheDocument()
+    expect(screen.getByText('Amy')).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: "Your team's score" })).not.toBeInTheDocument()
+    expect(screen.queryByText('Recent drops')).not.toBeInTheDocument()
+    expect(fetchOwnTeamScore).not.toHaveBeenCalled()
+    expect(fetchPublicBoard).not.toHaveBeenCalled()
+  })
+
+  it('prefers the active event over the draft one', async () => {
+    vi.mocked(fetchEvents).mockResolvedValue([{ ...EVENT, id: 'next', status: 'draft' }, EVENT])
+    renderApp(<TeamHomePage />, '/team')
+
+    expect(await screen.findByRole('region', { name: "Your team's score" })).toBeInTheDocument()
+    expect(fetchOwnTeamHome).toHaveBeenCalledWith(EVENT.id)
   })
 })
 
