@@ -84,6 +84,17 @@ describe('Draft session (076)', () => {
     ])
   })
 
+  it('sends a released member drafted again once, with the new team', () => {
+    let session = removeMember(newSession(ORDER), 'old-member')
+    session = draftPlayer(session, 'old-member')
+    expect(draftAssignments(session, () => 'flu')).toEqual([
+      { player_id: 'old-member', from_team_id: 'flu', team_id: 'domo' },
+    ])
+    expect(draftAssignments(undo(session), () => 'flu')).toEqual([
+      { player_id: 'old-member', from_team_id: 'flu', team_id: null },
+    ])
+  })
+
   it('restores only teams and players that still exist', () => {
     const stored = JSON.parse(JSON.stringify(draftMany(['a', 'gone'])))
     const restored = restoreSession(stored, ['flu', 'domo', 'new'], new Set(['a']))!
