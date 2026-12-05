@@ -37,21 +37,26 @@ def audited(
     response's `id` is used."""
 
     def decorate(handler: Callable[P, Awaitable[R]]) -> Callable[P, Awaitable[R]]:
+        signature = inspect.signature(handler)
+        # FastAPI hands the Request to one parameter only: reuse the handler's own when it has
+        # one, otherwise the handler would never receive it.
+        own_request = _request_parameter_name(signature)
+
         @wraps(handler)
         async def wrapper(*args: P.args, **kwargs: P.kwargs) -> R:
-            request = kwargs.pop(REQUEST_PARAMETER)
+            request = kwargs.pop(REQUEST_PARAMETER) if own_request is None else kwargs[own_request]
             result = await handler(*args, **kwargs)
             assert isinstance(request, Request)
             await _record(request, action, resource_id, kwargs, result)
             return result
 
-        signature = inspect.signature(handler)
-        request_parameter = inspect.Parameter(
-            REQUEST_PARAMETER, inspect.Parameter.KEYWORD_ONLY, annotation=Request
-        )
-        wrapper.__signature__ = signature.replace(  # type: ignore[attr-defined]
-            parameters=[*signature.parameters.values(), request_parameter]
-        )
+        if own_request is None:
+            request_parameter = inspect.Parameter(
+                REQUEST_PARAMETER, inspect.Parameter.KEYWORD_ONLY, annotation=Request
+            )
+            wrapper.__signature__ = signature.replace(  # type: ignore[attr-defined]
+                parameters=[*signature.parameters.values(), request_parameter]
+            )
         setattr(wrapper, ACTION_ATTRIBUTE, action)
         return wrapper
 
@@ -83,6 +88,13 @@ async def _record(
         )
     except Exception as error:  # auditing must never fail the action
         log_event(logger, 40, "audit_record_failed", action=action, error=str(error))
+
+
+def _request_parameter_name(signature: inspect.Signature) -> str | None:
+    for name, parameter in signature.parameters.items():
+        if parameter.annotation is Request:
+            return name
+    return None
 
 
 def _attribute(result: Any, name: str) -> Any:

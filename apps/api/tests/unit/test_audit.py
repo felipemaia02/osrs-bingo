@@ -236,6 +236,34 @@ async def test_a_failed_audit_write_never_changes_the_response() -> None:
     assert response.status_code == 200
 
 
+async def test_a_handler_that_takes_the_request_still_receives_it() -> None:
+    """FastAPI gives the Request to one parameter only (card artwork upload returned 500)."""
+    insert = AsyncMock()
+    router = APIRouter()
+
+    async def signed_in(request: Request) -> None:
+        request.state.current_user = CurrentUser(
+            id=ADMIN.id or "", discord_id="1", username="Admin", is_admin=True
+        )
+
+    @router.post("/uploads", dependencies=[Depends(signed_in)])
+    @audited("card.artwork_uploaded")
+    async def upload(request: Request) -> dict[str, str]:
+        return {"path": request.url.path}
+
+    app = FastAPI()
+    app.include_router(router)
+    database = MagicMock()
+    database.__getitem__.return_value = MagicMock(insert_one=insert)
+    app.state.db_client = SimpleNamespace(database=database)
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.post("/uploads")
+
+    assert response.status_code == 200
+    assert response.json() == {"path": "/uploads"}
+    assert insert.await_args.args[0]["action"] == "card.artwork_uploaded"
+
+
 # Changes nothing worth auditing: sign-out, lookups sent as POST and stats refreshes.
 NOT_AUDITED = {
     ("POST", "/auth/logout"),
