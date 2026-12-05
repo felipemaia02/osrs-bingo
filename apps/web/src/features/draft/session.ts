@@ -144,11 +144,13 @@ export function draftAssignments(
   // A released member drafted again is one change: the pick holds where they end up.
   const picked = new Set(session.picks.map((pick) => pick.playerId))
   return [
-    ...session.released.filter((playerId) => !picked.has(playerId)).map((playerId) => ({
-      player_id: playerId,
-      from_team_id: teamOf(playerId),
-      team_id: null,
-    })),
+    ...session.released
+      .filter((playerId) => !picked.has(playerId))
+      .map((playerId) => ({
+        player_id: playerId,
+        from_team_id: teamOf(playerId),
+        team_id: null,
+      })),
     ...session.picks.map((pick) => ({
       player_id: pick.playerId,
       from_team_id: teamOf(pick.playerId),
