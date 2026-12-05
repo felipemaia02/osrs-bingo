@@ -1,13 +1,14 @@
 import { useTranslation } from 'react-i18next'
 import { FormModal } from '../../../components/ui/FormModal'
 import { EventRulesText } from '../../events/components/EventRulesText'
+import type { BoardShape } from '../../boards/draft'
 import type { RulesAddendum } from '../../events/types'
 
 const HELP_KEYS = ['progress', 'completion', 'excess', 'details'] as const
 
 interface HelpDialogProps {
-  /** Rows (and columns) of the board, plus its line bonuses (null when not set). */
-  size: number
+  /** Rows and columns of the board, plus its line bonuses (null when not set). */
+  shape: BoardShape
   rowBonus: number | null
   columnBonus: number | null
   /** The administrator's written rules for this event. */
@@ -20,7 +21,7 @@ interface HelpDialogProps {
 
 /** "How tiles are completed": tile semantics, this board's line bonuses and the event rules. */
 export function HelpDialog({
-  size,
+  shape,
   rowBonus,
   columnBonus,
   rulesText,
@@ -34,7 +35,7 @@ export function HelpDialog({
   const lines =
     rowBonus === null || columnBonus === null
       ? t('board.help.linesNotSet')
-      : t('board.help.lines', { size, row: rowBonus, column: columnBonus })
+      : t('board.help.lines', { ...shape, row: rowBonus, column: columnBonus })
   return (
     <FormModal
       title={t('board.help.title')}

@@ -111,6 +111,8 @@ class DropTrackerService:
         if not drop.item_ids or drop.match_by_name:
             names = {" ".join(name.split()) for name in (drop.name, *drop.aliases)}
             conditions.extend({"item_name": name} for name in sorted(names) if name)
+        if drop.exact_quantity is not None:  # feature 090
+            return [{**condition, "quantity": drop.exact_quantity} for condition in conditions]
         return conditions
 
     async def drops(self, query: DropQuery) -> DropPage:

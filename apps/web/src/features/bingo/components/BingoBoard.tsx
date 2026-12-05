@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { axisOf } from '../../boards/draft'
+import { axisOf, type BoardShape } from '../../boards/draft'
 import { gridColumns, sameCellWidth } from '../../boards/gridStyle'
 import type { Tile, TileMatch } from '../types'
 import { TileCard } from './TileCard'
@@ -10,8 +10,8 @@ const GAP_PX = 8
 
 interface BingoBoardProps {
   tiles: Tile[]
-  /** Rows (and columns) of the published board. */
-  size: number
+  /** Rows and columns of the published board (feature 089). */
+  shape: BoardShape
   /** Per-tile match state while a search or filter is active; null when not filtering. */
   matches: Map<string, TileMatch> | null
   selectedId: string | null
@@ -30,10 +30,10 @@ function AxisLabel({ line, done, className }: { line: number; done: boolean; cla
   )
 }
 
-/** Labeled size×size grid (board-a-desktop). Positions never move when filtering. */
+/** Labeled rows × columns grid (board-a-desktop). Positions never move when filtering. */
 export function BingoBoard({
   tiles,
-  size,
+  shape,
   matches,
   selectedId,
   onSelect,
@@ -42,22 +42,23 @@ export function BingoBoard({
 }: BingoBoardProps) {
   const { t } = useTranslation()
   const axis = 'text-center text-xs font-semibold text-rs-muted'
-  const positions = axisOf(size)
-  const grid = gridColumns(AXIS_PX, size)
+  const rows = axisOf(shape.rows)
+  const columns = axisOf(shape.columns)
+  const grid = gridColumns(AXIS_PX, shape.columns)
   const bonusTiles = tiles.filter((tile) => tile.bonus).sort((a, b) => a.col - b.col)
   return (
     <section
-      aria-label={t('board.gridLabel', { size })}
+      aria-label={t('board.gridLabel', { ...shape })}
       className="flex min-w-0 flex-1 flex-col gap-2"
     >
       <div
         data-board-frame
         className="flex flex-col gap-2"
-        style={sameCellWidth(AXIS_PX, GAP_PX, size)}
+        style={sameCellWidth(AXIS_PX, GAP_PX, shape.columns)}
       >
         <div className="grid gap-2" style={grid} aria-hidden="true">
           <span />
-          {positions.map((col) => (
+          {columns.map((col) => (
             <AxisLabel
               key={col}
               line={col}
@@ -66,12 +67,12 @@ export function BingoBoard({
             />
           ))}
         </div>
-        {positions.map((row) => (
+        {rows.map((row) => (
           <div key={row} className="grid items-stretch gap-2" style={grid}>
             <span aria-hidden="true" className="self-center text-center">
               <AxisLabel line={row} done={completedRows.includes(row)} className={axis} />
             </span>
-            {positions.map((col) => {
+            {columns.map((col) => {
               const tile = tiles.find((item) => !item.bonus && item.row === row && item.col === col)
               if (!tile) return <span key={col} aria-hidden="true" />
               return (

@@ -10,6 +10,7 @@ import {
   emptyPositions,
   positionsOf,
   rowOf,
+  type BoardShape,
   type Draft,
 } from '../draft'
 import { gridColumns } from '../gridStyle'
@@ -30,7 +31,7 @@ const LETTER_COLOR: Record<CardDifficulty, string> = {
 
 interface MobilePositionMapProps {
   draft: Draft
-  size: number
+  shape: BoardShape
   bonusSlots: number
   onBonusSlotsChange: (slots: number) => void
   bonusScoring: BonusScoring
@@ -44,7 +45,7 @@ interface MobilePositionMapProps {
 /** Step 1 of the mobile flow (boards-b-mobile): pick a position on the map or the bonus row. */
 export function MobilePositionMap({
   draft,
-  size,
+  shape,
   bonusSlots,
   onBonusSlotsChange,
   bonusScoring,
@@ -55,15 +56,16 @@ export function MobilePositionMap({
   onTap,
 }: MobilePositionMapProps) {
   const { t } = useTranslation()
-  const label = usePositionLabel(size)
-  const axisNumbers = axisOf(size)
-  const grid = gridColumns(AXIS_PX, size)
+  const label = usePositionLabel(shape)
+  const columnNumbers = axisOf(shape.columns)
+  const rowNumbers = axisOf(shape.rows)
+  const grid = gridColumns(AXIS_PX, shape.columns)
   const axis = 'text-center text-[11px] font-semibold text-rs-muted'
 
   function renderCell(position: number, bonus: boolean) {
     const card = cardFor(draft[position])
     const isCurrent = position === current
-    const short = bonus ? `★${bonusIndexOf(position, size)}` : label(position)
+    const short = bonus ? `★${bonusIndexOf(position, shape)}` : label(position)
     const base =
       'flex h-12 min-w-0 flex-col items-center justify-center rounded-[3px] border p-0 text-[11px] font-bold leading-[1.15]'
     const style = isCurrent
@@ -114,25 +116,25 @@ export function MobilePositionMap({
         <strong className="text-[13px]">{t('boards.mobile.step1')}</strong>
         <span className="text-xs text-rs-muted">
           {t('boards.mobile.empty', {
-            count: emptyPositions(draft, size, bonusSlots).length,
+            count: emptyPositions(draft, shape, bonusSlots).length,
           })}
         </span>
       </div>
       <div className="grid gap-1" style={grid} aria-hidden="true">
         <span />
-        {axisNumbers.map((col) => (
+        {columnNumbers.map((col) => (
           <span key={col} className={axis}>
             {col}
           </span>
         ))}
       </div>
-      {axisNumbers.map((row) => (
+      {rowNumbers.map((row) => (
         <div key={row} className="grid gap-1" style={grid}>
           <span className={`${axis} self-center`} aria-hidden="true">
             {row}
           </span>
-          {positionsOf(size)
-            .filter((position) => rowOf(position, size) === row)
+          {positionsOf(shape)
+            .filter((position) => rowOf(position, shape) === row)
             .map((position) => renderCell(position, false))}
         </div>
       ))}
@@ -153,14 +155,14 @@ export function MobilePositionMap({
             <span className="self-center text-center text-rs-gold">
               <StarOutlinedIcon sx={{ fontSize: 14 }} aria-hidden="true" />
             </span>
-            {bonusPositionsOf(size, bonusSlots).map((position) => renderCell(position, true))}
+            {bonusPositionsOf(shape, bonusSlots).map((position) => renderCell(position, true))}
           </div>
         </>
       )}
       <div className="flex flex-col" style={{ paddingLeft: AXIS_PX + MAP_GAP_PX }}>
         <BonusRowControls
           slots={bonusSlots}
-          max={size}
+          max={shape.columns}
           editable={editable}
           onChange={onBonusSlotsChange}
           scoring={bonusScoring}

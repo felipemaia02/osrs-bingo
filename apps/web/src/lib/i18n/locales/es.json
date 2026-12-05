@@ -55,7 +55,7 @@
       "completion": "Cuando el progreso del equipo alcanza el requisito, el equipo gana los puntos de la casilla una sola vez.",
       "excess": "El progreso por encima del requisito no da puntos extra.",
       "details": "Selecciona una casilla para ver los drops aceptados, valores de progreso y notas.",
-      "lines": "Completar las {{size}} casillas de una fila da +{{row}} puntos; de una columna, +{{column}} puntos.",
+      "lines": "Completar las {{columns}} casillas de una fila da +{{row}} puntos; las {{rows}} casillas de una columna, +{{column}} puntos.",
       "linesNotSet": "Los bonos de fila y columna aún no están definidos en este tablero.",
       "updates": "Casillas cambiadas durante el evento"
     },
@@ -81,7 +81,7 @@
       }
     },
     "requirementShort": "Req. {{count}}",
-    "gridLabel": "Tablero de {{size}} por {{size}}",
+    "gridLabel": "Tablero de {{rows}} por {{columns}}",
     "perDropShort": "Puntos por drop",
     "upToPoints": "Hasta {{count}} pts",
     "perDropSummary": "Puntos por drop · hasta {{points}} pts",
@@ -724,6 +724,11 @@
       "checkUnavailable": "Aún no hay datos de DropTracker, así que la comprobación de drops del clan está apagada.",
       "rate": "Tasa",
       "rateFor": "Tasa de drop de {{name}}, como en la wiki",
+      "exact": "Cant. exacta",
+      "exactFor": "Cantidad exacta de {{name}} (vacío: cualquier cantidad)",
+      "exactAny": "cualquiera",
+      "exactHint": "Los drops de DropTracker solo cuentan en esta cantidad exacta, p. ej. 25 para las soaked pages de Tempoross. Déjalo vacío para cualquier cantidad.",
+      "exactLabel": "{{name}} × {{count}} (exacto)",
       "wikiImport": "Importar tasas de la wiki",
       "wikiUnavailable": "La OSRS Wiki no está disponible; escribe las tasas a mano.",
       "wikiFilled_one": "{{count}} tasa rellenada desde la wiki.",
@@ -839,11 +844,13 @@
     },
     "size": {
       "label": "Tamaño del tablero",
-      "dimensions": "{{size}}×{{size}}",
-      "shrinkTitle": "¿Reducir a {{size}}×{{size}}?",
+      "rows": "Filas",
+      "columns": "Columnas",
+      "dimensions": "{{rows}}×{{columns}}",
+      "shrinkTitle": "¿Reducir a {{rows}}×{{columns}}?",
       "shrinkConfirm": "Reducir y quitar",
-      "shrinkConfirmation_one": "{{count}} carta está fuera del área {{size}}×{{size}} y se quitará del borrador: {{names}}. Nada se guarda hasta que guardes el tablero.",
-      "shrinkConfirmation_other": "{{count}} cartas están fuera del área {{size}}×{{size}} y se quitarán del borrador: {{names}}. Nada se guarda hasta que guardes el tablero."
+      "shrinkConfirmation_one": "{{count}} carta está fuera del área {{rows}}×{{columns}} y se quitará del borrador: {{names}}. Nada se guarda hasta que guardes el tablero.",
+      "shrinkConfirmation_other": "{{count}} cartas están fuera del área {{rows}}×{{columns}} y se quitarán del borrador: {{names}}. Nada se guarda hasta que guardes el tablero."
     },
     "bonuses": {
       "row": "Bono de fila",

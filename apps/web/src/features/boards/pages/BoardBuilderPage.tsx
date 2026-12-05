@@ -25,7 +25,7 @@ import { BuilderStatusPanel } from '../components/BuilderStatusPanel'
 import { CardRulesSummary } from '../components/CardRulesSummary'
 import { MobileFilledPosition, MobilePickCard } from '../components/MobileCardStep'
 import { MobilePositionMap } from '../components/MobilePositionMap'
-import { emptyPositions } from '../draft'
+import { emptyPositions, type BoardShape } from '../draft'
 import { usePositionLabel } from '../hooks/usePositionLabel'
 import { useAdminBoard, useSaveBoard } from '../hooks/useBoards'
 import { useBoardDraft } from '../hooks/useBoardDraft'
@@ -49,7 +49,12 @@ interface Feedback {
 }
 
 interface PendingResize {
-  size: number
+  shape: BoardShape
+  names: string[]
+}
+
+interface PendingBonusSlots {
+  slots: number
   names: string[]
 }
 
@@ -192,8 +197,8 @@ function EventBoardBuilder({
   const [query, setQuery] = useState('')
   const [swapping, setSwapping] = useState(false)
   const [pendingResize, setPendingResize] = useState<PendingResize | null>(null)
-  const [pendingBonus, setPendingBonus] = useState<PendingResize | null>(null)
-  const positionLabel = usePositionLabel(draft.size)
+  const [pendingBonus, setPendingBonus] = useState<PendingBonusSlots | null>(null)
+  const positionLabel = usePositionLabel(draft.shape)
 
   const catalog = useMemo(
     () => filterCatalog(builder.catalogCards, draft.draft, { mode, difficulty, query, category }),
@@ -206,7 +211,7 @@ function EventBoardBuilder({
       card ? { ...counts, [card.difficulty]: counts[card.difficulty] + 1 } : counts,
     { Low: 0, Mid: 0, High: 0, Raid: 0, MegaRare: 0 },
   )
-  const empty = emptyPositions(draft.draft, draft.size, draft.bonusSlots).length
+  const empty = emptyPositions(draft.draft, draft.shape, draft.bonusSlots).length
   const fillCount = Math.min(empty, catalog.available.length)
   const rulesCard =
     builder.cardFor(selectedKey ?? undefined) ??
@@ -222,25 +227,25 @@ function EventBoardBuilder({
     }
   }
 
-  function applyResize(size: number) {
-    draft.resize(size)
+  function applyResize(shape: BoardShape) {
+    draft.resize(shape)
     setSelectedPosition(null)
     setSwapping(false)
     setPendingResize(null)
   }
 
   /** Shrinking that drops cards asks first (FR-007); anything else applies at once. */
-  function requestResize(size: number) {
-    if (size === draft.size) return
-    const removed = draft.cardsOutside(size)
+  function requestResize(shape: BoardShape) {
+    if (shape.rows === draft.shape.rows && shape.columns === draft.shape.columns) return
+    const removed = draft.cardsOutside(shape)
     if (removed.length) {
       setPendingResize({
-        size,
+        shape,
         names: removed.map((key) => builder.cardFor(key)?.name ?? key),
       })
       return
     }
-    applyResize(size)
+    applyResize(shape)
   }
 
   function applyBonusSlots(slots: number) {
@@ -254,7 +259,7 @@ function EventBoardBuilder({
     const removed = draft.cardsOutsideBonusRow(slots)
     if (removed.length) {
       setPendingBonus({
-        size: slots,
+        slots,
         names: removed.map((key) => builder.cardFor(key)?.name ?? key),
       })
       return
@@ -301,12 +306,7 @@ function EventBoardBuilder({
       />
       {eventSelect}
       {board.isFetched && !board.isError && (
-        <BoardSizeControl
-          size={draft.size}
-          editable={editable}
-          onChange={requestResize}
-          variant="chip"
-        />
+        <BoardSizeControl shape={draft.shape} editable={editable} onChange={requestResize} />
       )}
       {board.isFetched && !board.isError && (
         <LineBonusFields bonuses={draft.bonuses} editable={editable} onChange={draft.setBonus} />
@@ -372,25 +372,25 @@ function EventBoardBuilder({
   )
   const resizeDialog = pendingResize && (
     <ConfirmDialog
-      title={t('boards.size.shrinkTitle', { size: pendingResize.size })}
+      title={t('boards.size.shrinkTitle', { ...pendingResize.shape })}
       message={t('boards.size.shrinkConfirmation', {
         count: pendingResize.names.length,
-        size: pendingResize.size,
+        ...pendingResize.shape,
         names: new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(
           pendingResize.names,
         ),
       })}
-      confirmLabel={t('boards.size.shrinkConfirm', { size: pendingResize.size })}
+      confirmLabel={t('boards.size.shrinkConfirm')}
       danger
       busy={false}
-      onConfirm={() => applyResize(pendingResize.size)}
+      onConfirm={() => applyResize(pendingResize.shape)}
       onClose={() => setPendingResize(null)}
     />
   )
 
   const bonusDialog = pendingBonus && (
     <ConfirmDialog
-      title={t(pendingBonus.size ? 'boards.bonusRow.shrinkTitle' : 'boards.bonusRow.removeTitle')}
+      title={t(pendingBonus.slots ? 'boards.bonusRow.shrinkTitle' : 'boards.bonusRow.removeTitle')}
       message={t('boards.bonusRow.shrinkConfirmation', {
         count: pendingBonus.names.length,
         names: new Intl.ListFormat(i18n.language, { type: 'conjunction' }).format(
@@ -400,7 +400,7 @@ function EventBoardBuilder({
       confirmLabel={t('boards.bonusRow.shrinkConfirm')}
       danger
       busy={false}
-      onConfirm={() => applyBonusSlots(pendingBonus.size)}
+      onConfirm={() => applyBonusSlots(pendingBonus.slots)}
       onClose={() => setPendingBonus(null)}
     />
   )
@@ -410,7 +410,7 @@ function EventBoardBuilder({
       <>
         <BuilderStatusPanel
           editable={draftEvent}
-          size={draft.size}
+          shape={draft.shape}
           total={draft.total}
           bonuses={draft.bonuses}
           onBonusChange={draft.setBonus}
@@ -430,7 +430,7 @@ function EventBoardBuilder({
         <div className="flex items-start gap-5">
           <BuilderGrid
             draft={draft.draft}
-            size={draft.size}
+            shape={draft.shape}
             bonusSlots={draft.bonusSlots}
             onBonusSlotsChange={requestBonusSlots}
             bonusScoring={draft.bonusScoring}
@@ -491,7 +491,7 @@ function EventBoardBuilder({
       {noCards}
       <MobilePositionMap
         draft={draft.draft}
-        size={draft.size}
+        shape={draft.shape}
         bonusSlots={draft.bonusSlots}
         onBonusSlotsChange={requestBonusSlots}
         bonusScoring={draft.bonusScoring}

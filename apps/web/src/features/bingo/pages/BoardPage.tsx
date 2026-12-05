@@ -9,7 +9,7 @@ import { useSession } from '../../auth/hooks/useSession'
 import { usePublicBoard } from '../../boards/hooks/useBoards'
 import { useEvents } from '../../events/hooks/useEvents'
 import type { BingoEvent } from '../../events/types'
-import { DEFAULT_BOARD_SIZE } from '../../boards/draft'
+import { shapeOf, type BoardShape } from '../../boards/draft'
 import type { BoardPosition } from '../../boards/types'
 import { boardToTiles, isFiltering, matchTile } from '../boardTiles'
 import { BingoBoard } from '../components/BingoBoard'
@@ -42,8 +42,8 @@ interface BoardState {
   columnBonus: number | null
   /** The viewer's own team score; null for visitors and players without a team. */
   score: TeamScore | null
-  /** Rows (and columns) of the published board. */
-  size: number
+  /** Rows and columns of the published board (feature 089). */
+  shape: BoardShape
   positions: BoardPosition[]
   matches: Map<string, TileMatch> | null
   summary: FilterSummary | null
@@ -99,7 +99,7 @@ export function BoardPage() {
   const state: BoardState = {
     tiles,
     score,
-    size: board.data?.size ?? DEFAULT_BOARD_SIZE,
+    shape: shapeOf(board.data),
     positions: board.data?.positions ?? [],
     rowBonus: board.data?.row_bonus ?? null,
     columnBonus: board.data?.column_bonus ?? null,
@@ -201,7 +201,7 @@ function DesktopBoard({ event, state }: { event: BingoEvent; state: BoardState }
         {view === 'grid' ? (
           <BingoBoard
             tiles={state.tiles}
-            size={state.size}
+            shape={state.shape}
             matches={state.matches}
             selectedId={state.selected?.id ?? null}
             onSelect={select}
@@ -228,7 +228,7 @@ function DesktopBoard({ event, state }: { event: BingoEvent; state: BoardState }
       </div>
       {helpOpen && (
         <HelpDialog
-          size={state.size}
+          shape={state.shape}
           rowBonus={state.rowBonus}
           columnBonus={state.columnBonus}
           rulesText={event.rules_text ?? null}
@@ -277,7 +277,7 @@ function MobileBoard({ event, state }: { event: BingoEvent; state: BoardState })
       </p>
       <MiniMap
         tiles={state.tiles}
-        size={state.size}
+        shape={state.shape}
         matches={state.matches}
         summary={state.summary}
         currentId={tile?.id ?? null}

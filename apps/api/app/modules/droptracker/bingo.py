@@ -75,10 +75,19 @@ class CardIndex:
             *(self._by_id.get(int(item_id), []) if item_id is not None else []),
             *self._by_name.get(normalize_name(drop.get("item_name")), []),
         ]
+        quantity = int(drop.get("quantity") or 1)
         unique: dict[tuple[int, str], CardMatch] = {}
         for match in found:
+            if not accepts_quantity(match.drop, quantity):
+                continue
             unique.setdefault((match.slot["position"], match.drop["key"]), match)
         return list(unique.values())
+
+
+def accepts_quantity(card_drop: dict[str, Any], quantity: int) -> bool:
+    """A card drop with an exact quantity only takes drops of that amount (feature 090)."""
+    exact = card_drop.get("exact_quantity")
+    return exact is None or exact == quantity
 
 
 class DropTrackerBingo:

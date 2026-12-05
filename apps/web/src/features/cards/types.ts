@@ -28,6 +28,8 @@ export interface AcceptedDrop {
   match_by_name?: boolean
   /** As the OSRS Wiki writes it ("1/127", "14/60", "Always"), set by an admin (060). */
   drop_rate?: string | null
+  /** DropTracker drops only match in exactly this amount (feature 090); null = any amount. */
+  exact_quantity?: number | null
 }
 
 /** Expected kills and hours, computed by the API (feature 060); null = unknown. */
@@ -72,6 +74,7 @@ export interface DropMatchInput {
   aliases: string[]
   item_ids: number[]
   match_by_name: boolean
+  exact_quantity: number | null
 }
 
 export interface DropMatchPreview {

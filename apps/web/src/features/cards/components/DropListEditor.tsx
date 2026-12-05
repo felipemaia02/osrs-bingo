@@ -10,6 +10,7 @@ import { Button } from '../../../components/ui/Button'
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue'
 import { searchItems } from '../api/cardsApi'
 import {
+  MIN_EXACT_QUANTITY,
   dropsNeeded,
   isLinked,
   newDropRow,
@@ -176,6 +177,7 @@ export function DropListEditor({
             onPick={(option) => pick(row.uid, option)}
             onWeight={(weight) => update(row.uid, { weight })}
             onRate={showRates ? (dropRate) => update(row.uid, { dropRate }) : null}
+            onExactQuantity={(exactQuantity) => update(row.uid, { exactQuantity })}
             onRemove={() => remove(row.uid)}
           />
         ))}
@@ -208,6 +210,7 @@ function DropRowItem({
   onPick,
   onWeight,
   onRate,
+  onExactQuantity,
   onRemove,
 }: {
   row: DropRow
@@ -217,6 +220,7 @@ function DropRowItem({
   onWeight: (weight: string) => void
   /** null hides the rate input (card without drop rates, 075). */
   onRate: ((dropRate: string) => void) | null
+  onExactQuantity: (exactQuantity: string) => void
   onRemove: () => void
 }) {
   const { t } = useTranslation()
@@ -278,6 +282,22 @@ function DropRowItem({
             />
           </label>
         )}
+        <label
+          title={t('cards.drops.exactHint')}
+          className="flex items-center gap-1 whitespace-nowrap text-xs text-rs-muted"
+        >
+          {t('cards.drops.exact')}
+          <input
+            type="number"
+            min={MIN_EXACT_QUANTITY}
+            step="1"
+            placeholder={t('cards.drops.exactAny')}
+            aria-label={t('cards.drops.exactFor', { name: label })}
+            value={row.exactQuantity}
+            onChange={(event) => onExactQuantity(event.target.value)}
+            className="min-h-9 w-16 rounded-[3px] border border-rs-border bg-rs-inset px-2 text-sm text-rs-text outline-none focus:border-rs-gold"
+          />
+        </label>
         <button
           type="button"
           onClick={onRemove}
@@ -301,6 +321,7 @@ function ClanDropCheck({ rows }: { rows: DropRow[] }) {
         aliases: drop.aliases,
         item_ids: drop.item_ids ?? [],
         match_by_name: drop.match_by_name ?? true,
+        exact_quantity: drop.exact_quantity ?? null,
       })),
     [rows],
   )

@@ -1,7 +1,7 @@
 import StarIcon from '@mui/icons-material/Star'
 import { useTranslation } from 'react-i18next'
 import { shortNameOf } from '../../../lib/text/shortName'
-import { axisOf } from '../../boards/draft'
+import { axisOf, type BoardShape } from '../../boards/draft'
 import { gridColumns } from '../../boards/gridStyle'
 import type { FilterSummary } from '../hooks/useFilterSummary'
 import type { Tile, TileMatch, TileTier } from '../types'
@@ -18,7 +18,7 @@ const STAR_COLOR: Record<TileTier, string> = {
 
 interface MiniMapProps {
   tiles: Tile[]
-  size: number
+  shape: BoardShape
   matches: Map<string, TileMatch> | null
   summary: FilterSummary | null
   currentId: string | null
@@ -34,11 +34,12 @@ function shortNameClass(name: string): string {
   return `max-w-full truncate text-center ${short.length > LONG_WORD ? 'text-[9px]' : ''}`
 }
 
-/** Mobile size×size overview: short name and a difficulty star per cell; tap to show it (025). */
-export function MiniMap({ tiles, size, matches, summary, currentId, onSelect }: MiniMapProps) {
+/** Mobile rows × columns overview: short name and a difficulty star per cell; tap to show it (025). */
+export function MiniMap({ tiles, shape, matches, summary, currentId, onSelect }: MiniMapProps) {
   const { t } = useTranslation()
-  const positions = axisOf(size)
-  const grid = gridColumns(AXIS_PX, size)
+  const rows = axisOf(shape.rows)
+  const columns = axisOf(shape.columns)
+  const grid = gridColumns(AXIS_PX, shape.columns)
   const axis = 'text-center text-[11px] font-semibold text-rs-muted'
 
   function renderCell(tile: Tile) {
@@ -98,18 +99,18 @@ export function MiniMap({ tiles, size, matches, summary, currentId, onSelect }: 
       </div>
       <div className="grid gap-1" style={grid} aria-hidden="true">
         <span />
-        {positions.map((col) => (
+        {columns.map((col) => (
           <span key={col} className={axis}>
             {col}
           </span>
         ))}
       </div>
-      {positions.map((row) => (
+      {rows.map((row) => (
         <div key={row} className="grid gap-1" style={grid}>
           <span className={`${axis} self-center`} aria-hidden="true">
             {row}
           </span>
-          {positions.map((col) => {
+          {columns.map((col) => {
             const tile = tiles.find((item) => !item.bonus && item.row === row && item.col === col)
             if (!tile) return <span key={col} aria-hidden="true" />
             return renderCell(tile)

@@ -55,7 +55,8 @@ export interface EventBoard {
   event_id: string
   status: 'draft' | 'published'
   revision: number
-  size: number
+  rows: number
+  columns: number
   /** Points per completed row/column (features 006/019); null until set. */
   row_bonus?: number | null
   column_bonus?: number | null
@@ -83,7 +84,8 @@ export const DEFAULT_BONUS_CAP = 20
 
 export interface BoardSavePayload {
   expected_revision: number
-  size: number
+  rows: number
+  columns: number
   row_bonus: number | null
   column_bonus: number | null
   bonus_slots: number

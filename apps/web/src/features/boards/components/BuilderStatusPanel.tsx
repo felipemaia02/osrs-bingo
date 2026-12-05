@@ -10,6 +10,7 @@ import { Button } from '../../../components/ui/Button'
 import type { CardDifficulty } from '../../cards/types'
 import { TIER_TONE } from '../../bingo/tierTone'
 import type { LineBonuses } from '../hooks/useBoardDraft'
+import type { BoardShape } from '../draft'
 import { BoardSizeControl } from './BoardSizeControl'
 import { LineBonusFields } from './LineBonusFields'
 
@@ -19,7 +20,7 @@ const ALWAYS_SHOWN: CardDifficulty[] = ['Low', 'Mid', 'High']
 
 interface BuilderStatusPanelProps {
   editable: boolean
-  size: number
+  shape: BoardShape
   /** Grid plus bonus-row positions (feature 020). */
   total: number
   bonuses: LineBonuses
@@ -29,7 +30,7 @@ interface BuilderStatusPanelProps {
   fillCount: number
   dirty: boolean
   saving: boolean
-  onResize: (size: number) => void
+  onResize: (shape: BoardShape) => void
   onFill: () => void
   onClear: () => void
   onSave: () => void
@@ -38,7 +39,7 @@ interface BuilderStatusPanelProps {
 /** State, fill progress, difficulty balance and board actions (boards-a-desktop). */
 export function BuilderStatusPanel({
   editable,
-  size,
+  shape,
   total,
   bonuses,
   onBonusChange,
@@ -80,7 +81,7 @@ export function BuilderStatusPanel({
           <div className="h-full bg-rs-gold" style={{ width: `${(filled / total) * 100}%` }} />
         </div>
       </div>
-      <BoardSizeControl size={size} editable={editable && !saving} onChange={onResize} />
+      <BoardSizeControl shape={shape} editable={editable && !saving} onChange={onResize} />
       <LineBonusFields bonuses={bonuses} editable={editable && !saving} onChange={onBonusChange} />
       <div className="flex flex-wrap items-center gap-2 text-[13px]">
         <span className="text-rs-muted">{t('boards.difficulty')}</span>

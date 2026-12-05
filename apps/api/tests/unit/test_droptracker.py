@@ -176,3 +176,39 @@ async def test_match_preview_counts_by_id_and_by_name_like_the_bingo() -> None:
     assert calls[1][0] == [{"item_id": {"$in": [22798]}}]
     assert calls[2][0] == [{"item_name": "Custom task"}, {"item_name": "Task"}]
     assert len(calls[3][0]) == 5
+
+
+async def test_match_preview_counts_only_the_exact_quantity() -> None:
+    """Feature 090: the preview follows the same quantity rule as the bingo."""
+    from unittest.mock import AsyncMock
+
+    from app.modules.droptracker.schemas import DropMatchPreviewRequest
+
+    drops = AsyncMock()
+    drops.count.return_value = 50
+    drops.count_matching.side_effect = [1, 1]
+    service = DropTrackerService(drops, None, SETTINGS)
+    request = DropMatchPreviewRequest.model_validate(
+        {"drops": [{"name": "Soaked page", "item_ids": [25578], "exact_quantity": 25}]}
+    )
+
+    await service.match_preview(request, datetime(2026, 12, 5, tzinfo=UTC))
+
+    conditions = drops.count_matching.await_args_list[0].args[0]
+    assert conditions == [
+        {"item_id": {"$in": [25578]}, "quantity": 25},
+        {"item_name": "Soaked page", "quantity": 25},
+    ]
+
+
+def test_an_exact_quantity_starts_at_two() -> None:
+    from pydantic import ValidationError
+
+    from app.modules.tiles.schemas import AcceptedDrop
+
+    base = {"key": "soaked-page", "name": "Soaked page", "progress_weight": 1}
+    assert AcceptedDrop.model_validate({**base, "exact_quantity": 25}).exact_quantity == 25
+    assert AcceptedDrop.model_validate(base).exact_quantity is None
+    for invalid in (0, 1):
+        with pytest.raises(ValidationError):
+            AcceptedDrop.model_validate({**base, "exact_quantity": invalid})

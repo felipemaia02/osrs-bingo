@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import {
-  DEFAULT_BOARD_SIZE,
+  DEFAULT_BOARD_SHAPE,
   cardKey,
+  gridCountOf,
   fillEmpty,
   moveCard,
   placeCard,
@@ -9,7 +10,9 @@ import {
   resizeBonusRow,
   resizeDraft,
   sameDraft,
+  shapeOf,
   toPositions,
+  type BoardShape,
   type Draft,
 } from '../draft'
 import {
@@ -28,10 +31,6 @@ function fromBoard(board: EventBoard | null | undefined): Draft {
   )
 }
 
-function sizeOf(board: EventBoard | null | undefined): number {
-  return board?.size ?? DEFAULT_BOARD_SIZE
-}
-
 export interface LineBonuses {
   row: number | null
   column: number | null
@@ -48,7 +47,7 @@ function bonusScoringOf(board: EventBoard | null | undefined): BonusScoring {
 /** Local, unsaved board draft derived from the saved board (feature 007 save contract). */
 export function useBoardDraft(board: EventBoard | null | undefined, loaded: boolean) {
   const [draft, setDraft] = useState<Draft>({})
-  const [size, setSize] = useState(DEFAULT_BOARD_SIZE)
+  const [shape, setShape] = useState<BoardShape>(DEFAULT_BOARD_SHAPE)
   const [bonuses, setBonuses] = useState<LineBonuses>(bonusesOf(board))
   const [bonusSlots, setBonusSlots] = useState(board?.bonus_slots ?? 0)
   const [bonusScoring, setBonusScoring] = useState<BonusScoring>(bonusScoringOf(board))
@@ -57,7 +56,7 @@ export function useBoardDraft(board: EventBoard | null | undefined, loaded: bool
   useEffect(() => {
     if (!loaded) return
     setDraft(fromBoard(board))
-    setSize(sizeOf(board))
+    setShape(shapeOf(board))
     setBonuses(bonusesOf(board))
     setBonusSlots(board?.bonus_slots ?? 0)
     setBonusScoring(bonusScoringOf(board))
@@ -65,11 +64,12 @@ export function useBoardDraft(board: EventBoard | null | undefined, loaded: bool
 
   return {
     draft,
-    size,
-    total: size * size + bonusSlots,
+    shape,
+    total: gridCountOf(shape) + bonusSlots,
     bonusSlots,
     dirty:
-      size !== sizeOf(board) ||
+      shape.rows !== shapeOf(board).rows ||
+      shape.columns !== shapeOf(board).columns ||
       bonusSlots !== (board?.bonus_slots ?? 0) ||
       bonusScoring.mode !== bonusScoringOf(board).mode ||
       bonusScoring.cap !== bonusScoringOf(board).cap ||
@@ -82,31 +82,32 @@ export function useBoardDraft(board: EventBoard | null | undefined, loaded: bool
     setBonus: (line: keyof LineBonuses, value: number | null) =>
       setBonuses((current) => ({ ...current, [line]: value })),
     place: (key: string, position?: number) => {
-      const placed = placeCard(draft, key, size, position, bonusSlots)
+      const placed = placeCard(draft, key, shape, position, bonusSlots)
       if (placed) setDraft(placed.draft)
       return placed?.position ?? null
     },
     remove: (position: number) => setDraft((current) => removeCard(current, position)),
     move: (from: number, to: number) => setDraft((current) => moveCard(current, from, to)),
-    fill: (keys: string[]) => setDraft((current) => fillEmpty(current, keys, size, bonusSlots)),
+    fill: (keys: string[]) => setDraft((current) => fillEmpty(current, keys, shape, bonusSlots)),
     clear: () => setDraft({}),
     /** Cards that would leave the board if it were resized to `to`. */
-    cardsOutside: (to: number) => resizeDraft(draft, size, to, bonusSlots).removed,
-    resize: (to: number) => {
-      const resized = resizeDraft(draft, size, to, bonusSlots)
+    cardsOutside: (to: BoardShape) => resizeDraft(draft, shape, to, bonusSlots).removed,
+    resize: (to: BoardShape) => {
+      const resized = resizeDraft(draft, shape, to, bonusSlots)
       setDraft(resized.draft)
       setBonusSlots(resized.bonusSlots)
-      setSize(to)
+      setShape(to)
     },
     /** Cards that would leave the bonus row if it had `slots` slots (feature 020). */
-    cardsOutsideBonusRow: (slots: number) => resizeBonusRow(draft, size, slots).removed,
+    cardsOutsideBonusRow: (slots: number) => resizeBonusRow(draft, shape, slots).removed,
     setBonusSlots: (slots: number) => {
-      setDraft(resizeBonusRow(draft, size, slots).draft)
+      setDraft(resizeBonusRow(draft, shape, slots).draft)
       setBonusSlots(slots)
     },
     payload: (): BoardSavePayload => ({
       expected_revision: board?.revision ?? 0,
-      size,
+      rows: shape.rows,
+      columns: shape.columns,
       row_bonus: bonuses.row,
       column_bonus: bonuses.column,
       bonus_slots: bonusSlots,

@@ -55,7 +55,7 @@
       "completion": "When your team's progress reaches the tile requirement, the team earns the tile points once.",
       "excess": "Progress beyond the requirement does not award extra tile points.",
       "details": "Select a tile to see its accepted drops, progress values and notes.",
-      "lines": "Completing all {{size}} tiles of a row gives +{{row}} points; of a column, +{{column}} points.",
+      "lines": "Completing all {{columns}} tiles of a row gives +{{row}} points; all {{rows}} tiles of a column, +{{column}} points.",
       "linesNotSet": "Row and column bonuses aren't set for this board yet.",
       "updates": "Tiles changed during the event"
     },
@@ -81,7 +81,7 @@
       }
     },
     "requirementShort": "Req. {{count}}",
-    "gridLabel": "{{size}} by {{size}} board",
+    "gridLabel": "{{rows}} by {{columns}} board",
     "perDropShort": "Points per drop",
     "upToPoints": "Up to {{count}} pts",
     "perDropSummary": "Points per drop · up to {{points}} pts",
@@ -724,6 +724,11 @@
       "checkUnavailable": "No DropTracker data yet, so the clan drop check is off.",
       "rate": "Rate",
       "rateFor": "Drop rate of {{name}}, as on the wiki",
+      "exact": "Exact qty",
+      "exactFor": "Exact quantity of {{name}} (empty: any amount)",
+      "exactAny": "any",
+      "exactHint": "DropTracker drops only count in exactly this amount, e.g. 25 for Tempoross's soaked pages. Leave empty for any amount.",
+      "exactLabel": "{{name}} × {{count}} (exact)",
       "wikiImport": "Import rates from the wiki",
       "wikiUnavailable": "The OSRS Wiki is unavailable; type the drop rates by hand.",
       "wikiFilled_one": "{{count}} rate filled from the wiki.",
@@ -839,11 +844,13 @@
     },
     "size": {
       "label": "Board size",
-      "dimensions": "{{size}}×{{size}}",
-      "shrinkTitle": "Shrink to {{size}}×{{size}}?",
+      "rows": "Rows",
+      "columns": "Columns",
+      "dimensions": "{{rows}}×{{columns}}",
+      "shrinkTitle": "Shrink to {{rows}}×{{columns}}?",
       "shrinkConfirm": "Shrink and remove",
-      "shrinkConfirmation_one": "{{count}} card is outside the {{size}}×{{size}} area and will be removed from the draft: {{names}}. Nothing is saved until you save the board.",
-      "shrinkConfirmation_other": "{{count}} cards are outside the {{size}}×{{size}} area and will be removed from the draft: {{names}}. Nothing is saved until you save the board."
+      "shrinkConfirmation_one": "{{count}} card is outside the {{rows}}×{{columns}} area and will be removed from the draft: {{names}}. Nothing is saved until you save the board.",
+      "shrinkConfirmation_other": "{{count}} cards are outside the {{rows}}×{{columns}} area and will be removed from the draft: {{names}}. Nothing is saved until you save the board."
     },
     "bonuses": {
       "row": "Row bonus",

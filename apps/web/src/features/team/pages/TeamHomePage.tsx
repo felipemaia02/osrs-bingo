@@ -1,3 +1,4 @@
+import { shapeOf } from '../../boards/draft'
 import { useMemo, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
@@ -107,7 +108,7 @@ export function TeamHomePage() {
               <div className="grid gap-3 md:gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
                 <BoardHeatmap
                   tiles={tiles}
-                  size={board.data?.size ?? Math.round(Math.sqrt(score.data.tile_count))}
+                  shape={board.data ? shapeOf(board.data) : score.data}
                   completedRows={score.data.completed_rows}
                   completedColumns={score.data.completed_columns}
                 />

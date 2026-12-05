@@ -6,7 +6,6 @@ from app.modules.auth.schemas import CurrentUser
 from app.modules.boards.models import BoardDocument
 from app.modules.boards.repository import BoardRepository
 from app.modules.boards.schemas import (
-    DEFAULT_BOARD_SIZE,
     DEFAULT_BONUS_CAP,
     BoardCardSnapshot,
     BoardCardsUpdate,
@@ -18,6 +17,7 @@ from app.modules.boards.schemas import (
     BonusScoring,
     PositionUpdateRecord,
 )
+from app.modules.boards.shape import BoardShape, board_shape, grid_place
 from app.modules.events.repository import EventRepository
 from app.modules.events.schemas import EventStatus
 from app.modules.tiles.models import CardDocument
@@ -49,6 +49,7 @@ class BoardService:
         if event["status"] != EventStatus.DRAFT:
             raise ConflictError("Only draft event boards can be changed")
         pinned = self._pinned_selections(await self._boards.get_by_event(event_id))
+        shape = BoardShape(payload.rows, payload.columns)
         positions: list[BoardPositionResponse] = []
         for selected in sorted(payload.positions, key=lambda item: item.position):
             card = await self._cards.get(selected.card_id)
@@ -64,7 +65,7 @@ class BoardService:
             if revision_data is None:
                 raise ConflictError("Selected card revision is unavailable")
             snapshot = card_snapshot(card, revision_data)
-            row, column, bonus = grid_place(selected.position, payload.size)
+            row, column, bonus = grid_place(selected.position, shape)
             positions.append(
                 BoardPositionResponse(
                     position=selected.position,
@@ -79,7 +80,7 @@ class BoardService:
             positions,
             payload.expected_revision,
             actor.id,
-            size=payload.size,
+            shape=shape,
             row_bonus=payload.row_bonus,
             column_bonus=payload.column_bonus,
             bonus_slots=payload.bonus_slots,
@@ -197,7 +198,8 @@ class BoardService:
             event_id=str(document["event_id"]),
             status=document["status"],
             revision=document["revision"],
-            size=board_size(document),
+            rows=board_shape(document).rows,
+            columns=board_shape(document).columns,
             row_bonus=document.get("row_bonus"),
             column_bonus=document.get("column_bonus"),
             bonus_slots=board_bonus_slots(document),
@@ -255,11 +257,6 @@ def live_update(
     return snapshot, {**record, "updated_by": actor.id}
 
 
-def board_size(document: BoardDocument | dict[str, Any]) -> int:
-    """Boards saved before sizes existed are 6x6."""
-    return int(document.get("size", DEFAULT_BOARD_SIZE))
-
-
 def board_bonus_slots(document: BoardDocument | dict[str, Any]) -> int:
     """Boards saved before feature 020 have no bonus row."""
     return int(document.get("bonus_slots") or 0)
@@ -274,17 +271,10 @@ def board_bonus_cap(document: BoardDocument | dict[str, Any]) -> int:
     return int(document.get("bonus_cap") or DEFAULT_BONUS_CAP)
 
 
-def grid_place(position: int, size: int) -> tuple[int, int, bool]:
-    """(row, column, bonus): positions after the grid form the bonus row (row size + 1)."""
-    if position > size * size:
-        return size + 1, position - size * size, True
-    return (position - 1) // size + 1, (position - 1) % size + 1, False
-
-
 def is_publishable_board(document: BoardDocument | dict[str, Any] | None) -> bool:
     if document is None:
         return False
-    total = board_size(document) ** 2 + board_bonus_slots(document)
+    total = board_shape(document).grid_count + board_bonus_slots(document)
     positions = document.get("positions", [])
     if len(positions) != total:
         return False

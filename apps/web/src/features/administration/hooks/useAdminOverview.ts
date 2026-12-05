@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { DEFAULT_BOARD_SIZE } from '../../boards/draft'
+import { gridCountOf, shapeOf } from '../../boards/draft'
 import { useAdminBoard } from '../../boards/hooks/useBoards'
 import { useCards } from '../../cards/hooks/useCards'
 import { useEvents } from '../../events/hooks/useEvents'
@@ -54,7 +54,7 @@ export function useAdminOverview(): AdminOverview {
         ? {
             eventName: latestDraft.name,
             filled: board.data?.positions.length ?? 0,
-            total: (board.data?.size ?? DEFAULT_BOARD_SIZE) ** 2,
+            total: gridCountOf(shapeOf(board.data)),
           }
         : null,
     administrators: directory.data?.admin_count ?? null,

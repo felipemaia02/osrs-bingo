@@ -1,3 +1,4 @@
+import { useDropLabel } from '../../cards/hooks/useDropLabel'
 import type { ReactNode } from 'react'
 import HourglassDisabledOutlinedIcon from '@mui/icons-material/HourglassDisabledOutlined'
 import OpenInNewOutlinedIcon from '@mui/icons-material/OpenInNewOutlined'
@@ -28,6 +29,7 @@ export function TileDetailContent({
   extra,
 }: TileDetailContentProps) {
   const { t, i18n } = useTranslation()
+  const dropLabel = useDropLabel()
   const highlighted = match?.matches ? match.matchedDrop?.name : undefined
 
   return (
@@ -146,7 +148,7 @@ export function TileDetailContent({
                           aria-hidden="true"
                         />
                       )}
-                      {matched ? <strong>{drop.name}</strong> : drop.name}
+                      {matched ? <strong>{dropLabel(drop)}</strong> : dropLabel(drop)}
                     </span>
                     <span className="flex items-baseline gap-2 whitespace-nowrap text-xs">
                       {drop.drop_rate && <span className="text-rs-muted">{drop.drop_rate}</span>}

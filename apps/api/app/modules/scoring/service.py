@@ -9,8 +9,9 @@ from bson import ObjectId
 from app.core.exceptions import AppException, NotFoundError
 from app.modules.auth.schemas import CurrentUser
 from app.modules.boards.repository import BoardRepository
-from app.modules.boards.schemas import DEFAULT_BOARD_SIZE, BonusScoring
+from app.modules.boards.schemas import BonusScoring
 from app.modules.boards.service import board_bonus_cap, board_bonus_scoring
+from app.modules.boards.shape import BoardShape, board_shape
 from app.modules.events.models import EventDocument, finished_at
 from app.modules.events.repository import EventRepository
 from app.modules.events.schemas import EventStatus
@@ -69,7 +70,7 @@ PODIUM_NOT_AVAILABLE = "The podium shows for 7 days after an event finishes"
 class ScoringInputs:
     event: EventDocument
     tiles: list[Tile]
-    size: int
+    shape: BoardShape
     drops: list[AcceptedDrop]
     bonuses: LineBonuses
     # (position, drop key) -> weight of the card now on that square (036).
@@ -106,7 +107,7 @@ class ScoringService:
             raise AppException(404, SCORE_NOT_AVAILABLE)
         team = await self._own_team(event_id, user, NOT_ON_A_TEAM)
         score = score_team(
-            str(team["_id"]), inputs.tiles, inputs.size, inputs.drops, inputs.bonuses
+            str(team["_id"]), inputs.tiles, inputs.shape, inputs.drops, inputs.bonuses
         )
         return self._team_response(inputs, team, score)
 
@@ -116,7 +117,7 @@ class ScoringService:
         team = await self._teams.get(event_id, team_id)
         if team is None:
             raise NotFoundError("Team")
-        score = score_team(team_id, inputs.tiles, inputs.size, inputs.drops, inputs.bonuses)
+        score = score_team(team_id, inputs.tiles, inputs.shape, inputs.drops, inputs.bonuses)
         return self._team_response(inputs, team, score)
 
     async def own_team_home(self, event_id: str, user: CurrentUser) -> TeamHomeResponse:
@@ -222,7 +223,7 @@ class ScoringService:
     ) -> tuple[float, float, bool] | None:
         """A team's progress, requirement and completion on one tile (review context, 035)."""
         inputs = await self._inputs(event_id)
-        score = score_team(team_id, inputs.tiles, inputs.size, inputs.drops, inputs.bonuses)
+        score = score_team(team_id, inputs.tiles, inputs.shape, inputs.drops, inputs.bonuses)
         result = score.tiles.get(position)
         if result is None:
             return None
@@ -235,7 +236,7 @@ class ScoringService:
         teams = await self._teams.list(event_id)
         scores = {
             str(team["_id"]): score_team(
-                str(team["_id"]), inputs.tiles, inputs.size, inputs.drops, inputs.bonuses
+                str(team["_id"]), inputs.tiles, inputs.shape, inputs.drops, inputs.bonuses
             )
             for team in teams
         }
@@ -312,7 +313,8 @@ class ScoringService:
             event_id=event_id,
             event_name=inputs.event["name"],
             event_status=inputs.event["status"],
-            size=inputs.size,
+            rows=inputs.shape.rows,
+            columns=inputs.shape.columns,
             tile_count=inputs.grid_count,
             bonus_count=len(inputs.tiles) - inputs.grid_count,
             row_bonus=inputs.bonuses.row,
@@ -385,7 +387,7 @@ class ScoringService:
         return ScoringInputs(
             event=event,
             tiles=tiles,
-            size=int(board.get("size", DEFAULT_BOARD_SIZE)) if board else DEFAULT_BOARD_SIZE,
+            shape=board_shape(board),
             drops=drops,
             weights=weights,
             cards={item["position"]: item["card"] for item in positions},
@@ -406,6 +408,8 @@ class ScoringService:
             team_name=team["name"],
             team_color=team.get("color"),
             total=float(score.total),
+            rows=inputs.shape.rows,
+            columns=inputs.shape.columns,
             tile_points=float(score.tile_points),
             completed_tiles=score.completed_tiles,
             tile_count=inputs.grid_count,
@@ -449,7 +453,7 @@ class ScoringService:
                 )
                 for result in sorted(score.tiles.values(), key=lambda item: item.tile.position)
             ],
-            max_total=float(max_total(inputs.tiles, inputs.size, inputs.bonuses)),
+            max_total=float(max_total(inputs.tiles, inputs.shape, inputs.bonuses)),
             closest_lines=[
                 LineProgressResponse(
                     axis=line.axis,
@@ -458,7 +462,7 @@ class ScoringService:
                     total=line.total,
                     bonus=line.bonus,
                 )
-                for line in closest_lines(score, inputs.size, inputs.bonuses)
+                for line in closest_lines(score, inputs.shape, inputs.bonuses)
             ],
             calculated_at=datetime.now(UTC),
         )

@@ -14,6 +14,7 @@ from app.modules.boards.schemas import (
     BoardStatus,
     BonusScoring,
 )
+from app.modules.boards.shape import BoardShape
 
 
 class BoardRepository:
@@ -33,7 +34,7 @@ class BoardRepository:
         expected_revision: int,
         actor_id: str,
         *,
-        size: int,
+        shape: BoardShape,
         row_bonus: int | None = None,
         column_bonus: int | None = None,
         bonus_slots: int = 0,
@@ -55,7 +56,8 @@ class BoardRepository:
                 "event_id": object_id,
                 "status": BoardStatus.DRAFT,
                 "revision": 1,
-                "size": size,
+                "rows": shape.rows,
+                "columns": shape.columns,
                 "row_bonus": row_bonus,
                 "column_bonus": column_bonus,
                 "bonus_slots": bonus_slots,
@@ -80,7 +82,8 @@ class BoardRepository:
             },
             {
                 "$set": {
-                    "size": size,
+                    "rows": shape.rows,
+                    "columns": shape.columns,
                     "row_bonus": row_bonus,
                     "column_bonus": column_bonus,
                     "bonus_slots": bonus_slots,
@@ -90,6 +93,8 @@ class BoardRepository:
                     "updated_by": actor_id,
                     "updated_at": now,
                 },
+                # Square boards before feature 089 stored `size`; rows/columns replace it.
+                "$unset": {"size": ""},
                 "$inc": {"revision": 1},
             },
             return_document=ReturnDocument.AFTER,

@@ -31,6 +31,9 @@ export interface TeamScore {
   tile_points: number
   completed_tiles: number
   tile_count: number
+  /** Board shape (feature 089): a row has `columns` tiles, a column `rows`. */
+  rows: number
+  columns: number
   bonus_points: number
   completed_bonus: number
   bonus_count: number
@@ -86,7 +89,8 @@ export interface Ranking {
   event_id: string
   event_name: string
   event_status: EventStatus
-  size: number
+  rows: number
+  columns: number
   tile_count: number
   bonus_count: number
   row_bonus: number | null

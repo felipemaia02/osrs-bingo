@@ -55,7 +55,8 @@ def test_a_card_can_use_artwork_instead_of_the_wiki_image() -> None:
     with pytest.raises(ValidationError, match="Wiki image"):
         card_payload(fallback_image_accepted=False)
     board = {
-        "size": 3,
+        "rows": 3,
+        "columns": 3,
         "positions": [
             {"position": index, "card": {"card_id": str(index), "artwork": artwork}}
             for index in range(1, 10)

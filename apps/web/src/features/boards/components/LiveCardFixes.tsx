@@ -1,3 +1,4 @@
+import { shapeOf } from '../draft'
 import { useState, type FormEvent } from 'react'
 import BuildOutlinedIcon from '@mui/icons-material/BuildOutlined'
 import { useTranslation } from 'react-i18next'
@@ -33,7 +34,7 @@ export function LiveCardFixes({
   onDone: (message: string) => void
 }) {
   const { t, i18n } = useTranslation()
-  const label = usePositionLabel(board.size)
+  const label = usePositionLabel(shapeOf(board))
   const [open, setOpen] = useState<Pending | null>(null)
   const [updatingAll, setUpdatingAll] = useState(false)
   const byId = new Map(cards.map((card) => [card.id, card]))

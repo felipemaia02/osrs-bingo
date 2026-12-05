@@ -1,3 +1,4 @@
+import { useDropLabel } from '../../cards/hooks/useDropLabel'
 import { cardImageUrl } from '../../cards/artwork'
 import { useState, type FormEvent } from 'react'
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
@@ -44,6 +45,7 @@ export function SubmitModal({
   onClose,
 }: SubmitModalProps) {
   const { t } = useTranslation()
+  const dropLabel = useDropLabel()
   const submit = useSubmit()
   const [query, setQuery] = useState('')
   const [position, setPosition] = useState<number | null>(null)
@@ -218,7 +220,7 @@ export function SubmitModal({
                   onChange={() => setDropKey(drop.key)}
                   className="accent-rs-gold"
                 />
-                <span className="flex-1">{drop.name}</span>
+                <span className="flex-1">{dropLabel(drop)}</span>
                 <span className="text-[13px] font-semibold text-rs-gold-bright">
                   {t('cards.rules.progress', { count: drop.progress_weight })}
                 </span>

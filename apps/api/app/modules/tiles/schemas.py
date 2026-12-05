@@ -54,6 +54,11 @@ class CardSource(StrEnum):
     ADMIN = "admin"
 
 
+# One is any single drop; an exact amount starts at two (feature 090).
+MIN_EXACT_QUANTITY = 2
+MAX_EXACT_QUANTITY = 100000
+
+
 class AcceptedDrop(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -69,6 +74,9 @@ class AcceptedDrop(BaseModel):
     match_by_name: bool = True
     # As the OSRS Wiki writes it ("1/127", "14/60", "Always"); set by an admin (feature 060).
     drop_rate: str | None = Field(default=None, max_length=RATE_MAX_LENGTH)
+    # DropTracker drops only match when they come in exactly this amount, e.g. Tempoross's
+    # 25 soaked pages (feature 090); None accepts any amount.
+    exact_quantity: int | None = Field(default=None, ge=MIN_EXACT_QUANTITY, le=MAX_EXACT_QUANTITY)
 
     @field_validator("item_ids")
     @classmethod

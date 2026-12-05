@@ -89,7 +89,8 @@ const BOARD: EventBoard = {
   event_id: EVENT.id,
   status: 'published',
   revision: 1,
-  size: 3,
+  rows: 3,
+  columns: 3,
   row_bonus: 25,
   column_bonus: 30,
   complete: true,
@@ -113,6 +114,8 @@ const SCORE: TeamScore = {
   tile_points: 30,
   completed_tiles: 3,
   tile_count: 9,
+  rows: 3,
+  columns: 3,
   bonus_points: 0,
   completed_bonus: 0,
   bonus_count: 0,
@@ -400,7 +403,7 @@ describe('board help', () => {
     await user.click(await screen.findByRole('button', { name: 'How tiles are completed' }))
     const dialog = screen.getByRole('dialog', { name: 'How tiles are completed' })
     expect(dialog).toHaveTextContent(
-      'Completing all 3 tiles of a row gives +25 points; of a column, +30 points.',
+      'Completing all 3 tiles of a row gives +25 points; all 3 tiles of a column, +30 points.',
     )
     expect(within(dialog).getByText(/Drops only count during the event\./)).toBeInTheDocument()
   })
@@ -442,7 +445,8 @@ describe('private ranking', () => {
     event_id: EVENT.id,
     event_name: EVENT.name,
     event_status: 'active',
-    size: 3,
+    rows: 3,
+    columns: 3,
     tile_count: 9,
     bonus_count: 0,
     row_bonus: 25,
@@ -679,7 +683,8 @@ describe('tiles × teams matrix (077)', () => {
       event_id: EVENT.id,
       event_name: EVENT.name,
       event_status: 'active',
-      size: 3,
+      rows: 3,
+      columns: 3,
       tile_count: 9,
       bonus_count: 0,
       row_bonus: 25,
@@ -732,7 +737,8 @@ describe('tiles × teams matrix (077)', () => {
       event_id: EVENT.id,
       event_name: EVENT.name,
       event_status: 'draft',
-      size: 6,
+      rows: 6,
+      columns: 6,
       tile_count: 0,
       bonus_count: 0,
       row_bonus: null,

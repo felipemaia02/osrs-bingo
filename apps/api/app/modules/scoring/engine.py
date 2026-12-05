@@ -2,7 +2,8 @@
 
 - Tile progress = sum of weight * quantity of the team's accepted drops on that tile.
 - A tile is complete when progress >= requirement and awards its score once.
-- A row/column is complete when all of its `size` tiles are complete.
+- A row is complete when all of its `columns` tiles are complete; a column when all of its `rows`
+  tiles are (feature 089).
 - Team total = tile points + completed rows * row bonus + completed columns * column bonus.
 - Individual contribution = weight * quantity / requirement * tile score per accepted drop
   (it keeps counting after completion and never adds to the team total).
@@ -17,6 +18,7 @@ from decimal import Decimal
 from fractions import Fraction
 from typing import Any
 
+from app.modules.boards.shape import BoardShape
 from app.modules.items.names import normalize_name
 
 ZERO = Decimal(0)
@@ -123,7 +125,7 @@ class TeamScore:
 def score_team(
     team_id: str,
     tiles: Sequence[Tile],
-    size: int,
+    shape: BoardShape,
     drops: Iterable[AcceptedDrop],
     bonuses: LineBonuses,
 ) -> TeamScore:
@@ -143,7 +145,10 @@ def score_team(
         for result in results.values():
             if not result.tile.bonus:
                 by_line[getattr(result.tile, axis)].append(result.complete)
-        return sorted(line for line, flags in by_line.items() if len(flags) == size and all(flags))
+        length = line_length(shape, axis)
+        return sorted(
+            line for line, flags in by_line.items() if len(flags) == length and all(flags)
+        )
 
     rows, columns = complete_lines("row"), complete_lines("column")
     return TeamScore(
@@ -154,6 +159,11 @@ def score_team(
         row_points=Decimal(len(rows) * (bonuses.row or 0)),
         column_points=Decimal(len(columns) * (bonuses.column or 0)),
     )
+
+
+def line_length(shape: BoardShape, axis: str) -> int:
+    """Tiles in one row (the number of columns) or one column (the number of rows)."""
+    return shape.columns if axis == "row" else shape.rows
 
 
 CLOSEST_LINES_LIMIT = 3
@@ -170,14 +180,15 @@ class LineProgress:
     bonus: int | None
 
 
-def max_total(tiles: Sequence[Tile], size: int, bonuses: LineBonuses) -> Decimal:
+def max_total(tiles: Sequence[Tile], shape: BoardShape, bonuses: LineBonuses) -> Decimal:
     """Every tile's points plus every row and column bonus (070 FR-001)."""
     tile_points = sum((tile.score for tile in tiles), ZERO)
-    return tile_points + Decimal(size * ((bonuses.row or 0) + (bonuses.column or 0)))
+    line_points = shape.rows * (bonuses.row or 0) + shape.columns * (bonuses.column or 0)
+    return tile_points + Decimal(line_points)
 
 
 def closest_lines(
-    score: TeamScore, size: int, bonuses: LineBonuses, limit: int = CLOSEST_LINES_LIMIT
+    score: TeamScore, shape: BoardShape, bonuses: LineBonuses, limit: int = CLOSEST_LINES_LIMIT
 ) -> list[LineProgress]:
     """Incomplete rows/columns with at least one tile done, fewest tiles missing first."""
     done: dict[tuple[str, int], int] = defaultdict(int)
@@ -190,7 +201,13 @@ def closest_lines(
         ("column", line) for line in score.completed_columns
     }
     candidates = [
-        LineProgress(axis, line, count, size, bonuses.row if axis == "row" else bonuses.column)
+        LineProgress(
+            axis,
+            line,
+            count,
+            line_length(shape, axis),
+            bonuses.row if axis == "row" else bonuses.column,
+        )
         for (axis, line), count in done.items()
         if count and (axis, line) not in complete
     ]

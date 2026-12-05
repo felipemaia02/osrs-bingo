@@ -117,7 +117,8 @@ it('saves selected exact card revisions for a draft event board', async () => {
     event_id: EVENT.id,
     status: 'draft',
     revision: 1,
-    size: 6,
+    rows: 6,
+    columns: 6,
     complete: false,
     positions: [],
     created_at: EVENT.created_at,
@@ -136,7 +137,8 @@ it('saves selected exact card revisions for a draft event board', async () => {
     eventId: EVENT.id,
     payload: {
       expected_revision: 0,
-      size: 6,
+      rows: 6,
+      columns: 6,
       row_bonus: null,
       column_bonus: null,
       bonus_slots: 0,
@@ -189,7 +191,8 @@ describe('board builder v2', () => {
       event_id: EVENT.id,
       status: 'draft' as const,
       revision: 4,
-      size,
+      rows: size,
+      columns: size,
       complete: false,
       positions: placed.map(([position, placedCard]) => ({
         position,
@@ -263,7 +266,8 @@ describe('board builder v2', () => {
       eventId: EVENT.id,
       payload: {
         expected_revision: 4,
-        size: 6,
+        rows: 6,
+        columns: 6,
         row_bonus: null,
         column_bonus: null,
         bonus_slots: 0,
@@ -326,37 +330,43 @@ describe('board builder v2', () => {
     expect(screen.getByLabelText('Event')).toHaveValue(EVENT.id)
   })
 
-  it('changes the board size, confirming before cards outside the new area are removed', async () => {
+  it('changes rows and columns, confirming before cards outside the new area are removed', async () => {
     vi.mocked(saveBoard).mockResolvedValue(boardWith([[1, CARD]], 4))
     const user = await openBuilder([
       [1, CARD],
       [5, HYDRA],
     ])
     const sizes = screen.getByRole('group', { name: 'Board size' })
-    expect(within(sizes).getByRole('button', { name: '6×6' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
-    expect(within(sizes).getByRole('button', { name: '7×7' })).toBeInTheDocument()
+    const rows = within(sizes).getByRole('combobox', { name: 'Rows' })
+    const columns = within(sizes).getByRole('combobox', { name: 'Columns' })
+    expect(rows).toHaveValue('6')
+    expect(columns).toHaveValue('6')
+    // Feature 089: each side goes from 3 to 10.
+    expect(
+      within(rows)
+        .getAllByRole('option')
+        .map((option) => option.textContent),
+    ).toEqual(['3', '4', '5', '6', '7', '8', '9', '10'])
 
-    await user.click(within(sizes).getByRole('button', { name: '4×4' }))
-    const dialog = screen.getByRole('dialog', { name: 'Shrink to 4×4?' })
+    await user.selectOptions(columns, '4')
+    const dialog = screen.getByRole('dialog', { name: 'Shrink to 6×4?' })
     expect(dialog).toHaveTextContent(
-      '1 card is outside the 4×4 area and will be removed from the draft: Alchemical Hydra.',
+      '1 card is outside the 6×4 area and will be removed from the draft: Alchemical Hydra.',
     )
     await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
     expect(screen.getByText('2 of 36')).toBeInTheDocument()
 
-    await user.click(within(sizes).getByRole('button', { name: '4×4' }))
+    await user.selectOptions(columns, '4')
     await user.click(screen.getByRole('button', { name: 'Shrink and remove' }))
-    expect(screen.getByText('1 of 16')).toBeInTheDocument()
-    expect(within(grid()).getAllByRole('button', { name: /empty — choose card$/ })).toHaveLength(15)
+    expect(screen.getByText('1 of 24')).toBeInTheDocument()
+    expect(within(grid()).getAllByRole('button', { name: /empty — choose card$/ })).toHaveLength(23)
     expect(screen.getByText('Unsaved changes')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: 'Save board' }))
     expect(vi.mocked(saveBoard).mock.calls[0][0].payload).toEqual({
       expected_revision: 4,
-      size: 4,
+      rows: 6,
+      columns: 4,
       row_bonus: null,
       column_bonus: null,
       bonus_slots: 0,
@@ -364,6 +374,19 @@ describe('board builder v2', () => {
       bonus_cap: 20,
       positions: [{ position: 1, card_id: CARD.id, card_revision: 1 }],
     })
+  })
+
+  it('builds a 10 × 10 board', async () => {
+    const user = await openBuilder()
+    const sizes = screen.getByRole('group', { name: 'Board size' })
+
+    await user.selectOptions(within(sizes).getByRole('combobox', { name: 'Rows' }), '10')
+    await user.selectOptions(within(sizes).getByRole('combobox', { name: 'Columns' }), '10')
+
+    expect(screen.getByText('1 of 100')).toBeInTheDocument()
+    expect(
+      within(grid()).getByRole('button', { name: 'Position 10·10 empty — choose card' }),
+    ).toBeInTheDocument()
   })
 
   it('saves the row and column bonuses with the board', async () => {
@@ -435,12 +458,13 @@ describe('board builder v2', () => {
     const user = await openBuilder([[8, CARD]])
     const sizes = screen.getByRole('group', { name: 'Board size' })
 
-    await user.click(within(sizes).getByRole('button', { name: '3×3' }))
+    await user.selectOptions(within(sizes).getByRole('combobox', { name: 'Rows' }), '3')
+    await user.selectOptions(within(sizes).getByRole('combobox', { name: 'Columns' }), '5')
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(
       within(grid()).getByRole('button', { name: /^Position 2·2: Vorkath/ }),
     ).toBeInTheDocument()
-    expect(screen.getByText('1 of 9')).toBeInTheDocument()
+    expect(screen.getByText('1 of 15')).toBeInTheDocument()
   })
 
   it('filters the catalog, searches drop names and groups drops by weight', async () => {
@@ -844,7 +868,14 @@ it('keeps drop keys and verification metadata and links a new drop picked from O
   )
   const payload = await save(user, dialog)
   expect(payload.drops).toEqual([
-    { ...noted, progress_weight: 3, item_ids: [], match_by_name: true, drop_rate: null },
+    {
+      ...noted,
+      progress_weight: 3,
+      item_ids: [],
+      match_by_name: true,
+      drop_rate: null,
+      exact_quantity: null,
+    },
     {
       key: 'dragonbone-necklace',
       name: 'Dragonbone necklace',
@@ -855,6 +886,7 @@ it('keeps drop keys and verification metadata and links a new drop picked from O
       item_ids: [22111],
       match_by_name: true,
       drop_rate: null,
+      exact_quantity: null,
     },
   ])
 })
@@ -920,7 +952,13 @@ it('shows how many clan drops the card would have matched', async () => {
     ),
   ).toBeInTheDocument()
   expect(previewDropMatches).toHaveBeenCalledWith([
-    { name: 'Skeletal Visage', aliases: [], item_ids: [], match_by_name: true },
+    {
+      name: 'Skeletal Visage',
+      aliases: [],
+      item_ids: [],
+      match_by_name: true,
+      exact_quantity: null,
+    },
   ])
 })
 
@@ -1282,4 +1320,15 @@ it('hides drop rates and the time estimate unless the card has them (075)', asyn
   expect(payload.drops[0].drop_rate).toBeNull()
   expect(payload.kills_per_hour).toBeNull()
   expect(payload.ehb_boss).toBeNull()
+})
+
+it('saves an exact quantity for a drop (090)', async () => {
+  const { user, dialog } = await openEditor()
+
+  const exact = within(dialog).getByLabelText(/^Exact quantity of /)
+  expect(exact).toHaveValue(null)
+  await user.type(exact, '25')
+
+  const payload = await save(user, dialog)
+  expect(payload.drops[0].exact_quantity).toBe(25)
 })

@@ -16,7 +16,8 @@ from app.modules.boards.schemas import (
     BoardStatus,
     BonusScoring,
 )
-from app.modules.boards.service import BoardService, grid_place, is_publishable_board
+from app.modules.boards.service import BoardService, is_publishable_board
+from app.modules.boards.shape import BoardShape, board_shape, grid_place
 from app.modules.events.repository import EventRepository
 from app.modules.events.schemas import EventStatus
 from app.modules.tiles.models import CardDocument
@@ -237,10 +238,11 @@ def test_publishable_board_requires_every_unique_position_and_card() -> None:
     assert is_publishable_board({"positions": positions}) is False
 
 
-def full_board(size: int, filled: int | None = None) -> dict[str, object]:
-    count = size**2 if filled is None else filled
+def full_board(rows: int, columns: int, filled: int | None = None) -> dict[str, object]:
+    count = rows * columns if filled is None else filled
     return {
-        "size": size,
+        "rows": rows,
+        "columns": columns,
         "positions": [
             {
                 "position": position,
@@ -251,61 +253,79 @@ def full_board(size: int, filled: int | None = None) -> dict[str, object]:
     }
 
 
-async def test_save_computes_row_and_column_from_board_size(
+async def test_save_computes_row_and_column_from_the_board_shape(
     repositories: tuple[AsyncMock, AsyncMock, AsyncMock],
 ) -> None:
+    """089: positions go row by row, `columns` per row."""
     boards, cards, events = repositories
     boards.save_draft.side_effect = lambda event_id, positions, revision, actor, **_: {
         **saved_board([position.model_dump(mode="python") for position in positions]),
-        "size": _["size"],
+        "rows": _["shape"].rows,
+        "columns": _["shape"].columns,
     }
     payload = BoardSave(
         expected_revision=0,
-        size=4,
+        rows=7,
+        columns=4,
         positions=[{"position": 6, "card_id": CARD_ID, "card_revision": 1}],
     )
 
     result = await BoardService(boards, cards, events).save(EVENT_ID, payload, ADMIN)
 
-    assert result.size == 4
+    assert (result.rows, result.columns) == (7, 4)
     assert (result.positions[0].row, result.positions[0].column) == (2, 2)
-    assert boards.save_draft.await_args.kwargs["size"] == 4
+    assert boards.save_draft.await_args.kwargs["shape"] == BoardShape(7, 4)
 
 
-@pytest.mark.parametrize("size", [2, 8])
-def test_board_size_must_be_between_three_and_seven(size: int) -> None:
+@pytest.mark.parametrize(("rows", "columns"), [(2, 6), (6, 2), (11, 6), (6, 11)])
+def test_board_sides_must_be_between_three_and_ten(rows: int, columns: int) -> None:
     with pytest.raises(ValidationError):
-        BoardSave(expected_revision=0, size=size, positions=[])
+        BoardSave(expected_revision=0, rows=rows, columns=columns, positions=[])
 
 
-def test_seven_by_seven_board_places_the_last_card_on_row_seven() -> None:
-    """086: 7x7 boards take 49 grid positions plus a bonus row of up to 7."""
-    BoardSave(expected_revision=0, size=7, positions=[], bonus_slots=7)
-    assert grid_place(49, 7) == (7, 7, False)
-    assert grid_place(56, 7) == (8, 7, True)
+def test_ten_by_ten_board_places_the_last_card_on_row_ten() -> None:
+    """089: 10x10 boards take 100 grid positions plus a bonus row of up to 10."""
+    BoardSave(expected_revision=0, rows=10, columns=10, positions=[], bonus_slots=10)
+    assert grid_place(100, BoardShape(10, 10)) == (10, 10, False)
+    assert grid_place(110, BoardShape(10, 10)) == (11, 10, True)
+
+
+def test_rectangular_board_numbers_positions_row_by_row() -> None:
+    shape = BoardShape(rows=7, columns=6)
+    assert grid_place(6, shape) == (1, 6, False)
+    assert grid_place(7, shape) == (2, 1, False)
+    assert grid_place(42, shape) == (7, 6, False)
+    assert grid_place(43, shape) == (8, 1, True)
 
 
 def test_board_positions_must_fit_the_board_size() -> None:
     with pytest.raises(ValidationError, match="fit the board size"):
         BoardSave(
             expected_revision=0,
-            size=4,
-            positions=[{"position": 17, "card_id": CARD_ID, "card_revision": 1}],
+            rows=4,
+            columns=3,
+            positions=[{"position": 13, "card_id": CARD_ID, "card_revision": 1}],
         )
 
 
-def test_publishable_board_requires_every_position_of_its_size() -> None:
-    assert is_publishable_board(full_board(5, filled=24)) is False
-    assert is_publishable_board(full_board(5)) is True
-    assert is_publishable_board(full_board(3)) is True
+def test_publishable_board_requires_every_position_of_its_shape() -> None:
+    assert is_publishable_board(full_board(5, 5, filled=24)) is False
+    assert is_publishable_board(full_board(5, 5)) is True
+    assert is_publishable_board(full_board(3, 4)) is True
+    assert is_publishable_board(full_board(4, 3, filled=9)) is False
 
 
-def test_board_without_size_is_six_by_six() -> None:
-    legacy = full_board(6)
-    del legacy["size"]
+def test_older_boards_read_their_shape_from_size() -> None:
+    """Before 089 boards stored a square `size`; before 014 they had none (6x6)."""
+    assert board_shape({"size": 4}) == BoardShape(4, 4)
+    assert board_shape({}) == BoardShape(6, 6)
+    assert board_shape({"rows": 7, "columns": 5, "size": 4}) == BoardShape(7, 5)
+    legacy = full_board(6, 6)
+    del legacy["rows"], legacy["columns"]
 
     assert is_publishable_board(legacy) is True
-    assert BoardService._response(saved_board([])).size == 6
+    response = BoardService._response(saved_board([]))
+    assert (response.rows, response.columns) == (6, 6)
 
 
 async def test_save_stores_the_line_bonuses(
@@ -330,27 +350,27 @@ def test_line_bonuses_are_bounded() -> None:
 
 
 def test_bonus_row_positions_follow_the_grid() -> None:
-    from app.modules.boards.service import grid_place
-
-    assert grid_place(9, 3) == (3, 3, False)
-    assert grid_place(10, 3) == (4, 1, True)
-    assert grid_place(12, 3) == (4, 3, True)
+    assert grid_place(9, BoardShape(3, 3)) == (3, 3, False)
+    assert grid_place(10, BoardShape(3, 3)) == (4, 1, True)
+    assert grid_place(12, BoardShape(3, 3)) == (4, 3, True)
 
 
-def test_bonus_row_is_bounded_by_the_board_size() -> None:
-    with pytest.raises(ValidationError, match="longer than the board size"):
-        BoardSave(expected_revision=0, size=3, bonus_slots=4, positions=[])
+def test_bonus_row_is_bounded_by_the_number_of_columns() -> None:
+    with pytest.raises(ValidationError, match="longer than a board row"):
+        BoardSave(expected_revision=0, rows=5, columns=3, bonus_slots=4, positions=[])
+    BoardSave(expected_revision=0, rows=3, columns=5, bonus_slots=5, positions=[])
     with pytest.raises(ValidationError, match="fit the board size"):
         BoardSave(
             expected_revision=0,
-            size=3,
+            rows=3,
+            columns=3,
             bonus_slots=2,
             positions=[{"position": 12, "card_id": CARD_ID, "card_revision": 1}],
         )
 
 
 def test_publishable_board_needs_every_created_bonus_slot() -> None:
-    board = full_board(3)
+    board = full_board(3, 3)
     board["bonus_slots"] = 2
     assert is_publishable_board(board) is False
     board["positions"] = [

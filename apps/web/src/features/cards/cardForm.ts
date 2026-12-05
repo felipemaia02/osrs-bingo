@@ -21,6 +21,8 @@ export interface DropRow {
   weight: string
   /** As the wiki writes it ("1/127"); empty when unknown (feature 060). */
   dropRate: string
+  /** Whole number ≥ 2 that DropTracker drops must match (feature 090); empty = any amount. */
+  exactQuantity: string
   // Kept untouched: the form doesn't edit them, saving must not erase them.
   aliases: string[]
   verificationNote: string | null
@@ -68,6 +70,7 @@ export function newDropRow(changes: Partial<DropRow> = {}): DropRow {
     iconUrl: null,
     weight: DEFAULT_DROP_WEIGHT,
     dropRate: '',
+    exactQuantity: '',
     aliases: [],
     verificationNote: null,
     countingRestriction: null,
@@ -172,6 +175,7 @@ export function cardToForm(card: CardSummary): CardForm {
         matchByName: drop.match_by_name ?? true,
         weight: String(drop.progress_weight),
         dropRate: drop.drop_rate ?? '',
+        exactQuantity: drop.exact_quantity ? String(drop.exact_quantity) : '',
         aliases: drop.aliases,
         verificationNote: drop.verification_note,
         countingRestriction: drop.counting_restriction,
@@ -220,11 +224,20 @@ export function toAcceptedDrops(rows: DropRow[]): AcceptedDrop[] {
       item_ids: row.itemIds,
       match_by_name: row.matchByName,
       drop_rate: row.dropRate.trim() || null,
+      exact_quantity: row.exactQuantity.trim() ? Number(row.exactQuantity) : null,
     }
   })
 }
 
 /** Revision payload, or null when a drop is invalid (no name, progress ≤ 0 or repeated). */
+/** An exact quantity is a whole number from 2 up (feature 090); null means any amount. */
+export const MIN_EXACT_QUANTITY = 2
+
+function validExactQuantity(drop: AcceptedDrop): boolean {
+  const exact = drop.exact_quantity
+  return exact == null || (Number.isInteger(exact) && exact >= MIN_EXACT_QUANTITY)
+}
+
 /** Whether unchecking a 075 box would drop values the card has now. */
 export function hasRateValues(form: CardForm): boolean {
   return form.drops.some((row) => row.dropRate.trim())
@@ -244,7 +257,7 @@ export function toRevisionPayload(form: CardForm): CardRevisionPayload | null {
     !drops.length ||
     names.size !== drops.length ||
     keys.size !== drops.length ||
-    drops.some((drop) => !drop.key || !(drop.progress_weight > 0))
+    drops.some((drop) => !drop.key || !(drop.progress_weight > 0) || !validExactQuantity(drop))
   )
     return null
   return {

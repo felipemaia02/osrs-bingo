@@ -12,7 +12,6 @@ interface StatBlock {
 
 function useStatBlocks(score: TeamScore): StatBlock[] {
   const { t } = useTranslation()
-  const size = Math.round(Math.sqrt(score.tile_count))
   const points = (value: number | null, earned: number) =>
     value === null ? t('score.notConfiguredShort') : t('score.points', { count: earned })
   return [
@@ -25,13 +24,13 @@ function useStatBlocks(score: TeamScore): StatBlock[] {
     {
       key: 'rows',
       label: t('score.rows'),
-      done: `${score.completed_rows.length}/${size}`,
+      done: `${score.completed_rows.length}/${score.rows}`,
       points: points(score.row_bonus, score.row_points),
     },
     {
       key: 'columns',
       label: t('score.columns'),
-      done: `${score.completed_columns.length}/${size}`,
+      done: `${score.completed_columns.length}/${score.columns}`,
       points: points(score.column_bonus, score.column_points),
     },
     // Bonus row (feature 020), only when the board has one.

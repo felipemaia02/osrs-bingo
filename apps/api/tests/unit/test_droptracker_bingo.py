@@ -224,3 +224,35 @@ async def test_late_joiners_only_get_drops_from_after_they_joined_a_team(deps) -
 
     assert counts == {Outcome.BEFORE_TEAM: 1, Outcome.CREATED: 1}
     assert [doc["droptracker_drop_id"] for doc in inserted(deps)] == [2]
+
+
+def tempoross_board(exact_quantity: int | None) -> dict[str, Any]:
+    """Feature 090: only Tempoross's fixed 25-page drop counts, not the random amounts."""
+    pages = card("Tempoross", ("Soaked page", 1, []), position=1)
+    pages["card"]["drops"][0].update(item_ids=[25578], exact_quantity=exact_quantity)
+    return {"status": "published", "positions": [pages]}
+
+
+async def test_a_drop_with_an_exact_quantity_only_matches_that_amount(deps) -> None:  # type: ignore[no-untyped-def]
+    deps["boards"].get_by_event.return_value = tempoross_board(25)
+
+    counts = await run(
+        deps,
+        drop(1, "Soaked page", npc="Reward pool", item_id=25578, quantity=7),
+        drop(2, "Soaked page", npc="Reward pool", item_id=25578, quantity=25),
+        drop(3, "Soaked page", npc="Reward pool", item_id=25578, quantity=26),
+    )
+
+    assert counts == {Outcome.NO_CARD: 2, Outcome.CREATED: 1}
+    [document] = inserted(deps)
+    assert document["droptracker_drop_id"] == 2
+    # BR-001: the stack counts once, like any drop.
+    assert document["quantity"] == 1
+
+
+async def test_without_an_exact_quantity_any_amount_matches(deps) -> None:  # type: ignore[no-untyped-def]
+    deps["boards"].get_by_event.return_value = tempoross_board(None)
+
+    counts = await run(deps, drop(1, "Soaked page", npc="Reward pool", item_id=25578, quantity=7))
+
+    assert counts == {Outcome.CREATED: 1}

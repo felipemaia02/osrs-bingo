@@ -3,6 +3,7 @@ from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field, field_validator, model_validator
 
+from app.modules.boards.shape import DEFAULT_BOARD_SIDE, MAX_BOARD_SIDE, MIN_BOARD_SIDE
 from app.modules.scoring.estimates import Estimate
 from app.modules.tiles.schemas import (
     AcceptedDrop,
@@ -14,15 +15,12 @@ from app.modules.tiles.schemas import (
     revision_estimate,
 )
 
-MIN_BOARD_SIZE = 3
-MAX_BOARD_SIZE = 7  # feature 086
-DEFAULT_BOARD_SIZE = 6
 LINE_BONUS_MAX = 1000
 BONUS_CAP_MAX = 1000
 DEFAULT_BONUS_CAP = 20
 UPDATE_REASON_MAX_LENGTH = 500
-# Grid positions plus a bonus row of up to `size` cards (feature 020).
-MAX_BOARD_POSITIONS = MAX_BOARD_SIZE**2 + MAX_BOARD_SIZE
+# Grid positions plus a bonus row of up to `columns` cards (features 020, 089).
+MAX_BOARD_POSITIONS = MAX_BOARD_SIDE**2 + MAX_BOARD_SIDE
 
 
 class BoardStatus(StrEnum):
@@ -49,12 +47,14 @@ class BoardSave(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     expected_revision: int = Field(ge=0)
-    size: int = Field(default=DEFAULT_BOARD_SIZE, ge=MIN_BOARD_SIZE, le=MAX_BOARD_SIZE)
+    # Board shape (feature 089); positions are numbered row by row.
+    rows: int = Field(default=DEFAULT_BOARD_SIDE, ge=MIN_BOARD_SIDE, le=MAX_BOARD_SIDE)
+    columns: int = Field(default=DEFAULT_BOARD_SIDE, ge=MIN_BOARD_SIDE, le=MAX_BOARD_SIDE)
     # Points per completed row/column (features 006/019); required before activation.
     row_bonus: int | None = Field(default=None, ge=0, le=LINE_BONUS_MAX)
     column_bonus: int | None = Field(default=None, ge=0, le=LINE_BONUS_MAX)
-    # Bonus cards under the grid (feature 020): positions size² + 1 … size² + bonus_slots.
-    bonus_slots: int = Field(default=0, ge=0, le=MAX_BOARD_SIZE)
+    # Bonus cards under the grid (feature 020): positions rows x columns + 1 … + bonus_slots.
+    bonus_slots: int = Field(default=0, ge=0, le=MAX_BOARD_SIDE)
     bonus_scoring: BonusScoring = BonusScoring.COMPLETION
     bonus_cap: int = Field(default=DEFAULT_BONUS_CAP, ge=1, le=BONUS_CAP_MAX)
     positions: list[BoardPositionInput] = Field(
@@ -65,9 +65,9 @@ class BoardSave(BaseModel):
     def unique_positions_and_cards(self) -> "BoardSave":
         positions = [item.position for item in self.positions]
         cards = [item.card_id for item in self.positions]
-        if self.bonus_slots > self.size:
-            raise ValueError("The bonus row can't be longer than the board size")
-        if any(position > self.size**2 + self.bonus_slots for position in positions):
+        if self.bonus_slots > self.columns:
+            raise ValueError("The bonus row can't be longer than a board row")
+        if any(position > self.rows * self.columns + self.bonus_slots for position in positions):
             raise ValueError("Board positions must fit the board size")
         if len(set(positions)) != len(positions):
             raise ValueError("Board positions must be unique")
@@ -161,7 +161,8 @@ class BoardResponse(BaseModel):
     event_id: str
     status: BoardStatus
     revision: int
-    size: int
+    rows: int
+    columns: int
     row_bonus: int | None = None
     column_bonus: int | None = None
     bonus_slots: int = 0

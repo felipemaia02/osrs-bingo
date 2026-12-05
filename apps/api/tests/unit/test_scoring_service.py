@@ -23,7 +23,8 @@ USER = CurrentUser(id=str(ObjectId()), discord_id="1", username="Hal", is_admin=
 def board() -> dict[str, Any]:
     # 3x3 board, every tile worth 10 with requirement 2.
     return {
-        "size": 3,
+        "rows": 3,
+        "columns": 3,
         "row_bonus": 25,
         "column_bonus": 30,
         "positions": [
@@ -150,7 +151,7 @@ async def test_ranking_orders_teams_with_ties_and_lists_contributions(
     contributions = {row.display_name: row.contribution for row in result.players}
     # Hal: 3 drops of weight 2 on requirement-2 tiles worth 10 = 30.
     assert contributions == {"Holy Hal": 30.0, "Prayer Pete": 10.0, "Gone Gary": 5.0}
-    assert result.size == 3 and result.column_bonus == 30
+    assert (result.rows, result.columns) == (3, 3) and result.column_bonus == 30
 
 
 async def test_equal_totals_share_the_position(deps: dict[str, Any]) -> None:

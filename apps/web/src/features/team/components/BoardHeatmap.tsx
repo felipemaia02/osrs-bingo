@@ -1,3 +1,4 @@
+import { axisOf, type BoardShape } from '../../boards/draft'
 import type { CSSProperties } from 'react'
 import GridViewOutlinedIcon from '@mui/icons-material/GridViewOutlined'
 import { useTranslation } from 'react-i18next'
@@ -33,20 +34,19 @@ function Square({ tile, style }: { tile: Tile; style?: CSSProperties }) {
 /** The team's board at a glance: one square per tile shaded by progress (077 FR-001). */
 export function BoardHeatmap({
   tiles,
-  size,
+  shape,
   completedRows,
   completedColumns,
 }: {
   tiles: Tile[]
-  size: number
+  shape: BoardShape
   completedRows: number[]
   completedColumns: number[]
 }) {
   const { t } = useTranslation()
   const grid = tiles.filter((tile) => !tile.bonus).sort((a, b) => a.position - b.position)
   const bonus = tiles.filter((tile) => tile.bonus).sort((a, b) => a.col - b.col)
-  const columns = { gridTemplateColumns: `1.25rem repeat(${size}, minmax(0, 1fr))` }
-  const lines = Array.from({ length: size }, (_, index) => index + 1)
+  const columns = { gridTemplateColumns: `1.25rem repeat(${shape.columns}, minmax(0, 1fr))` }
   const axis = (done: boolean) =>
     `text-center text-[11px] font-semibold ${done ? 'text-rs-success-text' : 'text-rs-muted'}`
   return (
@@ -65,7 +65,7 @@ export function BoardHeatmap({
       </div>
       <div className="grid gap-1" style={columns} aria-hidden="true">
         <span />
-        {lines.map((column) => (
+        {axisOf(shape.columns).map((column) => (
           <span key={column} className={axis(completedColumns.includes(column))}>
             {completedColumns.includes(column) ? '✓' : column}
           </span>
@@ -73,7 +73,7 @@ export function BoardHeatmap({
       </div>
       <div className="grid gap-1" style={columns}>
         <ol aria-hidden="true" className="contents">
-          {lines.map((row) => (
+          {axisOf(shape.rows).map((row) => (
             <li
               key={row}
               className={`${axis(completedRows.includes(row))} self-center`}
@@ -97,7 +97,7 @@ export function BoardHeatmap({
         <ul
           aria-label={t('board.bonus.row')}
           className="m-0 grid list-none gap-1 p-0"
-          style={{ gridTemplateColumns: `repeat(${size}, minmax(0, 1fr))` }}
+          style={{ gridTemplateColumns: `repeat(${shape.columns}, minmax(0, 1fr))` }}
         >
           {bonus.map((tile) => (
             <Square key={tile.id} tile={tile} />

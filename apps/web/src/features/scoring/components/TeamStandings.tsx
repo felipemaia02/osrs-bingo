@@ -76,8 +76,8 @@ export function TeamStandings({
             <dl className="m-0 grid grid-cols-3 gap-1.5 text-center">
               {[
                 [t('score.tiles'), `${team.completed_tiles}/${ranking.tile_count}`],
-                [t('score.rows'), `${team.completed_rows}/${ranking.size}`],
-                [t('score.columns'), `${team.completed_columns}/${ranking.size}`],
+                [t('score.rows'), `${team.completed_rows}/${ranking.rows}`],
+                [t('score.columns'), `${team.completed_columns}/${ranking.columns}`],
               ].map(([label, value]) => (
                 <div
                   key={label}

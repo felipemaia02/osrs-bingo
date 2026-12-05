@@ -2,6 +2,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field
 
+from app.modules.tiles.schemas import MAX_EXACT_QUANTITY, MIN_EXACT_QUANTITY
+
 DROPS_PAGE_MAX = 200
 
 
@@ -63,6 +65,7 @@ class DropMatchInput(BaseModel):
     aliases: list[str] = Field(default_factory=list, max_length=20)
     item_ids: list[int] = Field(default_factory=list, max_length=200)
     match_by_name: bool = True
+    exact_quantity: int | None = Field(default=None, ge=MIN_EXACT_QUANTITY, le=MAX_EXACT_QUANTITY)
 
 
 class DropMatchPreviewRequest(BaseModel):

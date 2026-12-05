@@ -7,7 +7,7 @@ import { Badge } from '../../../components/ui/Badge'
 import { CardImage } from '../../../components/ui/CardImage'
 import { TIER_TONE } from '../../bingo/tierTone'
 import StarOutlinedIcon from '@mui/icons-material/StarOutlined'
-import { axisOf, bonusPositionsOf, positionsOf, rowOf, type Draft } from '../draft'
+import { axisOf, bonusPositionsOf, positionsOf, rowOf, type BoardShape, type Draft } from '../draft'
 import { gridColumns, sameCellWidth } from '../gridStyle'
 import type { BuilderCard } from '../hooks/useBuilderCards'
 import { usePositionLabel } from '../hooks/usePositionLabel'
@@ -19,7 +19,7 @@ const GAP_PX = 8
 
 interface BuilderGridProps {
   draft: Draft
-  size: number
+  shape: BoardShape
   bonusSlots: number
   onBonusSlotsChange: (slots: number) => void
   bonusScoring: BonusScoring
@@ -34,10 +34,10 @@ interface BuilderGridProps {
   onDrop: (position: number) => void
 }
 
-/** size×size builder grid (boards-a-desktop): filled slots can move/swap, empty slots accept cards. */
+/** rows × columns builder grid (boards-a-desktop): filled slots can move/swap, empty slots accept cards. */
 export function BuilderGrid({
   draft,
-  size,
+  shape,
   bonusSlots,
   onBonusSlotsChange,
   bonusScoring,
@@ -53,9 +53,10 @@ export function BuilderGrid({
 }: BuilderGridProps) {
   const { t } = useTranslation()
   const [over, setOver] = useState<number | null>(null)
-  const label = usePositionLabel(size)
-  const axisNumbers = axisOf(size)
-  const grid = gridColumns(AXIS_PX, size)
+  const label = usePositionLabel(shape)
+  const columnNumbers = axisOf(shape.columns)
+  const rowNumbers = axisOf(shape.rows)
+  const grid = gridColumns(AXIS_PX, shape.columns)
   const axis = 'text-center text-xs font-semibold text-rs-muted'
 
   function dropHandlers(position: number) {
@@ -166,25 +167,25 @@ export function BuilderGrid({
 
   return (
     <section
-      aria-label={t('boards.gridLabel', { size })}
+      aria-label={t('boards.gridLabel', { ...shape })}
       className="flex min-w-0 flex-1 flex-col gap-2"
     >
-      <div className="flex flex-col gap-2" style={sameCellWidth(AXIS_PX, GAP_PX, size)}>
+      <div className="flex flex-col gap-2" style={sameCellWidth(AXIS_PX, GAP_PX, shape.columns)}>
         <div className="grid gap-2" style={grid} aria-hidden="true">
           <span />
-          {axisNumbers.map((col) => (
+          {columnNumbers.map((col) => (
             <span key={col} className={axis}>
               {col}
             </span>
           ))}
         </div>
-        {axisNumbers.map((row) => (
+        {rowNumbers.map((row) => (
           <div key={row} className="grid gap-2" style={grid}>
             <span className={`${axis} self-center`} aria-hidden="true">
               {row}
             </span>
-            {positionsOf(size)
-              .filter((position) => rowOf(position, size) === row)
+            {positionsOf(shape)
+              .filter((position) => rowOf(position, shape) === row)
               .map((position) => renderCell(position, false))}
           </div>
         ))}
@@ -208,19 +209,19 @@ export function BuilderGrid({
               >
                 <StarOutlinedIcon sx={{ fontSize: 16 }} aria-hidden="true" />
               </span>
-              {bonusPositionsOf(size, bonusSlots).map((position) => renderCell(position, true))}
+              {bonusPositionsOf(shape, bonusSlots).map((position) => renderCell(position, true))}
             </div>
           </>
         )}
       </div>
       {/* Starts after the row-number column so it lines up with the cards. */}
       <div
-        style={{ ...sameCellWidth(AXIS_PX, GAP_PX, size), paddingLeft: AXIS_PX + GAP_PX }}
+        style={{ ...sameCellWidth(AXIS_PX, GAP_PX, shape.columns), paddingLeft: AXIS_PX + GAP_PX }}
         className="flex flex-col"
       >
         <BonusRowControls
           slots={bonusSlots}
-          max={size}
+          max={shape.columns}
           editable={editable}
           onChange={onBonusSlotsChange}
           scoring={bonusScoring}

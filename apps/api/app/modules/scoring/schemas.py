@@ -48,6 +48,9 @@ class TeamScoreResponse(BaseModel):
     tile_points: float
     completed_tiles: int
     tile_count: int
+    # Board shape (feature 089): a row has `columns` tiles, a column `rows`.
+    rows: int
+    columns: int
     bonus_points: float
     completed_bonus: int
     bonus_count: int
@@ -123,7 +126,8 @@ class RankingResponse(BaseModel):
     event_id: str
     event_name: str
     event_status: EventStatus
-    size: int
+    rows: int
+    columns: int
     tile_count: int
     bonus_count: int
     row_bonus: int | None

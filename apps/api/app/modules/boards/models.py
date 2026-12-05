@@ -11,7 +11,9 @@ class BoardDocument(TypedDict, total=False):
     event_id: ObjectId
     status: BoardStatus
     revision: int
-    size: int
+    size: int  # legacy square boards (before feature 089)
+    rows: int
+    columns: int
     row_bonus: int | None
     column_bonus: int | None
     bonus_slots: int

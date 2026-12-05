@@ -1,3 +1,4 @@
+import { shapeOf } from '../../boards/draft'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FormModal } from '../../../components/ui/FormModal'
@@ -82,7 +83,7 @@ export function TeamBoardModal({ eventId, teams, initialTeamId, onClose }: TeamB
               <div className="flex items-start gap-4">
                 <BingoBoard
                   tiles={tiles}
-                  size={board.data.size}
+                  shape={shapeOf(board.data)}
                   matches={null}
                   selectedId={selectedId}
                   onSelect={toggle}
@@ -98,7 +99,7 @@ export function TeamBoardModal({ eventId, teams, initialTeamId, onClose }: TeamB
               <>
                 <MiniMap
                   tiles={tiles}
-                  size={board.data.size}
+                  shape={shapeOf(board.data)}
                   matches={null}
                   summary={null}
                   currentId={selectedId}

@@ -55,7 +55,7 @@
       "completion": "Quando o progresso do time atinge o requisito do tile, o time ganha os pontos do tile uma única vez.",
       "excess": "Progresso além do requisito não dá pontos extras de tile.",
       "details": "Selecione um tile para ver os drops aceitos, valores de progresso e observações.",
-      "lines": "Completar todos os {{size}} tiles de uma linha dá +{{row}} pontos; de uma coluna, +{{column}} pontos.",
+      "lines": "Completar todos os {{columns}} tiles de uma linha dá +{{row}} pontos; todos os {{rows}} tiles de uma coluna, +{{column}} pontos.",
       "linesNotSet": "Os bônus de linha e coluna ainda não foram definidos neste tabuleiro.",
       "updates": "Cards alterados durante o evento"
     },
@@ -81,7 +81,7 @@
       }
     },
     "requirementShort": "Req. {{count}}",
-    "gridLabel": "Tabuleiro {{size}} por {{size}}",
+    "gridLabel": "Tabuleiro {{rows}} por {{columns}}",
     "perDropShort": "Pontos por drop",
     "upToPoints": "Até {{count}} pts",
     "perDropSummary": "Pontos por drop · até {{points}} pts",
@@ -724,6 +724,11 @@
       "checkUnavailable": "Ainda não há dados do DropTracker, então a checagem de drops do clã está desligada.",
       "rate": "Taxa",
       "rateFor": "Taxa de drop de {{name}}, como na wiki",
+      "exact": "Qtd. exata",
+      "exactFor": "Quantidade exata de {{name}} (vazio: qualquer quantidade)",
+      "exactAny": "qualquer",
+      "exactHint": "Drops do DropTracker só contam exatamente nesta quantidade, ex.: 25 para os soaked pages do Tempoross. Deixe vazio para qualquer quantidade.",
+      "exactLabel": "{{name}} × {{count}} (exato)",
       "wikiImport": "Importar taxas da wiki",
       "wikiUnavailable": "A OSRS Wiki está indisponível; digite as taxas à mão.",
       "wikiFilled_one": "{{count}} taxa preenchida pela wiki.",
@@ -839,11 +844,13 @@
     },
     "size": {
       "label": "Tamanho do tabuleiro",
-      "dimensions": "{{size}}×{{size}}",
-      "shrinkTitle": "Reduzir para {{size}}×{{size}}?",
+      "rows": "Linhas",
+      "columns": "Colunas",
+      "dimensions": "{{rows}}×{{columns}}",
+      "shrinkTitle": "Reduzir para {{rows}}×{{columns}}?",
       "shrinkConfirm": "Reduzir e remover",
-      "shrinkConfirmation_one": "{{count}} card está fora da área {{size}}×{{size}} e será removido do rascunho: {{names}}. Nada é salvo até você salvar o tabuleiro.",
-      "shrinkConfirmation_other": "{{count}} cards estão fora da área {{size}}×{{size}} e serão removidos do rascunho: {{names}}. Nada é salvo até você salvar o tabuleiro."
+      "shrinkConfirmation_one": "{{count}} card está fora da área {{rows}}×{{columns}} e será removido do rascunho: {{names}}. Nada é salvo até você salvar o tabuleiro.",
+      "shrinkConfirmation_other": "{{count}} cards estão fora da área {{rows}}×{{columns}} e serão removidos do rascunho: {{names}}. Nada é salvo até você salvar o tabuleiro."
     },
     "bonuses": {
       "row": "Bônus de linha",
