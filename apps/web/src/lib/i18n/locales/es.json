@@ -95,6 +95,7 @@
       "close": "Cerrar detalle",
       "prompt": "Selecciona una casilla para ver los drops aceptados y cómo se completa.",
       "perDrop": "Cada drop aceptado da su progreso en puntos, hasta <strong>{{points}} pts</strong> para el equipo. Los drops después del tope no dan puntos.",
+      "collectsBoardDrops": "También cuenta estos drops cuando se aceptan en otras casillas.",
       "completes": "Se completa cuando el progreso llega a <strong>{{requirement}}</strong>. Vale <strong>{{points}} pts una sola vez</strong> — el progreso extra no da puntos.",
       "drops": "Drops aceptados ({{count}})",
       "weightHint": "peso = progreso",
@@ -611,6 +612,8 @@
       "fallbackImage": "Sin imagen: se usará el escudo por defecto.",
       "requiresPreverification": "Requiere preverificación",
       "requiresPreverificationHint": "Los jugadores envían una captura inicial de esta carta antes de que se acepten sus drops. Describe abajo qué debe mostrar.",
+      "collectsBoardDrops": "También cuenta drops de otras casillas",
+      "collectsBoardDropsHint": "Solo en la fila bonus: un drop aceptado en otra casilla también cuenta aquí cuando esta carta tiene el mismo ítem (mascotas, megararos). El jugador lo envía una sola vez.",
       "preverificationNote": "Instrucciones de la preverificación",
       "preverificationNotePlaceholder": "p. ej. Haz una captura de tu KC de Theatre of Blood antes de tu primera raid del evento.",
       "categories": "Categorías"

@@ -378,3 +378,56 @@ async def test_per_drop_bonus_card_scores_drops_up_to_the_board_cap(
     assert (score.bonus_points, score.total, score.bonus_scoring) == (3, 3, "per_drop")
     points = {player.display_name: player.contribution for player in ranking.players}
     assert points == {"Holy Hal": 2, "Prayer Pete": 1}
+
+
+def with_pets_bonus_card(document: dict[str, Any], collects: bool) -> dict[str, Any]:
+    """A per-drop "Pets" bonus card (cap 20) listing the grid's "Rare" item, worth 3 there."""
+    pets = {
+        "position": 10,
+        "row": 4,
+        "column": 1,
+        "bonus": True,
+        "card": {
+            "tile_score": 0,
+            "completion_requirement": 1,
+            "collects_board_drops": collects,
+            "drops": [{"key": "pet-rare", "name": "rare", "progress_weight": 3}],
+        },
+    }
+    return {
+        **document,
+        "bonus_slots": 1,
+        "bonus_scoring": "per_drop",
+        "bonus_cap": 20,
+        "positions": [*document["positions"], pets],
+    }
+
+
+@pytest.mark.parametrize(("collects", "bonus_points"), [(True, 3), (False, 0)])
+async def test_a_drop_on_a_grid_tile_also_counts_on_a_collecting_bonus_card(
+    deps: dict[str, Any], collects: bool, bonus_points: int
+) -> None:
+    deps["boards"].get_by_event.return_value = with_pets_bonus_card(board(), collects)
+    pet = accepted(SA, HAL, 1, 2)
+    deps["service"]._submissions.accepted_drops.return_value = [pet]
+    deps["service"]._submissions.recent_accepted_drops.return_value = [recent(pet, ACCEPTED_AT)]
+    deps["players"].page.return_value = ([roster_row(HAL, "Holy Hal", "captain")], 1)
+
+    score = await deps["service"].own_team(str(EVENT_ID), USER)
+    home = await deps["service"].own_team_home(str(EVENT_ID), USER)
+
+    assert (score.tiles[0].complete, score.tile_points) == (True, 10)
+    assert score.bonus_points == bonus_points
+    assert home.members[0].drop_count == 1
+    assert home.members[0].points == 10 + bonus_points
+    assert home.recent_drops[0].points == 10 + bonus_points
+
+
+async def test_a_drop_on_the_collecting_card_itself_counts_once(deps: dict[str, Any]) -> None:
+    deps["boards"].get_by_event.return_value = with_pets_bonus_card(board(), collects=True)
+    direct = {**accepted(SA, HAL, 10), "drop_key": "pet-rare", "drop_name": "rare"}
+    deps["service"]._submissions.accepted_drops.return_value = [direct]
+
+    score = await deps["service"].own_team(str(EVENT_ID), USER)
+
+    assert (score.bonus_points, score.tile_points) == (3, 0)

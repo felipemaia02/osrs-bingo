@@ -1,4 +1,4 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from fractions import Fraction
@@ -30,6 +30,7 @@ from app.modules.scoring.engine import (
     decimal,
     drop_shares,
     max_total,
+    same_item,
     score_team,
 )
 from app.modules.scoring.estimates import card_estimate
@@ -130,7 +131,7 @@ class ScoringService:
         team_drops = [drop for drop in inputs.drops if drop.team_id == team_key]
         points = contributions(inputs.tiles, team_drops)
         drop_counts: dict[str, int] = {}
-        for drop in team_drops:
+        for drop in (drop for drop in team_drops if not drop.shared):
             drop_counts[drop.player_id] = drop_counts.get(drop.player_id, 0) + 1
         documents, _ = await self._players.page(
             event_id,
@@ -195,13 +196,10 @@ class ScoringService:
         if missing:
             extra = await self._players.get_many(missing)
             names = {**names, **{str(key): value["display_name"] for key, value in extra.items()}}
-        shares = dict(
-            zip(
-                (drop.submission_id for drop in inputs.drops),
-                drop_shares(inputs.tiles, inputs.drops),
-                strict=True,
-            )
-        )
+        # A submission's points include its copies on collecting bonus cards (088).
+        shares: dict[str, Fraction] = {}
+        for drop, share in zip(inputs.drops, drop_shares(inputs.tiles, inputs.drops), strict=True):
+            shares[drop.submission_id] = shares.get(drop.submission_id, Fraction(0)) + share
         rows = []
         for document in documents:
             # Drops no longer on the card (036) have no share and gave nothing.
@@ -357,20 +355,33 @@ class ScoringService:
         # A square fixed during the event (036) scores every accepted drop with its card's
         # current weight; drops no longer on the card stop counting.
         weights = current_weights(positions)
-        drops = [
-            AcceptedDrop(
+        card_drops = {
+            (item["position"], drop["key"]): drop
+            for item in positions
+            for drop in item["card"].get("drops", [])
+        }
+        collectors = [
+            item
+            for item in positions
+            if item.get("bonus") and item["card"].get("collects_board_drops")
+        ]
+        drops: list[AcceptedDrop] = []
+        for document in await self._submissions.accepted_drops(event["_id"]):
+            key = (document["position"], document["drop_key"] or "")
+            if key not in weights:
+                continue
+            accepted = AcceptedDrop(
                 team_id=str(document["team_id"]),
                 player_id=str(document["player_id"]),
                 position=document["position"],
-                drop_key=document["drop_key"] or "",
+                drop_key=key[1],
                 drop_name=document["drop_name"] or "",
-                weight=weights[(document["position"], document["drop_key"] or "")],
+                weight=weights[key],
                 quantity=document["quantity"],
                 submission_id=str(document["_id"]),
             )
-            for document in await self._submissions.accepted_drops(event["_id"])
-            if (document["position"], document["drop_key"] or "") in weights
-        ]
+            # Right after the original, so a bonus cap still follows submission order (087).
+            drops.extend([accepted, *shared_copies(accepted, card_drops[key], collectors)])
         return ScoringInputs(
             event=event,
             tiles=tiles,
@@ -474,6 +485,32 @@ def to_tile(item: dict[str, Any], bonus_scoring: BonusScoring, cap: Decimal) -> 
         requirement=decimal(item["card"]["completion_requirement"]),
         bonus=bonus,
     )
+
+
+def shared_copies(
+    accepted: AcceptedDrop, card_drop: dict[str, Any], collectors: list[dict[str, Any]]
+) -> list[AcceptedDrop]:
+    """The accepted drop again on every other bonus card that collects board drops and lists
+    the same item, with that card's weight (088)."""
+    copies = []
+    for item in collectors:
+        if item["position"] == accepted.position:
+            continue
+        match = next(
+            (drop for drop in item["card"].get("drops", []) if same_item(card_drop, drop)), None
+        )
+        if match is not None:
+            copies.append(
+                replace(
+                    accepted,
+                    position=item["position"],
+                    drop_key=match["key"],
+                    drop_name=match["name"],
+                    weight=decimal(match["progress_weight"]),
+                    shared=True,
+                )
+            )
+    return copies
 
 
 def current_weights(positions: list[dict[str, Any]]) -> dict[tuple[int, str], Decimal]:

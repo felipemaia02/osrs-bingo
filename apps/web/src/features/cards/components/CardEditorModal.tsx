@@ -299,6 +299,18 @@ export function CardEditorModal({ card, onSaved, onClose }: CardEditorModalProps
                 />
               </Field>
             )}
+            <label className="flex items-start gap-2.5 text-[13px]">
+              <input
+                type="checkbox"
+                checked={form.collectsBoardDrops}
+                onChange={(event) => update('collectsBoardDrops', event.target.checked)}
+                className="mt-0.5 size-[18px] shrink-0 accent-rs-gold"
+              />
+              <span className="flex flex-col gap-0.5">
+                <strong>{t('cards.form.collectsBoardDrops')}</strong>
+                <span className="text-rs-muted">{t('cards.form.collectsBoardDropsHint')}</span>
+              </span>
+            </label>
           </div>
           <Field label={t('cards.form.changeReason')} wide>
             <input

@@ -40,6 +40,8 @@ export interface CardForm {
   artwork: CardArtwork | null
   ruleNote: string
   requiresPreverification: boolean
+  /** Feature 088: in the bonus row, drops accepted on other tiles also count here. */
+  collectsBoardDrops: boolean
   categories: CardCategory[]
   /** WOM boss metric whose EHB rate filled kills per hour (feature 060). */
   ehbBoss: string
@@ -86,6 +88,7 @@ export function emptyForm(): CardForm {
     artwork: null,
     ruleNote: '',
     requiresPreverification: false,
+    collectsBoardDrops: false,
     categories: [],
     ehbBoss: '',
     killsPerHour: '',
@@ -179,6 +182,7 @@ export function cardToForm(card: CardSummary): CardForm {
     artwork: revision.artwork ?? null,
     ruleNote: revision.rule_note ?? '',
     requiresPreverification: revision.requires_preverification ?? false,
+    collectsBoardDrops: revision.collects_board_drops ?? false,
     categories: revision.categories ?? [],
     ehbBoss: revision.ehb_boss ?? '',
     killsPerHour: revision.kills_per_hour ? String(revision.kills_per_hour) : '',
@@ -255,6 +259,7 @@ export function toRevisionPayload(form: CardForm): CardRevisionPayload | null {
     fallback_image_accepted: !form.wikiImage && !form.artwork,
     rule_note: form.ruleNote || null,
     requires_preverification: form.requiresPreverification,
+    collects_board_drops: form.collectsBoardDrops,
     categories: form.categories,
     ehb_boss: form.hasTimeEstimate ? form.ehbBoss || null : null,
     kills_per_hour: form.hasTimeEstimate ? positiveOrNull(form.killsPerHour) : null,

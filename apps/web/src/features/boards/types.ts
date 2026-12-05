@@ -24,6 +24,7 @@ export interface BoardCardSnapshot {
   rule_note: string | null
   provenance: CardProvenance
   requires_preverification?: boolean
+  collects_board_drops?: boolean
   categories?: CardCategory[]
   kills_per_hour?: number | null
   /** Expected kills and hours for the whole tile (feature 060). */

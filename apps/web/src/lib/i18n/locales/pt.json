@@ -95,6 +95,7 @@
       "close": "Fechar detalhes",
       "prompt": "Selecione um tile para ver os drops aceitos e como ele é completado.",
       "perDrop": "Cada drop aceito dá o progresso dele em pontos, até <strong>{{points}} pts</strong> pro time. Drops depois do teto não dão pontos.",
+      "collectsBoardDrops": "Também conta esses drops quando são aceitos em outros tiles.",
       "completes": "Completa quando o progresso chega a <strong>{{requirement}}</strong>. Vale <strong>{{points}} pts uma única vez</strong> — progresso extra não dá pontos.",
       "drops": "Drops aceitos ({{count}})",
       "weightHint": "peso = progresso",
@@ -611,6 +612,8 @@
       "fallbackImage": "Sem imagem: o escudo padrão será usado.",
       "requiresPreverification": "Exige pré-verificação",
       "requiresPreverificationHint": "Os jogadores enviam um screenshot inicial deste card antes de os drops serem aceitos. Descreva abaixo o que ele precisa mostrar.",
+      "collectsBoardDrops": "Também conta drops de outros tiles",
+      "collectsBoardDropsHint": "Só na linha bônus: um drop aceito em outro tile também conta aqui quando este card tem o mesmo item (pets, megarares). O jogador envia uma vez só.",
       "preverificationNote": "Instruções da pré-verificação",
       "preverificationNotePlaceholder": "ex.: Tire um print do seu KC de Theatre of Blood antes da primeira raid do evento.",
       "categories": "Categorias"

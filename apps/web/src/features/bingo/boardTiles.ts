@@ -33,6 +33,7 @@ export function boardToTiles(
       points: perDrop ? cap : card.tile_score,
       requirement: perDrop ? cap : card.completion_requirement,
       perDrop,
+      collectsBoardDrops: Boolean(bonus) && Boolean(card.collects_board_drops),
       drops: card.drops,
       ruleNote: card.rule_note,
       requiresPreverification: card.requires_preverification ?? false,

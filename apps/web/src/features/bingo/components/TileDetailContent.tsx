@@ -73,6 +73,9 @@ export function TileDetailContent({
             components={{ strong: <strong /> }}
           />
         </p>
+        {tile.collectsBoardDrops && (
+          <p className="m-0 text-[13px] text-rs-muted">{t('board.panel.collectsBoardDrops')}</p>
+        )}
         {tile.estimate && tile.estimate.kills !== null && (
           <p className="m-0 text-[13px]" title={t('estimate.disclaimer')}>
             {t('estimate.fullTile')} <EstimateText estimate={tile.estimate} />

@@ -132,6 +132,7 @@ export interface CardRevision {
   fallback_image_accepted: boolean
   rule_note: string | null
   requires_preverification?: boolean
+  collects_board_drops?: boolean
   categories?: CardCategory[]
   ehb_boss?: string | null
   kills_per_hour?: number | null
@@ -171,6 +172,7 @@ export interface CardRevisionPayload {
   fallback_image_accepted: boolean
   rule_note: string | null
   requires_preverification: boolean
+  collects_board_drops: boolean
   categories: CardCategory[]
   ehb_boss: string | null
   kills_per_hour: number | null

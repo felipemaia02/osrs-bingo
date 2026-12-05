@@ -174,6 +174,8 @@ class CardRevisionFields(BaseModel):
     rule_note: str | None = Field(default=None, max_length=2000)
     # Players must have an accepted pre-verification before drops of this card count.
     requires_preverification: bool = False
+    # Feature 088: in the bonus row, drops accepted on other tiles also count here.
+    collects_board_drops: bool = False
     categories: list[CardCategory] = Field(default_factory=list, max_length=len(CardCategory))
     # Feature 060: the WOM boss whose EHB rate suggested `kills_per_hour` (editable by the admin).
     ehb_boss: str | None = Field(default=None, max_length=64, pattern=r"^[a-z0-9_]+$")

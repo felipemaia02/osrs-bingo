@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { newDropRow, toAcceptedDrops } from '../../src/features/cards/cardForm'
+import {
+  emptyForm,
+  newDropRow,
+  toAcceptedDrops,
+  toRevisionPayload,
+} from '../../src/features/cards/cardForm'
 
 describe('toAcceptedDrops keys', () => {
   it('makes a key from the name of a new drop', () => {
@@ -18,5 +23,15 @@ describe('toAcceptedDrops keys', () => {
       newDropRow({ name: "Tumeken's guardian" }),
     ])
     expect(drops.map((drop) => drop.key)).toEqual(['tumeken-s-guardian', 'tumeken-s-guardian-2'])
+  })
+})
+
+describe('collects board drops (088)', () => {
+  it('is off by default and saved when ticked', () => {
+    const form = { ...emptyForm(), name: 'Pets', drops: [newDropRow({ name: 'Olmlet' })] }
+    expect(toRevisionPayload(form)?.collects_board_drops).toBe(false)
+    expect(toRevisionPayload({ ...form, collectsBoardDrops: true })?.collects_board_drops).toBe(
+      true,
+    )
   })
 })

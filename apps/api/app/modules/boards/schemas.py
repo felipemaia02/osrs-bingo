@@ -92,6 +92,7 @@ class BoardCardSnapshot(BaseModel):
     rule_note: str | None
     provenance: CardProvenance
     requires_preverification: bool = False
+    collects_board_drops: bool = False
     categories: list[CardCategory] = Field(default_factory=list)
     ehb_boss: str | None = None
     kills_per_hour: float | None = None

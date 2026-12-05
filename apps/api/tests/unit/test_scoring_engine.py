@@ -12,6 +12,7 @@ from app.modules.scoring.engine import (
     drop_points,
     drop_shares,
     max_total,
+    same_item,
     score_team,
 )
 
@@ -212,3 +213,12 @@ def test_per_drop_shares_stop_at_the_cap_per_team_in_order() -> None:
 def test_max_total_counts_a_per_drop_card_as_its_cap() -> None:
     tiles = [*grid(3), per_drop_card(cap=20)]
     assert max_total(tiles, 3, LineBonuses(row=None, column=None)) == Decimal(9 * 10 + 20)
+
+
+def test_same_item_by_id_or_by_name_when_both_accept_any_version() -> None:
+    guardian = {"name": "Tumeken's guardian", "item_ids": [27352], "match_by_name": True}
+    assert same_item(guardian, {"name": "Pet (ToA)", "item_ids": [27352]})
+    assert same_item(guardian, {"name": "TUMEKEN'S GUARDIAN", "item_ids": []})
+    assert not same_item(guardian, {"name": "Tumeken's shadow", "item_ids": [27275]})
+    one_version = {"name": "Tumeken's guardian", "item_ids": [1], "match_by_name": False}
+    assert not same_item(guardian, one_version)

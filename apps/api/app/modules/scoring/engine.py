@@ -15,6 +15,9 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from decimal import Decimal
 from fractions import Fraction
+from typing import Any
+
+from app.modules.items.names import normalize_name
 
 ZERO = Decimal(0)
 
@@ -47,6 +50,8 @@ class AcceptedDrop:
     weight: Decimal
     quantity: int
     submission_id: str = ""
+    # Feature 088: a copy of an accepted drop on a bonus card that collects board drops.
+    shared: bool = False
 
 
 @dataclass(frozen=True)
@@ -191,6 +196,17 @@ def closest_lines(
     ]
     candidates.sort(key=lambda item: (item.total - item.completed, item.axis != "row", item.line))
     return candidates[:limit]
+
+
+def same_item(first: dict[str, Any], second: dict[str, Any]) -> bool:
+    """Two card drops name the same item (088), as DropTracker matches them (030/033): an item
+    ID in common, or the same name when both accept any version (or have no item IDs)."""
+    if set(first.get("item_ids") or []) & set(second.get("item_ids") or []):
+        return True
+    by_name = all(
+        drop.get("match_by_name", True) or not drop.get("item_ids") for drop in (first, second)
+    )
+    return by_name and normalize_name(first.get("name")) == normalize_name(second.get("name"))
 
 
 def drop_points(tile: Tile | None, weight: Decimal, quantity: int) -> Fraction:

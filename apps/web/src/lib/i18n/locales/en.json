@@ -95,6 +95,7 @@
       "close": "Close detail",
       "prompt": "Select a tile to see its accepted drops and how it is completed.",
       "perDrop": "Every accepted drop gives its progress as points, up to <strong>{{points}} pts</strong> for the team. Drops past the cap give nothing.",
+      "collectsBoardDrops": "Also counts these drops when they're accepted on other tiles.",
       "completes": "Completes when progress reaches <strong>{{requirement}}</strong>. Worth <strong>{{points}} pts only once</strong> — extra progress gives no points.",
       "drops": "Accepted drops ({{count}})",
       "weightHint": "weight = progress",
@@ -611,6 +612,8 @@
       "fallbackImage": "No image: the fallback shield will be used.",
       "requiresPreverification": "Requires pre-verification",
       "requiresPreverificationHint": "Players send a starting screenshot for this card before their drops can be accepted. Describe below what it must show.",
+      "collectsBoardDrops": "Also counts drops from other tiles",
+      "collectsBoardDropsHint": "Only in the bonus row: a drop accepted on another tile also counts here when this card lists the same item (pets, megarares). Players submit it once.",
       "preverificationNote": "Pre-verification instructions",
       "preverificationNotePlaceholder": "e.g. Screenshot your Theatre of Blood KC before your first raid of the event.",
       "categories": "Categories"

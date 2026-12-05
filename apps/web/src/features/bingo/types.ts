@@ -50,6 +50,8 @@ export interface Tile {
   bonus: boolean
   /** Per-drop bonus card (087): every drop gives points up to `points` (the board's cap). */
   perDrop?: boolean
+  /** Bonus card that also counts drops accepted on other tiles (088). */
+  collectsBoardDrops?: boolean
   /** Present only for players on a team in an active or finished event. */
   progress?: TileProgress | null
   imageUrl?: string | null

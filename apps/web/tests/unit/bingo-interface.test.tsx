@@ -281,6 +281,11 @@ describe('Board v2', () => {
       expect(tiles[0].perDrop).toBe(false)
       expect([bonus.perDrop, bonus.points, bonus.requirement]).toEqual([true, 20, 20])
       expect(bonus.progress).toMatchObject({ value: 20, requirement: 20, perDrop: true })
+      expect(bonus.collectsBoardDrops).toBe(false)
+      const collecting = { ...bonusCard, card: { ...bonusCard.card, collects_board_drops: true } }
+      const withPets = { ...board, positions: [...base.positions, collecting] }
+      const pets = boardToTiles(withPets)
+      expect(pets[pets.length - 1].collectsBoardDrops).toBe(true)
     })
 
     it('combines search with the difficulty filter and builds initials', () => {
