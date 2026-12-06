@@ -35,6 +35,7 @@ export function boardToTiles(
       perDrop,
       collectsBoardDrops: Boolean(bonus) && Boolean(card.collects_board_drops),
       drops: card.drops,
+      description: card.description,
       ruleNote: card.rule_note,
       requiresPreverification: card.requires_preverification ?? false,
       preverification:

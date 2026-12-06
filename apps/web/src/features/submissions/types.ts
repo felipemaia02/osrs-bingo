@@ -99,7 +99,7 @@ export interface TileHistory {
   items: TileHistoryItem[]
 }
 
-export type ReviewStatus = 'pending' | 'accepted'
+export type ReviewStatus = 'pending' | 'accepted' | 'rejected'
 
 export interface ReviewQueue {
   items: ReviewItem[]

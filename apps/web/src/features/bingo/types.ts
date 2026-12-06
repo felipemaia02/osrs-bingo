@@ -42,6 +42,8 @@ export interface Tile {
   points: number
   requirement: number
   drops: AcceptedDrop[]
+  /** The card's description, shown in the tile panel (feature 096). */
+  description: string | null
   ruleNote: string | null
   requiresPreverification: boolean
   /** Only for players who can submit, on tiles that need a pre-verification (062). */

@@ -1110,7 +1110,8 @@
     "statusFilter": "Submission status",
     "statuses": {
       "pending": "Pending",
-      "accepted": "Accepted"
+      "accepted": "Accepted",
+      "rejected": "Rejected"
     },
     "search": "Search player or item",
     "latestFirst": "Latest first",
@@ -1122,7 +1123,9 @@
     "paginationPage": "{{start}}–{{end}} of {{total}} · {{size}} per page",
     "paginationShort": "{{start}}–{{end}} of {{total}}",
     "previousPage": "Previous page",
-    "nextPage": "Next page"
+    "nextPage": "Next page",
+    "emptyRejected": "No rejected submissions match.",
+    "rejectedBy": "Rejected by {{name}} · Reason: {{reason}}"
   },
   "score": {
     "tileComplete": "Complete +{{points}}",

@@ -66,7 +66,8 @@ export function ReviewPage() {
   const selected = items[index] ?? null
   lastIndex.current = index
   const busy = actions.accept.isPending || actions.reject.isPending || actions.revert.isPending
-  const reverting = status === 'accepted'
+  // Feature 096: rejected submissions are browsed read-only.
+  const browsing = status !== 'pending'
   const showList = isDesktop || selectedId === null
 
   useEffect(() => {
@@ -144,14 +145,14 @@ export function ReviewPage() {
       const key = event.key.toLowerCase()
       if (key === 'j') select(pageStart + index + 1)
       else if (key === 'k') select(pageStart + index - 1)
-      else if (key === 'a' && selected && !busy && !selected.own_submission && !reverting) {
+      else if (key === 'a' && selected && !busy && !selected.own_submission && !browsing) {
         const waiting =
           (selected.kind === 'drop' &&
             selected.requires_preverification &&
             selected.preverification_status !== 'accepted') ||
           Boolean(selected.drop_removed)
         if (!waiting) accept()
-      } else if (key === 'r') {
+      } else if (key === 'r' && status !== 'rejected') {
         event.preventDefault()
         reasonRef.current?.focus()
       } else return
@@ -251,6 +252,7 @@ export function ReviewPage() {
                       label: `${t('review.statuses.pending')} ${counts?.pending ?? 0}`,
                     },
                     { value: 'accepted', label: t('review.statuses.accepted') },
+                    { value: 'rejected', label: t('review.statuses.rejected') },
                   ]}
                 />
               )}
@@ -263,7 +265,7 @@ export function ReviewPage() {
                   resetPage()
                 }}
                 options={
-                  reverting
+                  browsing
                     ? [
                         { value: 'all', label: t('review.filters.all') },
                         { value: 'preverification', label: t('review.filters.preverification') },
@@ -285,7 +287,7 @@ export function ReviewPage() {
                       ]
                 }
               />
-              {reverting && (
+              {browsing && (
                 <input
                   type="search"
                   value={search}
@@ -299,12 +301,18 @@ export function ReviewPage() {
                 />
               )}
               <span className="ml-auto text-[13px] text-rs-muted">
-                {t(reverting ? 'review.latestFirst' : 'review.oldestFirst')}
+                {t(browsing ? 'review.latestFirst' : 'review.oldestFirst')}
               </span>
             </div>
             {!items.length ? (
               <p className="m-0 rounded border border-rs-border bg-rs-surface p-8 text-center text-rs-muted">
-                {t(reverting ? 'review.emptyAccepted' : 'review.empty')}
+                {t(
+                  status === 'accepted'
+                    ? 'review.emptyAccepted'
+                    : status === 'rejected'
+                      ? 'review.emptyRejected'
+                      : 'review.empty',
+                )}
               </p>
             ) : (
               <div className="flex flex-col items-start gap-4 md:flex-row">

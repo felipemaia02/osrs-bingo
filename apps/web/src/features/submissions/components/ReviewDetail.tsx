@@ -63,6 +63,8 @@ export function ReviewDetail({
   const removed = Boolean(item.drop_removed)
   const rejectReady = reason !== '' && (reason !== 'other' || note.trim() !== '')
   const reverting = mode === 'accepted'
+  // Feature 096: a rejected submission is only shown, never decided again here.
+  const rejected = mode === 'rejected'
   const duplicates = item.possible_duplicates?.length ?? 0
   const payload = (): RejectPayload | null =>
     reason ? { reason, note: reason === 'other' ? note.trim() : null } : null
@@ -206,12 +208,23 @@ export function ReviewDetail({
               {t('review.dropRemoved')}
             </p>
           )}
-          {waiting && !reverting && (
+          {rejected && (
+            <p className="m-0 rounded-[3px] border border-rs-danger/70 bg-rs-danger-bg px-3 py-2 text-[13px]">
+              {t('review.rejectedBy', {
+                name: item.reviewer_name ?? '—',
+                reason: item.rejection_reason
+                  ? t(`submissions.reasons.${item.rejection_reason}`)
+                  : '—',
+              })}
+              {item.rejection_note && <> · {item.rejection_note}</>}
+            </p>
+          )}
+          {waiting && mode === 'pending' && (
             <p className="m-0 rounded-[3px] border border-rs-border-strong bg-rs-warning-bg px-3 py-2 text-[13px]">
               {t('review.waitingPreverification')}
             </p>
           )}
-          {item.own_submission ? (
+          {rejected ? null : item.own_submission ? (
             <p className="m-0 rounded-[3px] border border-rs-info bg-rs-info-bg px-3 py-2 text-[13px] text-rs-info-banner-text">
               {t('review.ownSubmission')}
             </p>
@@ -273,7 +286,7 @@ export function ReviewDetail({
                 {t('review.revert.action')}
               </Button>
             )}
-            {!item.own_submission && !reverting && (
+            {!item.own_submission && mode === 'pending' && (
               <>
                 <Button variant="success" onClick={onAccept} disabled={busy || waiting || removed}>
                   <CheckOutlinedIcon fontSize="small" aria-hidden="true" />

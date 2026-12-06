@@ -685,6 +685,37 @@ describe('Drop review', () => {
     ).toBeInTheDocument()
   })
 
+  it('browses rejected submissions read-only with the reason (096)', async () => {
+    vi.mocked(fetchReviewQueue).mockImplementation(async (_event, _kind, _limit, status) => ({
+      items:
+        status === 'rejected'
+          ? [
+              reviewItem({
+                id: 'rej-1',
+                status: 'rejected',
+                reviewer_name: 'felps_',
+                rejection_reason: 'duplicate',
+              }),
+            ]
+          : [],
+      total: status === 'rejected' ? 1 : 0,
+      offset: 0,
+      limit: 25,
+      counts: { pending: 0, pending_preverification: 0, pending_drop: 0 },
+    }))
+    const user = userEvent.setup()
+    renderApp(<ReviewPage />, '/admin/review')
+
+    await user.click(await screen.findByRole('button', { name: 'Rejected' }))
+    const detail = await screen.findByRole('region', { name: 'Selected submission' })
+    expect(within(detail).getByText(/Rejected by felps_ · Reason:/)).toBeInTheDocument()
+    expect(within(detail).queryByRole('button', { name: /^Accept/ })).toBeNull()
+    expect(within(detail).queryByRole('button', { name: /^Reject/ })).toBeNull()
+    expect(within(detail).queryByRole('button', { name: 'Revert' })).toBeNull()
+    expect(fetchReviewQueue).toHaveBeenLastCalledWith('event-1', null, 25, 'rejected', '', 0)
+    expect(screen.getByRole('searchbox', { name: 'Search player or item' })).toBeInTheDocument()
+  })
+
   it('pages through a long queue and crosses pages with J/K (095)', async () => {
     const TOTAL = 30
     vi.mocked(fetchReviewQueue).mockImplementation(

@@ -68,6 +68,9 @@ export function TileDetailContent({
             })}
           </p>
         )}
+        {tile.description && (
+          <p className="m-0 whitespace-pre-line text-[13px]">{tile.description}</p>
+        )}
         <p className="m-0 rounded-[3px] border border-rs-border/60 bg-rs-inset px-3 py-2.5 text-[13px]">
           <Trans
             i18nKey={tile.perDrop ? 'board.panel.perDrop' : 'board.panel.completes'}

@@ -1110,7 +1110,8 @@
     "statusFilter": "Status do envio",
     "statuses": {
       "pending": "Pendentes",
-      "accepted": "Aceitos"
+      "accepted": "Aceitos",
+      "rejected": "Rejeitados"
     },
     "search": "Buscar jogador ou item",
     "latestFirst": "Mais recentes primeiro",
@@ -1122,7 +1123,9 @@
     "paginationPage": "{{start}}–{{end}} de {{total}} · {{size}} por página",
     "paginationShort": "{{start}}–{{end}} de {{total}}",
     "previousPage": "Página anterior",
-    "nextPage": "Próxima página"
+    "nextPage": "Próxima página",
+    "emptyRejected": "Nenhum envio rejeitado encontrado.",
+    "rejectedBy": "Rejeitado por {{name}} · Motivo: {{reason}}"
   },
   "score": {
     "tileComplete": "Completo +{{points}}",
