@@ -4,6 +4,7 @@ import ExpandMoreOutlinedIcon from '@mui/icons-material/ExpandMoreOutlined'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { AppShell } from '../../../components/common/AppShell'
+import { Button } from '../../../components/ui/Button'
 import { SegmentedControl } from '../../../components/ui/SegmentedControl'
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue'
 import { useIsDesktop } from '../../../hooks/useIsDesktop'
@@ -12,7 +13,7 @@ import { ReviewDetail } from '../components/ReviewDetail'
 import { ReviewList } from '../components/ReviewList'
 import { submissionErrorKey } from '../errors'
 import { useReviewAccess } from '../hooks/useReviewAccess'
-import { useReviewActions, useReviewQueue } from '../hooks/useSubmissions'
+import { REVIEW_PAGE_SIZE, useReviewActions, useReviewQueue } from '../hooks/useSubmissions'
 import type { RejectPayload, ReviewStatus, SubmissionKind } from '../types'
 
 type KindFilter = SubmissionKind | 'all'
@@ -40,7 +41,9 @@ export function ReviewPage() {
   const [status, setStatus] = useState<ReviewStatus>('pending')
   const [search, setSearch] = useState('')
   const term = useDebouncedValue(search, SEARCH_DELAY_MS)
-  const queue = useReviewQueue(eventId, kind === 'all' ? null : kind, status, term)
+  // Feature 095: the queue is browsed one page at a time.
+  const [offset, setOffset] = useState(0)
+  const queue = useReviewQueue(eventId, kind === 'all' ? null : kind, status, term, offset)
   const pendingCounts = useReviewQueue(eventId, null).data?.counts
   const actions = useReviewActions()
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -48,8 +51,14 @@ export function ReviewPage() {
   const [feedback, setFeedback] = useState<string | null>(null)
   const reasonRef = useRef<HTMLSelectElement>(null)
   const lastIndex = useRef(0)
+  // Position to open once another page arrives (Previous/Next across pages).
+  const [pendingIndex, setPendingIndex] = useState<number | null>(null)
 
   const items = queue.data?.items ?? []
+  const total = queue.data?.total ?? 0
+  const changingPage = queue.isPlaceholderData
+  // The page on screen (the previous one stays visible while another loads).
+  const pageStart = queue.data?.offset ?? offset
   const foundIndex = items.findIndex((item) => item.id === selectedId)
   // After a decision the item leaves the queue: keep the same place in the list.
   const index =
@@ -60,11 +69,40 @@ export function ReviewPage() {
   const reverting = status === 'accepted'
   const showList = isDesktop || selectedId === null
 
+  useEffect(() => {
+    // The page emptied (its last submissions were decided): show the last page with items.
+    if (!queue.data || changingPage || offset === 0 || offset < queue.data.total) return
+    setOffset(Math.max(0, Math.ceil(queue.data.total / REVIEW_PAGE_SIZE) - 1) * REVIEW_PAGE_SIZE)
+  }, [queue.data, changingPage, offset])
+
+  useEffect(() => {
+    if (pendingIndex === null || !queue.data || changingPage) return
+    const pageItems = queue.data.items
+    setSelectedId(pageItems[Math.min(pendingIndex, pageItems.length - 1)]?.id ?? null)
+    setPendingIndex(null)
+  }, [pendingIndex, queue.data, changingPage])
+
+  const resetPage = () => changePage(0)
+
+  function changePage(next: number) {
+    setSelectedId(null)
+    setPendingIndex(null)
+    lastIndex.current = 0
+    setOffset(next)
+  }
+
+  /** Opens the submission at a position of the whole queue, loading its page when needed. */
   function select(position: number) {
-    const next = items[position]
-    if (!next) return
-    setSelectedId(next.id)
+    if (changingPage || position < 0 || position >= total) return
     setError(null)
+    const page = Math.floor(position / REVIEW_PAGE_SIZE) * REVIEW_PAGE_SIZE
+    if (page === pageStart) {
+      const next = items[position - pageStart]
+      if (next) setSelectedId(next.id)
+      return
+    }
+    setOffset(page)
+    setPendingIndex(position - page)
   }
 
   async function decide(run: () => Promise<unknown>, messageKey: string) {
@@ -104,8 +142,8 @@ export function ReviewPage() {
       // A modal (screenshot viewer, confirmations) owns the keyboard (056).
       if (document.querySelector('[role="dialog"][aria-modal="true"]')) return
       const key = event.key.toLowerCase()
-      if (key === 'j') select(index + 1)
-      else if (key === 'k') select(index - 1)
+      if (key === 'j') select(pageStart + index + 1)
+      else if (key === 'k') select(pageStart + index - 1)
       else if (key === 'a' && selected && !busy && !selected.own_submission && !reverting) {
         const waiting =
           (selected.kind === 'drop' &&
@@ -157,7 +195,7 @@ export function ReviewPage() {
                   value={eventId ?? ''}
                   onChange={(change) => {
                     setChosenEventId(change.target.value)
-                    setSelectedId(null)
+                    resetPage()
                   }}
                   className="min-h-11 w-full appearance-none rounded-[3px] border border-rs-border bg-rs-inset pl-3 pr-9 text-base text-rs-text md:min-h-10 md:text-sm"
                 >
@@ -204,7 +242,7 @@ export function ReviewPage() {
                   value={status}
                   onChange={(value) => {
                     setStatus(value)
-                    setSelectedId(null)
+                    resetPage()
                     setSearch('')
                   }}
                   options={[
@@ -222,7 +260,7 @@ export function ReviewPage() {
                 value={kind}
                 onChange={(value) => {
                   setKind(value)
-                  setSelectedId(null)
+                  resetPage()
                 }}
                 options={
                   reverting
@@ -253,7 +291,7 @@ export function ReviewPage() {
                   value={search}
                   onChange={(change) => {
                     setSearch(change.target.value)
-                    setSelectedId(null)
+                    resetPage()
                   }}
                   aria-label={t('review.search')}
                   placeholder={t('review.search')}
@@ -280,6 +318,36 @@ export function ReviewPage() {
                         setError(null)
                       }}
                     />
+                    <div
+                      className={`flex items-center justify-between gap-3 border-t border-rs-border p-3 ${isDesktop ? '' : 'flex-col'}`}
+                    >
+                      <span className="text-[13px] text-rs-muted">
+                        {t(isDesktop ? 'review.paginationPage' : 'review.paginationShort', {
+                          start: pageStart + 1,
+                          end: Math.min(pageStart + items.length, total),
+                          total,
+                          size: REVIEW_PAGE_SIZE,
+                        })}
+                      </span>
+                      {(isDesktop || total > REVIEW_PAGE_SIZE) && (
+                        <span className="flex gap-1.5">
+                          <Button
+                            size="sm"
+                            disabled={pageStart === 0 || changingPage}
+                            onClick={() => changePage(Math.max(0, pageStart - REVIEW_PAGE_SIZE))}
+                          >
+                            {t('review.previousPage')}
+                          </Button>
+                          <Button
+                            size="sm"
+                            disabled={pageStart + REVIEW_PAGE_SIZE >= total || changingPage}
+                            onClick={() => changePage(pageStart + REVIEW_PAGE_SIZE)}
+                          >
+                            {t('review.nextPage')}
+                          </Button>
+                        </span>
+                      )}
+                    </div>
                   </section>
                 )}
                 {selected && (isDesktop || selectedId !== null) && (
@@ -297,13 +365,13 @@ export function ReviewPage() {
                     <ReviewDetail
                       key={selected.id}
                       item={selected}
-                      index={index}
-                      total={items.length}
+                      index={pageStart + index}
+                      total={total}
                       busy={busy}
                       error={error}
                       reasonRef={reasonRef}
-                      onPrevious={() => select(index - 1)}
-                      onNext={() => select(index + 1)}
+                      onPrevious={() => select(pageStart + index - 1)}
+                      onNext={() => select(pageStart + index + 1)}
                       onAccept={accept}
                       onReject={reject}
                       mode={status}

@@ -12,7 +12,7 @@ import {
 import type { ReviewStatus, SubmissionKind } from '../types'
 
 const SUBMISSIONS_KEY = ['submissions'] as const
-export const REVIEW_PAGE_SIZE = 50
+export const REVIEW_PAGE_SIZE = 25
 
 export function useOwnSubmissions(eventId: string | null) {
   return useQuery({
@@ -43,11 +43,18 @@ export function useReviewQueue(
   kind: SubmissionKind | null,
   status: ReviewStatus = 'pending',
   search = '',
+  offset = 0,
 ) {
+  const filters = [...SUBMISSIONS_KEY, 'review', eventId, kind, status, search.trim()]
   return useQuery({
-    queryKey: [...SUBMISSIONS_KEY, 'review', eventId, kind, status, search.trim()],
-    queryFn: () => fetchReviewQueue(eventId!, kind, REVIEW_PAGE_SIZE, status, search),
+    queryKey: [...filters, offset],
+    queryFn: () => fetchReviewQueue(eventId!, kind, REVIEW_PAGE_SIZE, status, search, offset),
     enabled: Boolean(eventId),
+    // Feature 095: the current page stays on screen while another page of the same list loads.
+    placeholderData: (previous, previousQuery) =>
+      previousQuery && filters.every((part, at) => previousQuery.queryKey[at] === part)
+        ? previous
+        : undefined,
   })
 }
 

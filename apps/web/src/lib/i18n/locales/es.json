@@ -1118,7 +1118,11 @@
     "dropRemoved": "Este ítem ya no está en esta carta (corregida durante el evento). Solo se puede rechazar.",
     "ownSubmission": "Este envío es tuyo — otro admin lo revisa.",
     "screenshotFromPlayer": "Captura enviada por el jugador.",
-    "teamReviewerDescription": "Revisas los envíos de los otros equipos, nunca los de tu propio equipo."
+    "teamReviewerDescription": "Revisas los envíos de los otros equipos, nunca los de tu propio equipo.",
+    "paginationPage": "{{start}}–{{end}} de {{total}} · {{size}} por página",
+    "paginationShort": "{{start}}–{{end}} de {{total}}",
+    "previousPage": "Página anterior",
+    "nextPage": "Página siguiente"
   },
   "score": {
     "tileComplete": "Completa +{{points}}",

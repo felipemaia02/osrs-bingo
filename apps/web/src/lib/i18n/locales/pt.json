@@ -1118,7 +1118,11 @@
     "dropRemoved": "Este item não está mais neste card (corrigido durante o evento). Só pode ser rejeitado.",
     "ownSubmission": "Este envio é seu — outro admin faz a revisão.",
     "screenshotFromPlayer": "Screenshot enviada pelo jogador.",
-    "teamReviewerDescription": "Você revisa os envios dos outros times, nunca os do seu próprio time."
+    "teamReviewerDescription": "Você revisa os envios dos outros times, nunca os do seu próprio time.",
+    "paginationPage": "{{start}}–{{end}} de {{total}} · {{size}} por página",
+    "paginationShort": "{{start}}–{{end}} de {{total}}",
+    "previousPage": "Página anterior",
+    "nextPage": "Próxima página"
   },
   "score": {
     "tileComplete": "Completo +{{points}}",

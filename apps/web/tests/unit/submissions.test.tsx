@@ -684,4 +684,41 @@ describe('Drop review', () => {
       await screen.findByText('Submission reverted. The player sees the reason.'),
     ).toBeInTheDocument()
   })
+
+  it('pages through a long queue and crosses pages with J/K (095)', async () => {
+    const TOTAL = 30
+    vi.mocked(fetchReviewQueue).mockImplementation(
+      async (_event, _kind, limit, _status, _search, offset = 0) => ({
+        items: Array.from({ length: Math.min(limit, TOTAL - offset) }, (_, at) =>
+          reviewItem({ id: `sub-${offset + at}`, player_name: `Player ${offset + at + 1}` }),
+        ),
+        total: TOTAL,
+        offset,
+        limit,
+        counts: { pending: TOTAL, pending_preverification: 0, pending_drop: TOTAL },
+      }),
+    )
+    const user = userEvent.setup()
+    renderApp(<ReviewPage />, '/admin/review')
+
+    expect(await screen.findByText('1–25 of 30 · 25 per page')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Previous page' })).toBeDisabled()
+    expect(fetchReviewQueue).toHaveBeenLastCalledWith('event-1', null, 25, 'pending', '', 0)
+
+    await user.click(screen.getByRole('button', { name: 'Next page' }))
+    expect(await screen.findByText('26–30 of 30 · 25 per page')).toBeInTheDocument()
+    expect(fetchReviewQueue).toHaveBeenLastCalledWith('event-1', null, 25, 'pending', '', 25)
+    let detail = screen.getByRole('region', { name: 'Selected submission' })
+    expect(within(detail).getByText('26 of 30')).toBeInTheDocument()
+
+    await user.keyboard('k')
+    expect(await screen.findByText('1–25 of 30 · 25 per page')).toBeInTheDocument()
+    detail = await screen.findByRole('region', { name: 'Selected submission' })
+    await waitFor(() => expect(within(detail).getByText('25 of 30')).toBeInTheDocument())
+
+    await user.click(screen.getByRole('button', { name: /^Drops/ }))
+    await waitFor(() =>
+      expect(fetchReviewQueue).toHaveBeenLastCalledWith('event-1', 'drop', 25, 'pending', '', 0),
+    )
+  })
 })

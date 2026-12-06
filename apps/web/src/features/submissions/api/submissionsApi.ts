@@ -70,10 +70,11 @@ export async function fetchReviewQueue(
   limit: number,
   status: ReviewStatus = 'pending',
   search = '',
+  offset = 0,
 ): Promise<ReviewQueue> {
   return (
     await apiClient.get<ReviewQueue>(`/admin/events/${eventId}/submissions`, {
-      params: { status, kind: kind ?? undefined, limit, q: search.trim() || undefined },
+      params: { status, kind: kind ?? undefined, limit, offset, q: search.trim() || undefined },
     })
   ).data
 }

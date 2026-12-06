@@ -1118,7 +1118,11 @@
     "dropRemoved": "This item is no longer on this card (fixed during the event). It can only be rejected.",
     "ownSubmission": "This is your own submission — another admin reviews it.",
     "screenshotFromPlayer": "Screenshot sent by the player.",
-    "teamReviewerDescription": "You review the other teams' submissions, never your own team's."
+    "teamReviewerDescription": "You review the other teams' submissions, never your own team's.",
+    "paginationPage": "{{start}}–{{end}} of {{total}} · {{size}} per page",
+    "paginationShort": "{{start}}–{{end}} of {{total}}",
+    "previousPage": "Previous page",
+    "nextPage": "Next page"
   },
   "score": {
     "tileComplete": "Complete +{{points}}",
