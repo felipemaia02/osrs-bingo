@@ -7,7 +7,7 @@ from uuid import uuid4
 
 from app.core.config import Settings
 from app.core.logging import get_logger, log_event
-from app.modules.droptracker.bingo import DropTrackerBingo
+from app.modules.droptracker.bingo import DropTrackerBingo, keep_nothing
 from app.modules.droptracker.client import DropTrackerError
 from app.modules.droptracker.repository import DropRepository
 from app.modules.droptracker.service import DropTrackerService
@@ -50,8 +50,16 @@ class DropTrackerPoller:
             try:
                 lease = timedelta(seconds=self._interval * LEASE_FACTOR)
                 if await self._drops.acquire_lease(self._owner, lease):
-                    added = await self._service.poll_once()
-                    log_event(logger, 20, "droptracker_poll_succeeded", added=added)
+                    # Only the bingo's drops are stored (feature 094); none while it's off.
+                    keep = await self._bingo.relevance() if self._bingo else keep_nothing
+                    result = await self._service.poll_once(keep)
+                    log_event(
+                        logger,
+                        20,
+                        "droptracker_poll_succeeded",
+                        fetched=result.fetched,
+                        added=result.added,
+                    )
                     if self._bingo is not None:
                         outcomes = await self._bingo.process()
                         log_event(logger, 20, "droptracker_bingo_processed", **outcomes)

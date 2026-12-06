@@ -69,21 +69,6 @@ export interface ItemSearchResult {
   items: ItemOption[]
 }
 
-export interface DropMatchInput {
-  name: string
-  aliases: string[]
-  item_ids: number[]
-  match_by_name: boolean
-  exact_quantity: number | null
-}
-
-export interface DropMatchPreview {
-  available: boolean
-  days: number
-  total: number
-  per_drop: number[]
-}
-
 export interface LinkItemsResult {
   linked_cards: number
   linked_drops: number

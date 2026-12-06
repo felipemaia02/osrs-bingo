@@ -13,7 +13,6 @@ import {
   fetchCards,
   importWorkbookCatalog,
   linkCatalogItems,
-  previewDropMatches,
   resolveWikiImage,
   retireCard,
   searchItems,
@@ -937,29 +936,11 @@ it('pastes a list, links the names found on the wiki and marks the rest Manual o
   ])
 })
 
-it('shows how many clan drops the card would have matched', async () => {
-  vi.mocked(previewDropMatches).mockResolvedValue({
-    available: true,
-    days: 30,
-    total: 14,
-    per_drop: [14],
-  })
+it('no longer shows the clan drop check (094)', async () => {
   const { dialog } = await openEditor()
 
-  expect(
-    await within(dialog).findByText(
-      '✓ This card would have matched 14 clan drops in the last 30 days.',
-    ),
-  ).toBeInTheDocument()
-  expect(previewDropMatches).toHaveBeenCalledWith([
-    {
-      name: 'Skeletal Visage',
-      aliases: [],
-      item_ids: [],
-      match_by_name: true,
-      exact_quantity: null,
-    },
-  ])
+  expect(await within(dialog).findByDisplayValue('Skeletal Visage')).toBeInTheDocument()
+  expect(within(dialog).queryByText(/clan drop/i)).toBeNull()
 })
 
 it('flags cards with drops that are not linked and links them from the catalog', async () => {

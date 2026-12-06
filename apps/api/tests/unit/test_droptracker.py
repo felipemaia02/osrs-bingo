@@ -6,11 +6,13 @@ import pytest
 from pydantic import SecretStr
 
 from app.core.config import Settings
+from app.modules.droptracker.bingo import keep_nothing
 from app.modules.droptracker.client import PAGE_SIZE, DropTrackerClient, DropTrackerError
 from app.modules.droptracker.service import (
     FIRST_RUN_LOOKBACK,
     WINDOW_OVERLAP,
     DropTrackerService,
+    PollResult,
 )
 
 NOW = datetime(2026, 10, 24, 21, 30, tzinfo=UTC)
@@ -32,6 +34,10 @@ def row(drop_id: int, minutes_ago: int = 1) -> dict[str, Any]:
         "received_at": int((NOW - timedelta(minutes=minutes_ago)).timestamp()),
         "image_url": None,
     }
+
+
+def keep_all(_drop: dict[str, Any]) -> bool:
+    return True
 
 
 class FakeDrops:
@@ -70,9 +76,9 @@ async def test_first_poll_looks_back_an_hour_and_pages_until_a_short_page() -> N
     client = FakeClient([full, [row(9999, minutes_ago=1)]])
     service = DropTrackerService(drops, client, SETTINGS)  # type: ignore[arg-type]
 
-    added = await service.poll_once(NOW)
+    result = await service.poll_once(keep_all, NOW)
 
-    assert added == PAGE_SIZE + 1
+    assert result == PollResult(fetched=PAGE_SIZE + 1, added=PAGE_SIZE + 1)
     assert [call[2] for call in client.calls] == [0, PAGE_SIZE]
     assert client.calls[0][0] == NOW - FIRST_RUN_LOOKBACK and client.calls[0][1] == NOW
     assert drops.saved["newest_received_at"] == NOW - timedelta(minutes=1)
@@ -85,15 +91,34 @@ async def test_first_poll_looks_back_an_hour_and_pages_until_a_short_page() -> N
 async def test_next_poll_starts_before_the_newest_drop_and_dedupes() -> None:
     drops = FakeDrops()
     first = FakeClient([[row(1, minutes_ago=5)]])
-    await DropTrackerService(drops, first, SETTINGS).poll_once(NOW)  # type: ignore[arg-type]
+    await DropTrackerService(drops, first, SETTINGS).poll_once(keep_all, NOW)  # type: ignore[arg-type]
 
     second = FakeClient([[row(1, minutes_ago=5), row(2, minutes_ago=1)]])
-    added = await DropTrackerService(drops, second, SETTINGS).poll_once(  # type: ignore[arg-type]
-        NOW + timedelta(minutes=5)
+    result = await DropTrackerService(drops, second, SETTINGS).poll_once(  # type: ignore[arg-type]
+        keep_all, NOW + timedelta(minutes=5)
     )
 
-    assert added == 1
+    assert result.added == 1
     assert second.calls[0][0] == NOW - timedelta(minutes=5) - WINDOW_OVERLAP
+
+
+async def test_only_the_drops_the_bingo_keeps_are_stored_but_the_window_still_advances() -> None:
+    """094: skipped drops are never written, and never fetched again."""
+    drops = FakeDrops()
+    client = FakeClient([[row(1, minutes_ago=5), row(2, minutes_ago=1)]])
+    service = DropTrackerService(drops, client, SETTINGS)  # type: ignore[arg-type]
+
+    result = await service.poll_once(lambda drop: drop["drop_id"] == 1, NOW)
+
+    assert result == PollResult(fetched=2, added=1)
+    assert list(drops.stored) == [1]
+    assert drops.saved["newest_received_at"] == NOW - timedelta(minutes=1)
+    assert drops.saved["last_added"] == 1
+
+    nothing = await DropTrackerService(drops, FakeClient([[row(3)]]), SETTINGS).poll_once(  # type: ignore[arg-type]
+        keep_nothing, NOW
+    )
+    assert nothing == PollResult(fetched=1, added=0) and 3 not in drops.stored
 
 
 async def test_failures_are_recorded_and_raised() -> None:
@@ -103,7 +128,7 @@ async def test_failures_are_recorded_and_raised() -> None:
 
     drops = FakeDrops()
     with pytest.raises(DropTrackerError):
-        await DropTrackerService(drops, Failing(), SETTINGS).poll_once(NOW)  # type: ignore[arg-type]
+        await DropTrackerService(drops, Failing(), SETTINGS).poll_once(keep_all, NOW)  # type: ignore[arg-type]
     assert drops.saved["last_error"] == "DropTracker answered 403"
     assert "last_success_at" not in drops.saved
 
@@ -141,64 +166,7 @@ async def test_client_reports_network_failures() -> None:
 
 async def test_without_a_key_the_service_refuses_to_poll() -> None:
     with pytest.raises(DropTrackerError, match="not configured"):
-        await DropTrackerService(FakeDrops(), None, SETTINGS).poll_once(NOW)  # type: ignore[arg-type]
-
-
-async def test_match_preview_counts_by_id_and_by_name_like_the_bingo() -> None:
-    from unittest.mock import AsyncMock
-
-    from app.modules.droptracker.schemas import DropMatchPreviewRequest
-
-    drops = AsyncMock()
-    drops.count.return_value = 50
-    drops.count_matching.side_effect = [4, 2, 0, 6]
-    service = DropTrackerService(drops, None, SETTINGS)
-    request = DropMatchPreviewRequest.model_validate(
-        {
-            "drops": [
-                {"name": "Oak logs", "item_ids": [1521]},
-                {"name": "Bird nest (seeds)", "item_ids": [22798], "match_by_name": False},
-                {"name": "Custom  task", "aliases": ["Task"]},
-            ]
-        }
-    )
-    now = datetime(2026, 10, 25, tzinfo=UTC)
-
-    preview = await service.match_preview(request, now)
-
-    assert preview.available and preview.days == 30
-    assert preview.per_drop == [4, 2, 0] and preview.total == 6
-    calls = [call.args for call in drops.count_matching.await_args_list]
-    assert calls[0] == (
-        [{"item_id": {"$in": [1521]}}, {"item_name": "Oak logs"}],
-        now - timedelta(days=30),
-    )
-    assert calls[1][0] == [{"item_id": {"$in": [22798]}}]
-    assert calls[2][0] == [{"item_name": "Custom task"}, {"item_name": "Task"}]
-    assert len(calls[3][0]) == 5
-
-
-async def test_match_preview_counts_only_the_exact_quantity() -> None:
-    """Feature 090: the preview follows the same quantity rule as the bingo."""
-    from unittest.mock import AsyncMock
-
-    from app.modules.droptracker.schemas import DropMatchPreviewRequest
-
-    drops = AsyncMock()
-    drops.count.return_value = 50
-    drops.count_matching.side_effect = [1, 1]
-    service = DropTrackerService(drops, None, SETTINGS)
-    request = DropMatchPreviewRequest.model_validate(
-        {"drops": [{"name": "Soaked page", "item_ids": [25578], "exact_quantity": 25}]}
-    )
-
-    await service.match_preview(request, datetime(2026, 12, 5, tzinfo=UTC))
-
-    conditions = drops.count_matching.await_args_list[0].args[0]
-    assert conditions == [
-        {"item_id": {"$in": [25578]}, "quantity": 25},
-        {"item_name": "Soaked page", "quantity": 25},
-    ]
+        await DropTrackerService(FakeDrops(), None, SETTINGS).poll_once(keep_all, NOW)  # type: ignore[arg-type]
 
 
 def test_an_exact_quantity_starts_at_two() -> None:

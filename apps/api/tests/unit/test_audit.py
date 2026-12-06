@@ -268,7 +268,6 @@ async def test_a_handler_that_takes_the_request_still_receives_it() -> None:
 NOT_AUDITED = {
     ("POST", "/auth/logout"),
     ("POST", "/admin/wiki-images/resolve"),
-    ("POST", "/admin/droptracker/match-preview"),
     ("POST", "/admin/estimates/preview"),
     ("POST", "/profile/me/accounts/{account_id}/refresh"),
     ("POST", "/profile/me/accounts/{account_id}/track"),

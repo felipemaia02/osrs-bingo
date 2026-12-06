@@ -298,3 +298,30 @@ async def test_the_repository_only_queues_drops_from_the_event_window() -> None:
         "bingo_outcome": {"$exists": False},
         "received_at": {"$gte": START, "$lte": end},
     }
+
+
+async def relevance(deps: dict[str, AsyncMock]) -> Any:
+    bingo = DropTrackerBingo(
+        deps["drops"], deps["events"], deps["players"], deps["boards"], deps["submissions"]
+    )
+    return await bingo.relevance()
+
+
+async def test_only_event_drops_of_event_players_for_board_items_are_kept(deps) -> None:  # type: ignore[no-untyped-def]
+    """094: what the poller stores; the same rules the bingo applies."""
+    keeps = await relevance(deps)
+
+    assert keeps(drop(1, "Hydra's claw"))
+    assert not keeps(drop(2, "Hydra's claw", player_name="Someone Else"))
+    assert not keeps(drop(3, "Bones"))
+    assert not keeps(drop(4, "Hydra's claw", received_at=START - timedelta(hours=1)))
+    assert not keeps(drop(5, "Hydra's claw", received_at=START + timedelta(days=15)))
+
+
+async def test_nothing_is_kept_without_an_active_event_or_published_board(deps) -> None:  # type: ignore[no-untyped-def]
+    deps["events"].list.return_value = []
+    assert not (await relevance(deps))(drop(1, "Hydra's claw"))
+
+    deps["events"].list.return_value = [EVENT]
+    deps["boards"].get_by_event.return_value = {**BOARD, "status": "draft"}
+    assert not (await relevance(deps))(drop(1, "Hydra's claw"))

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import AddOutlinedIcon from '@mui/icons-material/AddOutlined'
 import CheckCircleOutlineOutlinedIcon from '@mui/icons-material/CheckCircleOutlineOutlined'
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined'
@@ -7,7 +7,6 @@ import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined'
 import { useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../../components/ui/Button'
-import { useDebouncedValue } from '../../../hooks/useDebouncedValue'
 import { searchItems } from '../api/cardsApi'
 import {
   MIN_EXACT_QUANTITY,
@@ -16,16 +15,13 @@ import {
   newDropRow,
   normalizeName,
   parsePastedDrops,
-  toAcceptedDrops,
   type DropRow,
 } from '../cardForm'
-import { useDropMatchPreview } from '../hooks/useCards'
-import type { DropMatchInput, ItemOption } from '../types'
+import type { ItemOption } from '../types'
 import { ItemIcon, ItemPicker } from './ItemPicker'
 import { useWikiRatesImport } from '../hooks/useWikiRatesImport'
 import { WikiRatesButton, WikiRatesResult } from './WikiRatesImport'
 
-const PREVIEW_DELAY_MS = 600
 const SUMMARY_EXAMPLES = 3
 
 interface DropListEditorProps {
@@ -198,7 +194,6 @@ export function DropListEditor({
           })}
         </p>
       )}
-      <ClanDropCheck rows={rows} />
     </div>
   )
 }
@@ -308,54 +303,5 @@ function DropRowItem({
         </button>
       </span>
     </li>
-  )
-}
-
-/** How many stored clan drops (DropTracker) these drops would have matched. */
-function ClanDropCheck({ rows }: { rows: DropRow[] }) {
-  const { t } = useTranslation()
-  const drops: DropMatchInput[] = useMemo(
-    () =>
-      toAcceptedDrops(rows).map((drop) => ({
-        name: drop.name,
-        aliases: drop.aliases,
-        item_ids: drop.item_ids ?? [],
-        match_by_name: drop.match_by_name ?? true,
-        exact_quantity: drop.exact_quantity ?? null,
-      })),
-    [rows],
-  )
-  const settled = useDebouncedValue(drops, PREVIEW_DELAY_MS)
-  const preview = useDropMatchPreview(settled)
-  if (!settled.length || !preview.data) return null
-  const { available, days, total, per_drop: perDrop } = preview.data
-  if (!available)
-    return <p className="m-0 text-xs text-rs-muted">{t('cards.drops.checkUnavailable')}</p>
-  const missing = settled.filter((_, index) => !perDrop[index]).map((drop) => drop.name)
-  return (
-    <div
-      role="status"
-      className="flex flex-col gap-1 rounded-[3px] border border-rs-border/70 bg-rs-inset p-2.5 text-xs"
-    >
-      <span className={total ? 'text-rs-success-text' : 'text-rs-muted'}>
-        {total
-          ? t('cards.drops.checkTotal', { count: total, days })
-          : t('cards.drops.checkNone', { days })}
-      </span>
-      {total > 0 && (
-        <span className="text-rs-muted">
-          {settled
-            .map((drop, index) => ({ name: drop.name, count: perDrop[index] ?? 0 }))
-            .filter((item) => item.count)
-            .map((item) => t('cards.drops.example', { count: item.count, name: item.name }))
-            .join(' · ')}
-        </span>
-      )}
-      {missing.length > 0 && (
-        <span className="text-rs-muted">
-          {t('cards.drops.checkMissing', { names: missing.join(', ') })}
-        </span>
-      )}
-    </div>
   )
 }

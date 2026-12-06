@@ -3,6 +3,7 @@
 Every automatic drop starts Pending; admins accept or reject it like a manual one.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any
@@ -39,6 +40,14 @@ class Outcome:
     # The same DropTracker drop was already a submission (unique drop ID).
     ALREADY_IMPORTED = "already_imported"
     OUTSIDE_WINDOW = "outside_window"
+
+
+# Whether a fetched drop is worth storing (feature 094).
+DropFilter = Callable[[dict[str, Any]], bool]
+
+
+def keep_nothing(_drop: dict[str, Any]) -> bool:
+    return False
 
 
 @dataclass(frozen=True)
@@ -105,21 +114,49 @@ class DropTrackerBingo:
         self._boards = boards
         self._submissions = submissions
 
-    async def process(self) -> dict[str, int]:
-        """Processes unseen drops for the active event; returns outcome counts."""
+    async def relevance(self) -> DropFilter:
+        """The drops worth storing (feature 094): received within the active event, from one of
+        its players, and accepted by some card of its published board."""
+        context = await self._context()
+        if context is None:
+            return keep_nothing
+        event, players, cards = context
+        start, end = self._utc(event["start_at"]), self._utc(event["end_at"])
+
+        def keeps(drop: dict[str, Any]) -> bool:
+            return (
+                start <= self._utc(drop["received_at"]) <= end
+                and normalize_rsn(drop["player_name"]) in players
+                and bool(cards.lookup(drop))
+            )
+
+        return keeps
+
+    async def _context(
+        self,
+    ) -> tuple[EventDocument, dict[str, PlayerDocument], "CardIndex"] | None:
+        """The active event, its approved players by RSN and its board's cards; None while no
+        event is active with a published board."""
         active = await self._events.list(EventStatus.ACTIVE)
         if not active:
-            return {}  # drops wait until an event is active
+            return None
         event = active[0]
         event_id = str(event["_id"])
         board = await self._boards.get_by_event(event_id)
         if board is None or board["status"] != BoardStatus.PUBLISHED:
-            return {}
+            return None
         players = {
             normalize_rsn(player["display_name"]): player
             for player in await self._players.approved_with_team(event_id)
         }
-        cards = self._card_index(board["positions"])
+        return event, players, self._card_index(board["positions"])
+
+    async def process(self) -> dict[str, int]:
+        """Processes unseen drops for the active event; returns outcome counts."""
+        context = await self._context()
+        if context is None:
+            return {}  # drops wait until an event is active
+        event, players, cards = context
         counts: dict[str, int] = {}
         outside = await self._drops.mark_outside_window(
             event["start_at"], event["end_at"], Outcome.OUTSIDE_WINDOW, event["_id"]

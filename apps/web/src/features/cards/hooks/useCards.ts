@@ -8,7 +8,6 @@ import {
   importWorkbookCatalog,
   matchEhbRate,
   linkCatalogItems,
-  previewDropMatches,
   previewEstimate,
   resolveWikiImage,
   retireCard,
@@ -16,7 +15,6 @@ import {
   uploadCardArtwork,
   type EstimateInput,
 } from '../api/cardsApi'
-import type { DropMatchInput } from '../types'
 
 export const ITEM_SEARCH_MIN_LENGTH = 2
 // The item list changes weekly at most; repeated searches can reuse answers.
@@ -52,15 +50,6 @@ export function useItemSearch(query: string) {
     queryFn: () => searchItems(text),
     enabled: text.length >= ITEM_SEARCH_MIN_LENGTH,
     staleTime: ITEM_SEARCH_STALE_MS,
-  })
-}
-
-export function useDropMatchPreview(drops: DropMatchInput[]) {
-  return useQuery({
-    queryKey: ['drop-match-preview', drops],
-    queryFn: () => previewDropMatches(drops),
-    enabled: drops.length > 0,
-    placeholderData: keepPreviousData,
   })
 }
 
