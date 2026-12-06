@@ -1028,7 +1028,10 @@
       "revertClosed": "Envios aceitos só podem ser revertidos enquanto o evento está ativo.",
       "screenshotExists": "Este drop já tem screenshot.",
       "tooManyScreenshots": "Anexe no máximo {{max}} screenshots.",
-      "screenshotsTooLarge": "As screenshots devem ter até 25 MB no total."
+      "screenshotsTooLarge": "As screenshots devem ter até 25 MB no total.",
+      "notRejected": "Só envios rejeitados podem ser aceitos novamente.",
+      "revertRejectionClosed": "Envios rejeitados só podem ser aceitos novamente enquanto o evento está ativo.",
+      "preverificationTaken": "O jogador já tem outra pré-verificação pendente ou aceita para este card."
     },
     "source": {
       "droptracker": "DropTracker"
@@ -1077,7 +1080,8 @@
     "feedback": {
       "accepted": "Submissão aceita.",
       "rejected": "Submissão rejeitada. O jogador vê o motivo.",
-      "reverted": "Envio revertido. O jogador vê o motivo."
+      "reverted": "Envio revertido. O jogador vê o motivo.",
+      "rejectionReverted": "Rejeição desfeita. O envio foi aceito e volta a contar."
     },
     "event": "Evento",
     "shortcuts": "J / K navegar · A aceitar · R motivo",
@@ -1125,7 +1129,11 @@
     "previousPage": "Página anterior",
     "nextPage": "Próxima página",
     "emptyRejected": "Nenhum envio rejeitado encontrado.",
-    "rejectedBy": "Rejeitado por {{name}} · Motivo: {{reason}}"
+    "rejectedBy": "Rejeitado por {{name}} · Motivo: {{reason}}",
+    "revertRejection": {
+      "hint": "Rejeitado por engano? Aceitar agora conta o progresso e tira o motivo da visão do jogador.",
+      "action": "Aceitar mesmo assim"
+    }
   },
   "score": {
     "tileComplete": "Completo +{{points}}",
@@ -1809,7 +1817,8 @@
         "accepted": "Envio aceito",
         "rejected": "Envio recusado",
         "reverted": "Envio revertido",
-        "screenshot_added": "Print adicionado"
+        "screenshot_added": "Print adicionado",
+        "rejection_reverted": "Rejeição desfeita"
       },
       "admin": {
         "role_changed": "Acesso de admin alterado"

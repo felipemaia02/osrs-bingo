@@ -27,6 +27,12 @@ const ERROR_KEYS: Record<string, string> = {
   'Only accepted submissions can be reverted': 'submissions.errors.notAccepted',
   'Accepted submissions can only be reverted while the event is active':
     'submissions.errors.revertClosed',
+  'Only rejected submissions can be accepted again': 'submissions.errors.notRejected',
+  'Rejected submissions can only be accepted again while the event is active':
+    'submissions.errors.revertRejectionClosed',
+  'The player already has another pending or accepted pre-verification for this card':
+    'submissions.errors.preverificationTaken',
+  'This item is no longer on this card': 'review.dropRemoved',
 }
 
 export function submissionErrorKey(error: unknown): string {

@@ -21,7 +21,11 @@ from app.modules.submissions.duplicates import possible_duplicates, screenshot_d
 from app.modules.submissions.images import EXTENSIONS, validate_screenshot, validate_screenshots
 from app.modules.submissions.item_match import match_item
 from app.modules.submissions.models import ScreenshotFile, SubmissionDocument
-from app.modules.submissions.repository import SubmissionRepository, preverification_gate
+from app.modules.submissions.repository import (
+    OpenPreverificationExists,
+    SubmissionRepository,
+    preverification_gate,
+)
 from app.modules.submissions.schemas import (
     OwnSubmissionsResponse,
     ReviewCounts,
@@ -59,6 +63,13 @@ REVIEW_CLOSED = "Submissions can only be reviewed for active or finished events"
 NOT_ACCEPTED = "Only accepted submissions can be reverted"
 DROP_REMOVED = "This item is no longer on this card"
 REVERT_CLOSED = "Accepted submissions can only be reverted while the event is active"
+PREVERIFICATION_TAKEN = (
+    "The player already has another pending or accepted pre-verification for this card"
+)
+NOT_REJECTED = "Only rejected submissions can be accepted again"
+REVERT_REJECTION_CLOSED = (
+    "Rejected submissions can only be accepted again while the event is active"
+)
 SCREENSHOT_NOT_NEEDED = "This submission already has a screenshot"
 ITEM_NOT_ON_BOARD = "Item is not on the board"
 ITEM_NOT_ON_TILE = "Item is not accepted by that tile"
@@ -415,8 +426,41 @@ class SubmissionService:
             raise AppException(409, NOT_ACCEPTED)
         return self._response(updated)
 
+    async def revert_rejection(self, submission_id: str, admin: CurrentUser) -> SubmissionResponse:
+        """Undoes a wrong rejection (feature 097): the submission becomes accepted, after the
+        same checks as accepting it."""
+        document = await self._submissions.get(submission_id)
+        if document is None:
+            raise NotFoundError("Submission")
+        if document["status"] != SubmissionStatus.REJECTED:
+            raise AppException(409, NOT_REJECTED)
+        event = await self._events.get(str(document["event_id"]))
+        if event is None or event["status"] != EventStatus.ACTIVE:
+            raise AppException(409, REVERT_REJECTION_CLOSED)
+        self._require_not_own(document, admin)
+        await self._require_acceptable(document)
+        gate = (
+            preverification_gate(document["event_id"], document["player_id"], document["position"])
+            if document["kind"] == SubmissionKind.PREVERIFICATION
+            else None
+        )
+        try:
+            updated = await self._submissions.revert_rejection(
+                document["_id"], admin.id, admin.username, gate
+            )
+        except OpenPreverificationExists as error:
+            raise AppException(409, PREVERIFICATION_TAKEN) from error
+        if updated is None:
+            raise AppException(409, NOT_REJECTED)
+        return self._response(updated)
+
     async def accept(self, submission_id: str, reviewer: CurrentUser) -> SubmissionResponse:
         document = await self._require_reviewable(submission_id, reviewer)
+        await self._require_acceptable(document)
+        return await self._decide(document, SubmissionStatus.ACCEPTED, reviewer)
+
+    async def _require_acceptable(self, document: SubmissionDocument) -> None:
+        """A drop needs its card's pre-verification accepted and its item still on the card."""
         if document["kind"] == SubmissionKind.DROP and document["requires_preverification"]:
             gates = await self._submissions.preverification_statuses(
                 document["event_id"], {(document["player_id"], document["position"])}
@@ -429,7 +473,6 @@ class SubmissionService:
             slot = await self._board_position(str(document["event_id"]), document["position"])
             if document["drop_key"] not in {drop["key"] for drop in slot["card"]["drops"]}:
                 raise AppException(409, DROP_REMOVED)
-        return await self._decide(document, SubmissionStatus.ACCEPTED, reviewer)
 
     async def reject(
         self, submission_id: str, payload: SubmissionReject, reviewer: CurrentUser

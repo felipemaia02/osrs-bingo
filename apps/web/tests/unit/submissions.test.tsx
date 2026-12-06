@@ -15,6 +15,7 @@ import {
   fetchReviewQueue,
   fetchTileHistory,
   rejectSubmission,
+  revertRejection,
   revertSubmission,
 } from '../../src/features/submissions/api/submissionsApi'
 import { BoardPage } from '../../src/features/bingo/pages/BoardPage'
@@ -685,7 +686,7 @@ describe('Drop review', () => {
     ).toBeInTheDocument()
   })
 
-  it('browses rejected submissions read-only with the reason (096)', async () => {
+  it('browses rejected submissions and undoes a wrong rejection (096, 097)', async () => {
     vi.mocked(fetchReviewQueue).mockImplementation(async (_event, _kind, _limit, status) => ({
       items:
         status === 'rejected'
@@ -709,11 +710,19 @@ describe('Drop review', () => {
     await user.click(await screen.findByRole('button', { name: 'Rejected' }))
     const detail = await screen.findByRole('region', { name: 'Selected submission' })
     expect(within(detail).getByText(/Rejected by felps_ · Reason:/)).toBeInTheDocument()
-    expect(within(detail).queryByRole('button', { name: /^Accept/ })).toBeNull()
+    expect(within(detail).queryByRole('button', { name: /^Accept\s*A$/ })).toBeNull()
     expect(within(detail).queryByRole('button', { name: /^Reject/ })).toBeNull()
     expect(within(detail).queryByRole('button', { name: 'Revert' })).toBeNull()
     expect(fetchReviewQueue).toHaveBeenLastCalledWith('event-1', null, 25, 'rejected', '', 0)
     expect(screen.getByRole('searchbox', { name: 'Search player or item' })).toBeInTheDocument()
+
+    // 097: a wrong rejection is undone by accepting it.
+    vi.mocked(revertRejection).mockResolvedValue(submission({ status: 'accepted' }))
+    await user.click(within(detail).getByRole('button', { name: 'Accept instead' }))
+    await waitFor(() => expect(vi.mocked(revertRejection).mock.calls[0]?.[0]).toBe('rej-1'))
+    expect(
+      await screen.findByText('Rejection undone. The submission is accepted and counts again.'),
+    ).toBeInTheDocument()
   })
 
   it('pages through a long queue and crosses pages with J/K (095)', async () => {

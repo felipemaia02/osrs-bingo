@@ -1028,7 +1028,10 @@
       "revertClosed": "Accepted submissions can only be reverted while the event is active.",
       "screenshotExists": "This drop already has a screenshot.",
       "tooManyScreenshots": "Attach up to {{max}} screenshots.",
-      "screenshotsTooLarge": "The screenshots must be 25 MB or smaller together."
+      "screenshotsTooLarge": "The screenshots must be 25 MB or smaller together.",
+      "notRejected": "Only rejected submissions can be accepted again.",
+      "revertRejectionClosed": "Rejected submissions can only be accepted again while the event is active.",
+      "preverificationTaken": "The player already has another pending or accepted pre-verification for this card."
     },
     "source": {
       "droptracker": "DropTracker"
@@ -1077,7 +1080,8 @@
     "feedback": {
       "accepted": "Submission accepted.",
       "rejected": "Submission rejected. The player sees the reason.",
-      "reverted": "Submission reverted. The player sees the reason."
+      "reverted": "Submission reverted. The player sees the reason.",
+      "rejectionReverted": "Rejection undone. The submission is accepted and counts again."
     },
     "event": "Event",
     "shortcuts": "J / K navigate · A accept · R reason",
@@ -1125,7 +1129,11 @@
     "previousPage": "Previous page",
     "nextPage": "Next page",
     "emptyRejected": "No rejected submissions match.",
-    "rejectedBy": "Rejected by {{name}} · Reason: {{reason}}"
+    "rejectedBy": "Rejected by {{name}} · Reason: {{reason}}",
+    "revertRejection": {
+      "hint": "Rejected by mistake? Accepting it now counts its progress and removes the reason from the player's view.",
+      "action": "Accept instead"
+    }
   },
   "score": {
     "tileComplete": "Complete +{{points}}",
@@ -1811,7 +1819,8 @@
         "accepted": "Submission accepted",
         "rejected": "Submission rejected",
         "reverted": "Submission reverted",
-        "screenshot_added": "Screenshot added"
+        "screenshot_added": "Screenshot added",
+        "rejection_reverted": "Rejection undone"
       },
       "admin": {
         "role_changed": "Admin access changed"

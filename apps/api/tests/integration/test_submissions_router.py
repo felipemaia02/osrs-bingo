@@ -153,6 +153,9 @@ async def test_review_routes_let_the_service_check_team_reviewers_but_revert_is_
     )
     assert revert.status_code == 403
     services[1].revert.assert_not_awaited()
+    reopen = await client.post("/admin/submissions/x/revert-rejection", headers=ORIGIN)
+    assert reopen.status_code == 403
+    services[1].revert_rejection.assert_not_awaited()
 
 
 async def test_screenshot_can_be_added_with_a_screenshot_sized_upload(

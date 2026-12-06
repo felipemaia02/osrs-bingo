@@ -196,6 +196,18 @@ async def revert(
     return await service.revert(submission_id, payload, admin)
 
 
+@admin_router.post(
+    "/submissions/{submission_id}/revert-rejection", response_model=SubmissionResponse
+)
+@audited("submission.rejection_reverted", resource_id="submission_id")
+async def revert_rejection(
+    submission_id: str,
+    admin: AdminDependency,
+    service: SubmissionServiceDependency,
+) -> SubmissionResponse:
+    return await service.revert_rejection(submission_id, admin)
+
+
 @admin_router.get("/submissions/{submission_id}/tile-history", response_model=TileHistoryResponse)
 async def tile_history(
     submission_id: str, reviewer: UserDependency, service: SubmissionServiceDependency

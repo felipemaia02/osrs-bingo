@@ -21,6 +21,10 @@ def preverification_gate(event_id: ObjectId, player_id: ObjectId, position: int)
     return f"{event_id}:{player_id}:{position}"
 
 
+class OpenPreverificationExists(Exception):
+    """The player already has a pending or accepted pre-verification for that card."""
+
+
 class SubmissionRepository:
     def __init__(self, database: AsyncIOMotorDatabase) -> None:  # type: ignore[type-arg]
         self._collection = database["submissions"]
@@ -142,6 +146,41 @@ class SubmissionRepository:
                 return_document=ReturnDocument.AFTER,
             ),
         )
+
+    async def revert_rejection(
+        self,
+        submission_id: ObjectId,
+        reviewer_id: str,
+        reviewer_name: str,
+        gate: str | None,
+    ) -> SubmissionDocument | None:
+        """Turns a rejected submission into an accepted one, only if it's still rejected (097).
+        A pre-verification takes its gate back; raises OpenPreverificationExists when another
+        one holds it."""
+        now = datetime.now(UTC)
+        changes: dict[str, Any] = {
+            "status": SubmissionStatus.ACCEPTED,
+            "reviewed_at": now,
+            "reviewed_by": reviewer_id,
+            "reviewer_name": reviewer_name,
+            "rejection_reason": None,
+            "rejection_note": None,
+            "reverted_at": now,
+            "reverted_by": reviewer_id,
+        }
+        if gate is not None:
+            changes["preverification_gate"] = gate
+        try:
+            return cast(
+                SubmissionDocument | None,
+                await self._collection.find_one_and_update(
+                    {"_id": submission_id, "status": SubmissionStatus.REJECTED},
+                    {"$set": changes},
+                    return_document=ReturnDocument.AFTER,
+                ),
+            )
+        except DuplicateKeyError as error:
+            raise OpenPreverificationExists from error
 
     async def pending_counts(
         self, event_id: ObjectId, exclude_team: ObjectId | None = None

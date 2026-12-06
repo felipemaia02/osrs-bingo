@@ -95,6 +95,12 @@ export async function revertSubmission({
     .data
 }
 
+/** Undoes a wrong rejection: the submission becomes accepted (feature 097). */
+export async function revertRejection(submissionId: string): Promise<Submission> {
+  return (await apiClient.post<Submission>(`/admin/submissions/${submissionId}/revert-rejection`))
+    .data
+}
+
 export async function acceptSubmission(submissionId: string): Promise<Submission> {
   return (await apiClient.post<Submission>(`/admin/submissions/${submissionId}/accept`)).data
 }

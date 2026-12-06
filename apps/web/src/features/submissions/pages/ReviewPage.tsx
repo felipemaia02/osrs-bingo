@@ -65,7 +65,11 @@ export function ReviewPage() {
     foundIndex >= 0 ? foundIndex : Math.min(lastIndex.current, Math.max(items.length - 1, 0))
   const selected = items[index] ?? null
   lastIndex.current = index
-  const busy = actions.accept.isPending || actions.reject.isPending || actions.revert.isPending
+  const busy =
+    actions.accept.isPending ||
+    actions.reject.isPending ||
+    actions.revert.isPending ||
+    actions.revertRejection.isPending
   // Feature 096: rejected submissions are browsed read-only.
   const browsing = status !== 'pending'
   const showList = isDesktop || selectedId === null
@@ -133,6 +137,13 @@ export function ReviewPage() {
     void decide(
       () => actions.revert.mutateAsync({ submissionId: selected.id, payload }),
       'review.feedback.reverted',
+    )
+
+  const revertRejection = () =>
+    selected &&
+    void decide(
+      () => actions.revertRejection.mutateAsync(selected.id),
+      'review.feedback.rejectionReverted',
     )
 
   useEffect(() => {
@@ -384,6 +395,7 @@ export function ReviewPage() {
                       onReject={reject}
                       mode={status}
                       onRevert={revert}
+                      onRevertRejection={revertRejection}
                     />
                   </div>
                 )}

@@ -35,6 +35,7 @@ interface ReviewDetailProps {
   onReject: (payload: RejectPayload) => void
   /** "accepted": the submission was accepted and can only be reverted (feature 035). */
   mode?: ReviewStatus
+  onRevertRejection?: () => void
   onRevert?: (payload: RejectPayload) => void
 }
 
@@ -51,6 +52,7 @@ export function ReviewDetail({
   onAccept,
   onReject,
   mode = 'pending',
+  onRevertRejection,
   onRevert,
 }: ReviewDetailProps) {
   const { t } = useTranslation()
@@ -217,6 +219,22 @@ export function ReviewDetail({
                   : '—',
               })}
               {item.rejection_note && <> · {item.rejection_note}</>}
+              {!item.own_submission && (
+                <span className="mt-1 block">{t('review.revertRejection.hint')}</span>
+              )}
+            </p>
+          )}
+          {rejected && waiting && (
+            <p className="m-0 rounded-[3px] border border-rs-border-strong bg-rs-warning-bg px-3 py-2 text-[13px]">
+              {t('review.waitingPreverification')}
+            </p>
+          )}
+          {rejected && error && (
+            <p
+              role="alert"
+              className="m-0 rounded-sm border border-rs-danger/60 bg-rs-danger-bg p-3 text-sm"
+            >
+              {error}
             </p>
           )}
           {waiting && mode === 'pending' && (
@@ -284,6 +302,16 @@ export function ReviewDetail({
               >
                 <UndoOutlinedIcon fontSize="small" aria-hidden="true" />
                 {t('review.revert.action')}
+              </Button>
+            )}
+            {!item.own_submission && rejected && (
+              <Button
+                variant="success"
+                disabled={busy || waiting || removed}
+                onClick={onRevertRejection}
+              >
+                <UndoOutlinedIcon fontSize="small" aria-hidden="true" />
+                {t('review.revertRejection.action')}
               </Button>
             )}
             {!item.own_submission && mode === 'pending' && (

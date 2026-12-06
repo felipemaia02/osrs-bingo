@@ -7,6 +7,7 @@ from bson import ObjectId
 
 from app.core.exceptions import AppException
 from app.modules.submissions.duplicates import possible_duplicates
+from app.modules.submissions.repository import OpenPreverificationExists
 from app.modules.submissions.schemas import (
     RejectionReason,
     ReviewQueueQuery,
@@ -193,3 +194,86 @@ async def test_admins_never_revert_their_own_submission(deps: dict[str, Any]) ->
         )
     assert refused.value.status_code == 403
     deps["submissions"].revert.assert_not_awaited()
+
+
+def rejected_drop(**changes: Any) -> dict[str, Any]:
+    """A rejected Vorkath drop (position 1 of the test board)."""
+    defaults: dict[str, Any] = {
+        "status": "rejected",
+        "position": 1,
+        "drop_key": "vorkaths-head",
+        "rejection_reason": "duplicate",
+    }
+    return drop(0, **{**defaults, **changes})
+
+
+async def test_a_wrong_rejection_is_reverted_into_an_acceptance(
+    deps: dict[str, Any],  # noqa: F811
+) -> None:
+    rejected = rejected_drop()
+    deps["submissions"].get.return_value = rejected
+    deps["submissions"].revert_rejection.return_value = {
+        **rejected,
+        "status": "accepted",
+        "rejection_reason": None,
+        "reverted_at": AT,
+    }
+
+    result = await deps["service"].revert_rejection(str(rejected["_id"]), ADMIN)
+
+    assert result.status == SubmissionStatus.ACCEPTED and result.rejection_reason is None
+    assert deps["submissions"].revert_rejection.await_args.args[1:] == (
+        ADMIN.id,
+        ADMIN.username,
+        None,
+    )
+
+
+async def test_a_reverted_preverification_takes_its_gate_back(
+    deps: dict[str, Any],  # noqa: F811
+) -> None:
+    rejected = rejected_drop(kind="preverification", position=2, drop_key=None)
+    deps["submissions"].get.return_value = rejected
+    deps["submissions"].revert_rejection.side_effect = OpenPreverificationExists
+
+    with pytest.raises(AppException, match="another pending or accepted pre-verification"):
+        await deps["service"].revert_rejection(str(rejected["_id"]), ADMIN)
+    assert deps["submissions"].revert_rejection.await_args.args[3] == (f"{EVENT_ID}:{PLAYER_ID}:2")
+
+
+@pytest.mark.parametrize(
+    ("changes", "event_status", "message"),
+    [
+        ({"status": "accepted"}, "active", "Only rejected"),
+        ({}, "finished", "while the event is active"),
+        ({"drop_key": "gone"}, "active", "no longer on this card"),
+        (
+            {"position": 2, "requires_preverification": True, "drop_key": "x"},
+            "active",
+            "pre-verification for the card first",
+        ),
+    ],
+)
+async def test_reverting_a_rejection_keeps_the_acceptance_checks(
+    deps: dict[str, Any],  # noqa: F811
+    changes: dict[str, Any],
+    event_status: str,
+    message: str,
+) -> None:
+    deps["submissions"].get.return_value = rejected_drop(**changes)
+    deps["events"].get.return_value = event(event_status)
+
+    with pytest.raises(AppException, match=message):
+        await deps["service"].revert_rejection("id", ADMIN)
+    deps["submissions"].revert_rejection.assert_not_awaited()
+
+
+async def test_admins_never_accept_again_their_own_rejected_submission(
+    deps: dict[str, Any],  # noqa: F811
+) -> None:
+    deps["submissions"].get.return_value = rejected_drop(user_id=ObjectId(ADMIN.id))
+
+    with pytest.raises(AppException) as refused:
+        await deps["service"].revert_rejection("id", ADMIN)
+    assert refused.value.status_code == 403
+    deps["submissions"].revert_rejection.assert_not_awaited()

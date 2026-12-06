@@ -1028,7 +1028,10 @@
       "revertClosed": "Los envíos aceptados solo se pueden revertir mientras el evento está activo.",
       "screenshotExists": "Este drop ya tiene captura.",
       "tooManyScreenshots": "Adjunta como máximo {{max}} capturas.",
-      "screenshotsTooLarge": "Las capturas deben sumar 25 MB o menos."
+      "screenshotsTooLarge": "Las capturas deben sumar 25 MB o menos.",
+      "notRejected": "Solo los envíos rechazados se pueden aceptar de nuevo.",
+      "revertRejectionClosed": "Los envíos rechazados solo se pueden aceptar de nuevo mientras el evento está activo.",
+      "preverificationTaken": "El jugador ya tiene otra preverificación pendiente o aceptada para esta carta."
     },
     "source": {
       "droptracker": "DropTracker"
@@ -1077,7 +1080,8 @@
     "feedback": {
       "accepted": "Envío aceptado.",
       "rejected": "Envío rechazado. El jugador ve el motivo.",
-      "reverted": "Envío revertido. El jugador ve el motivo."
+      "reverted": "Envío revertido. El jugador ve el motivo.",
+      "rejectionReverted": "Rechazo deshecho. El envío fue aceptado y vuelve a contar."
     },
     "event": "Evento",
     "shortcuts": "J / K navegar · A aceptar · R motivo",
@@ -1125,7 +1129,11 @@
     "previousPage": "Página anterior",
     "nextPage": "Página siguiente",
     "emptyRejected": "Ningún envío rechazado coincide.",
-    "rejectedBy": "Rechazado por {{name}} · Motivo: {{reason}}"
+    "rejectedBy": "Rechazado por {{name}} · Motivo: {{reason}}",
+    "revertRejection": {
+      "hint": "¿Rechazado por error? Aceptarlo ahora cuenta su progreso y quita el motivo de la vista del jugador.",
+      "action": "Aceptar de todos modos"
+    }
   },
   "score": {
     "tileComplete": "Completa +{{points}}",
@@ -1809,7 +1817,8 @@
         "accepted": "Envío aceptado",
         "rejected": "Envío rechazado",
         "reverted": "Envío revertido",
-        "screenshot_added": "Captura añadida"
+        "screenshot_added": "Captura añadida",
+        "rejection_reverted": "Rechazo deshecho"
       },
       "admin": {
         "role_changed": "Acceso de admin cambiado"
