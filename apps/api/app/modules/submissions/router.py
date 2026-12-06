@@ -1,13 +1,14 @@
 import re
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile, status
+from fastapi import APIRouter, Depends, File, Form, Path, Query, Request, UploadFile, status
 from fastapi.responses import RedirectResponse, Response
 
 from app.core.config import settings
 from app.core.storage import ScreenshotStorage
 from app.modules.audit.decorator import audited
 from app.modules.auth.dependencies import AdminDependency, UserDependency
+from app.modules.auth.schemas import CurrentUser
 from app.modules.boards.repository import BoardRepository
 from app.modules.boards.schemas import MAX_BOARD_POSITIONS
 from app.modules.bots.dependencies import BotCallerDependency, RequiredBotDependency
@@ -27,10 +28,12 @@ from app.modules.submissions.schemas import (
 from app.modules.submissions.service import SubmissionService
 from app.modules.teams.repository import TeamRepository
 
-# Matched by RequestSafetyMiddleware to allow screenshot-sized bodies on this route only.
+# Matched by RequestSafetyMiddleware to allow screenshot-sized bodies on these routes only.
 UPLOAD_PATH_PATTERN = re.compile(
-    r"(/bot)?/events/[^/]+/submissions|/submissions/[^/]+/screenshot|/admin/cards/artwork"
+    r"/bot/events/[^/]+/submissions|/submissions/[^/]+/screenshot|/admin/cards/artwork"
 )
+# The site submit route takes several screenshots at once (feature 093).
+SUBMISSION_UPLOAD_PATH_PATTERN = re.compile(r"/events/[^/]+/submissions")
 MULTIPART_OVERHEAD_BYTES = 64 * 1024
 ITEM_NAME_MAX_LENGTH = 120
 
@@ -69,14 +72,15 @@ async def submit(
     bot: BotCallerDependency,
     kind: Annotated[SubmissionKind, Form()],
     position: Annotated[int, Form(ge=1, le=MAX_BOARD_POSITIONS)],
-    screenshot: Annotated[UploadFile, File()],
+    screenshot: Annotated[list[UploadFile], File()],
     drop_key: Annotated[str | None, Form(max_length=120)] = None,
     note: Annotated[str | None, Form(max_length=NOTE_MAX_LENGTH)] = None,
 ) -> SubmissionResponse:
-    """Site and bots (048); bots can also send just the item name to the bot route (072)."""
-    data = await screenshot.read(settings.max_screenshot_bytes + 1)
+    """Site and bots (048); bots can also send just the item name to the bot route (072).
+    `screenshot` can be repeated: several images in one submission (093)."""
+    files = [await file.read(settings.max_screenshot_bytes + 1) for file in screenshot]
     bot_key_name = bot.key.name if bot else None
-    return await service.submit(event_id, user, kind, position, drop_key, note, data, bot_key_name)
+    return await service.submit(event_id, user, kind, position, drop_key, note, files, bot_key_name)
 
 
 @bot_router.post(
@@ -113,7 +117,24 @@ async def own_submissions(
 async def screenshot(
     submission_id: str, user: UserDependency, service: SubmissionServiceDependency
 ) -> Response:
-    url, data, content_type = await service.screenshot(submission_id, user)
+    return await _serve_screenshot(service, submission_id, user, 0)
+
+
+@player_router.get("/submissions/{submission_id}/screenshots/{index}")
+async def screenshot_at(
+    submission_id: str,
+    index: Annotated[int, Path(ge=0)],
+    user: UserDependency,
+    service: SubmissionServiceDependency,
+) -> Response:
+    """One of the images of a submission sent with several (feature 093), 0-based."""
+    return await _serve_screenshot(service, submission_id, user, index)
+
+
+async def _serve_screenshot(
+    service: SubmissionService, submission_id: str, user: CurrentUser, index: int
+) -> Response:
+    url, data, content_type = await service.screenshot(submission_id, user, index)
     if url is not None:
         return RedirectResponse(url, status_code=status.HTTP_307_TEMPORARY_REDIRECT)
     return Response(

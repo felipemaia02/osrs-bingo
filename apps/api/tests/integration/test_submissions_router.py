@@ -78,7 +78,35 @@ async def test_upload_route_accepts_screenshot_sized_multipart(
     assert result.status_code == 201
     args = services[1].submit.await_args.args
     assert args[0] == EVENT_ID and args[2] == SubmissionKind.DROP and args[3] == 1
-    assert args[4] == "skeletal-visage" and args[6] == image
+    assert args[4] == "skeletal-visage" and args[6] == [image]
+
+
+async def test_submit_route_takes_several_screenshots(
+    client: AsyncClient, services: tuple[AsyncMock, AsyncMock]
+) -> None:
+    """093: the `screenshot` field repeated, in the order sent."""
+    first, second = b"\x89PNG\r\n\x1a\n1", b"\x89PNG\r\n\x1a\n2"
+    result = await client.post(
+        f"/events/{EVENT_ID}/submissions",
+        data={"kind": "preverification", "position": "2"},
+        files=[
+            ("screenshot", ("a.png", first, "image/png")),
+            ("screenshot", ("b.png", second, "image/png")),
+        ],
+        headers=ORIGIN,
+    )
+
+    assert result.status_code == 201
+    assert services[1].submit.await_args.args[6] == [first, second]
+
+
+async def test_screenshot_by_index(
+    client: AsyncClient, services: tuple[AsyncMock, AsyncMock]
+) -> None:
+    result = await client.get("/submissions/abc/screenshots/3")
+    assert result.status_code == 307
+    assert services[1].screenshot.await_args.args[2] == 3
+    assert (await client.get("/submissions/abc/screenshots/-1")).status_code == 422
 
 
 async def test_other_routes_keep_the_small_body_limit(

@@ -83,6 +83,7 @@ class SubmissionRepository:
             )
         if digests:
             alternatives.append({"screenshot_sha256": {"$in": list(digests)}})
+            alternatives.append({"more_screenshots.sha256": {"$in": list(digests)}})
         if not alternatives:
             return []
         cursor = self._collection.find(

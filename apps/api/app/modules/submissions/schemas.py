@@ -73,6 +73,8 @@ class SubmissionResponse(BaseModel):
     rejection_note: str | None
     source: SubmissionSource = SubmissionSource.MANUAL
     has_screenshot: bool = True
+    # Images sent with the submission (feature 093); 0 when it has none.
+    screenshot_count: int = 1
     # A DropTracker drop whose screenshot the player sent afterwards (057).
     screenshot_from_player: bool = False
     # Set when an admin reverted an accepted submission (feature 035).

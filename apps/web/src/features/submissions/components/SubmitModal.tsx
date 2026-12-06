@@ -16,8 +16,8 @@ import { submissionErrorKey } from '../errors'
 import { useSubmit } from '../hooks/useSubmissions'
 import { canSendDrops } from '../preverification'
 import type { SubmissionStatus } from '../types'
-import { screenshotFileError } from '../screenshotFile'
-import { ScreenshotPicker } from './ScreenshotPicker'
+import { MAX_SCREENSHOTS, screenshotFileError, screenshotsError } from '../screenshotFile'
+import { ScreenshotsPicker } from './ScreenshotsPicker'
 
 const NOTE_MAX_LENGTH = 280
 
@@ -36,7 +36,8 @@ interface SubmitModalProps {
   onClose: () => void
 }
 
-/** One item (or one pre-verification) with one screenshot per submission (feature 008). */
+/** One item (or one pre-verification) per submission (feature 008), with one or more
+ * screenshots (feature 093). */
 export function SubmitModal({
   eventId,
   positions,
@@ -50,7 +51,7 @@ export function SubmitModal({
   const [query, setQuery] = useState('')
   const [position, setPosition] = useState<number | null>(null)
   const [dropKey, setDropKey] = useState<string | null>(null)
-  const [file, setFile] = useState<File | null>(null)
+  const [files, setFiles] = useState<File[]>([])
   const [note, setNote] = useState('')
   const [errorKey, setErrorKey] = useState<string | null>(null)
 
@@ -68,10 +69,16 @@ export function SubmitModal({
     setErrorKey(null)
   }
 
-  function pickFile(next: File | null) {
-    const problem = next && screenshotFileError(next)
+  function addFiles(picked: File[]) {
+    const problem =
+      picked.map(screenshotFileError).find(Boolean) ?? screenshotsError([...files, ...picked])
     setErrorKey(problem)
-    if (!problem) setFile(next)
+    if (!problem) setFiles([...files, ...picked])
+  }
+
+  function removeFile(index: number) {
+    setErrorKey(null)
+    setFiles(files.filter((_, current) => current !== index))
   }
 
   async function send(event: FormEvent) {
@@ -79,7 +86,7 @@ export function SubmitModal({
     setErrorKey(null)
     if (!slot) return setErrorKey('submissions.errors.cardRequired')
     if (!sendsPreverification && !dropKey) return setErrorKey('submissions.errors.dropRequired')
-    if (!file) return setErrorKey('submissions.errors.screenshotRequired')
+    if (!files.length) return setErrorKey('submissions.errors.screenshotRequired')
     try {
       await submit.mutateAsync({
         eventId,
@@ -88,7 +95,7 @@ export function SubmitModal({
           position: slot.position,
           dropKey: sendsPreverification ? null : dropKey,
           note,
-          screenshot: file,
+          screenshots: files,
         },
       })
       onSent(
@@ -229,7 +236,7 @@ export function SubmitModal({
           </fieldset>
         )}
 
-        <ScreenshotPicker file={file} onPick={pickFile} />
+        <ScreenshotsPicker files={files} onAdd={addFiles} onRemove={removeFile} />
 
         <label className="flex flex-col gap-1 text-[13px] font-semibold">
           {t('submissions.form.note')}
@@ -247,7 +254,7 @@ export function SubmitModal({
             role="alert"
             className="m-0 rounded-sm border border-rs-danger/60 bg-rs-danger-bg p-3 text-sm"
           >
-            {t(errorKey)}
+            {t(errorKey, { max: MAX_SCREENSHOTS })}
           </p>
         )}
         <div className="flex justify-end gap-2">

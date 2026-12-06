@@ -38,6 +38,8 @@ export interface Submission {
   source?: 'manual' | 'droptracker' | 'bot'
   /** DropTracker drops can arrive without an image. */
   has_screenshot?: boolean
+  /** How many images were sent with it (feature 093). */
+  screenshot_count?: number
   /** A DropTracker drop whose screenshot the player sent afterwards (feature 057). */
   screenshot_from_player?: boolean
   /** Set when an admin reverted this accepted submission (feature 035). */
@@ -112,7 +114,7 @@ export interface SubmitPayload {
   position: number
   dropKey: string | null
   note: string
-  screenshot: File
+  screenshots: File[]
 }
 
 export interface RejectPayload {

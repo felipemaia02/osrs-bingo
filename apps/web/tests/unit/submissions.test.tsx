@@ -193,13 +193,19 @@ describe('My submissions', () => {
     expect(within(dialog).getByRole('alert')).toHaveTextContent('Attach a screenshot.')
 
     const file = new File([new Uint8Array([137, 80, 78, 71])], 'kc.png', { type: 'image/png' })
-    await user.upload(within(dialog).getByLabelText('Choose a screenshot'), file)
+    await user.upload(within(dialog).getByLabelText('Choose screenshots'), file)
     await user.click(within(dialog).getByRole('button', { name: 'Send pre-verification' }))
 
     await waitFor(() => expect(createSubmission).toHaveBeenCalledOnce())
     expect(vi.mocked(createSubmission).mock.calls[0][0]).toEqual({
       eventId: EVENT.id,
-      payload: { kind: 'preverification', position: 2, dropKey: null, note: '', screenshot: file },
+      payload: {
+        kind: 'preverification',
+        position: 2,
+        dropKey: null,
+        note: '',
+        screenshots: [file],
+      },
     })
     expect(
       await screen.findByText("Pre-verification sent. You can now send this card's drops."),
@@ -216,7 +222,7 @@ describe('My submissions', () => {
     await user.click(within(dialog).getByRole('radio', { name: /Vorkath/ }))
     await user.click(within(dialog).getByRole('radio', { name: /Vorkath Unique/ }))
     const file = new File([new Uint8Array([255, 216, 255])], 'drop.jpg', { type: 'image/jpeg' })
-    await user.upload(within(dialog).getByLabelText('Choose a screenshot'), file)
+    await user.upload(within(dialog).getByLabelText('Choose screenshots'), file)
     await user.click(within(dialog).getByRole('button', { name: 'Send' }))
 
     await waitFor(() => expect(createSubmission).toHaveBeenCalledOnce())
@@ -225,6 +231,69 @@ describe('My submissions', () => {
       position: 1,
       dropKey: 'Vorkath-unique',
     })
+  })
+
+  it('sends several screenshots in one submission and lets the player remove one (093)', async () => {
+    vi.mocked(createSubmission).mockResolvedValue(submission({}))
+    const user = userEvent.setup()
+    renderApp(<MySubmissionsPage />, '/submissions')
+
+    await user.click(await screen.findByRole('button', { name: 'Submit with screenshot' }))
+    const dialog = screen.getByRole('dialog', { name: 'Submit with screenshot' })
+    await user.click(within(dialog).getByRole('radio', { name: /Theatre/ }))
+    const image = (name: string) =>
+      new File([new Uint8Array([137, 80, 78, 71])], name, { type: 'image/png' })
+    const [bank, vale, totem] = [image('bank.png'), image('vale.png'), image('totem.png')]
+    await user.upload(within(dialog).getByLabelText('Choose screenshots'), [bank, vale])
+    await user.upload(within(dialog).getByLabelText('Add more screenshots'), totem)
+    expect(within(dialog).getByText('3 / 10')).toBeInTheDocument()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Remove screenshot 2' }))
+    expect(within(dialog).getByText('2 / 10')).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('button', { name: 'Send pre-verification' }))
+
+    await waitFor(() => expect(createSubmission).toHaveBeenCalledOnce())
+    expect(vi.mocked(createSubmission).mock.calls[0][0].payload.screenshots).toEqual([bank, totem])
+  })
+
+  it('refuses more than ten screenshots (093)', async () => {
+    const user = userEvent.setup()
+    renderApp(<MySubmissionsPage />, '/submissions')
+
+    await user.click(await screen.findByRole('button', { name: 'Submit with screenshot' }))
+    const dialog = screen.getByRole('dialog', { name: 'Submit with screenshot' })
+    const files = Array.from(
+      { length: 11 },
+      (_, index) => new File([new Uint8Array([137])], `${index}.png`, { type: 'image/png' }),
+    )
+    await user.upload(within(dialog).getByLabelText('Choose screenshots'), files)
+
+    expect(within(dialog).getByRole('alert')).toHaveTextContent('Attach up to 10 screenshots.')
+    expect(within(dialog).getByText('0 / 10')).toBeInTheDocument()
+  })
+
+  it('browses every screenshot of a submission (093)', async () => {
+    vi.mocked(fetchOwnSubmissions).mockResolvedValue({
+      items: [submission({ id: 'multi', screenshot_count: 3 })],
+      counts: { all: 1, pending: 1, accepted: 0, rejected: 0 },
+    })
+    const user = userEvent.setup()
+    renderApp(<MySubmissionsPage />, '/submissions')
+
+    await user.click(await screen.findByRole('button', { name: 'View screenshot' }))
+    const viewer = screen.getByRole('dialog')
+    const original = () => within(viewer).getByRole('link', { name: /Open original/ })
+    expect(within(viewer).getByText('1 / 3')).toBeInTheDocument()
+    expect(original()).toHaveAttribute('href', expect.stringMatching(/\/multi\/screenshot$/))
+
+    await user.click(within(viewer).getByRole('button', { name: 'Next screenshot' }))
+    expect(within(viewer).getByText('2 / 3')).toBeInTheDocument()
+    expect(original()).toHaveAttribute('href', expect.stringMatching(/\/multi\/screenshots\/1$/))
+
+    await user.keyboard('{ArrowRight}{ArrowRight}')
+    expect(within(viewer).getByText('1 / 3')).toBeInTheDocument()
+    await user.click(within(viewer).getByRole('button', { name: 'Previous screenshot' }))
+    expect(within(viewer).getByText('3 / 3')).toBeInTheDocument()
   })
 
   it('tells the player when an accepted submission was reverted', async () => {
@@ -315,7 +384,7 @@ describe('Submit from the board (044)', () => {
     await user.click(within(dialog).getByRole('radio', { name: /Vorkath/ }))
     await user.click(within(dialog).getByRole('radio', { name: /Vorkath Unique/ }))
     const file = new File([new Uint8Array([255, 216, 255])], 'drop.jpg', { type: 'image/jpeg' })
-    await user.upload(within(dialog).getByLabelText('Choose a screenshot'), file)
+    await user.upload(within(dialog).getByLabelText('Choose screenshots'), file)
     await user.click(within(dialog).getByRole('button', { name: 'Send' }))
 
     await waitFor(() => expect(createSubmission).toHaveBeenCalledOnce())

@@ -998,7 +998,14 @@
       "send": "Enviar",
       "sendPreverification": "Enviar preverificación",
       "preverificationNeeded": "{{card}} necesita una preverificación primero",
-      "preverificationRejected": "Tu preverificación de {{card}} fue rechazada — envía una nueva"
+      "preverificationRejected": "Tu preverificación de {{card}} fue rechazada — envía una nueva",
+      "screenshots": "Capturas (prueba)",
+      "chooseScreenshots": "Elegir capturas",
+      "addScreenshots": "Añadir más capturas",
+      "screenshotsHint": "PNG, JPEG o WebP, hasta 5 MB cada una y 25 MB en total. Hasta {{max}} imágenes, un ítem por envío.",
+      "screenshotCount": "{{count}} / {{max}}",
+      "previewNumber": "Vista previa de la captura {{number}}",
+      "removeScreenshot": "Quitar captura {{number}}"
     },
     "feedback": {
       "sent": "Enviado. Un administrador lo revisará.",
@@ -1024,7 +1031,9 @@
       "screenshotRequired": "Adjunta una captura.",
       "notAccepted": "Solo los envíos aceptados se pueden revertir.",
       "revertClosed": "Los envíos aceptados solo se pueden revertir mientras el evento está activo.",
-      "screenshotExists": "Este drop ya tiene captura."
+      "screenshotExists": "Este drop ya tiene captura.",
+      "tooManyScreenshots": "Adjunta como máximo {{max}} capturas.",
+      "screenshotsTooLarge": "Las capturas deben sumar 25 MB o menos."
     },
     "source": {
       "droptracker": "DropTracker"
@@ -1036,7 +1045,10 @@
       "warning": "DropTracker no tomó captura de este drop. Envía una para que un admin lo revise más rápido.",
       "send": "Enviar captura",
       "modalHint": "Elige una captura que muestre este drop."
-    }
+    },
+    "imagePosition": "{{current}} / {{total}}",
+    "previousScreenshot": "Captura anterior",
+    "nextScreenshot": "Captura siguiente"
   },
   "review": {
     "title": "Revisión de drops",

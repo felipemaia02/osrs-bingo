@@ -17,10 +17,10 @@ from app.modules.events.schemas import EventStatus
 from app.modules.players.repository import PlayerRepository
 from app.modules.players.schemas import ParticipantRole, RegistrationStatus
 from app.modules.scoring.service import ScoringService
-from app.modules.submissions.duplicates import possible_duplicates
-from app.modules.submissions.images import EXTENSIONS, validate_screenshot
+from app.modules.submissions.duplicates import possible_duplicates, screenshot_digests
+from app.modules.submissions.images import EXTENSIONS, validate_screenshot, validate_screenshots
 from app.modules.submissions.item_match import match_item
-from app.modules.submissions.models import SubmissionDocument
+from app.modules.submissions.models import ScreenshotFile, SubmissionDocument
 from app.modules.submissions.repository import SubmissionRepository, preverification_gate
 from app.modules.submissions.schemas import (
     OwnSubmissionsResponse,
@@ -103,7 +103,7 @@ class SubmissionService:
         position: int,
         drop_key: str | None,
         note: str | None,
-        screenshot: bytes,
+        screenshots: list[bytes],
         bot_key_name: str | None = None,
     ) -> SubmissionResponse:
         event = await self._require_event(event_id)
@@ -132,10 +132,14 @@ class SubmissionService:
         if kind == SubmissionKind.PREVERIFICATION and gate_status in OPEN_PREVERIFICATION:
             raise AppException(409, PREVERIFICATION_EXISTS)
 
-        content_type = validate_screenshot(screenshot, self._settings.max_screenshot_bytes)
+        content_types = validate_screenshots(
+            screenshots,
+            self._settings.max_screenshot_bytes,
+            self._settings.max_screenshots_per_submission,
+            self._settings.max_submission_upload_bytes,
+        )
         submission_id = ObjectId()
-        key = f"events/{event_id}/submissions/{submission_id}.{EXTENSIONS[content_type]}"
-        await self._storage.put(key, screenshot, content_type)
+        files = await self._store_screenshots(event_id, submission_id, screenshots, content_types)
 
         team_id = player["team_id"]
         assert team_id is not None
@@ -159,11 +163,13 @@ class SubmissionService:
             "progress_weight": float(drop["progress_weight"]) if drop else None,
             "quantity": SUBMISSION_QUANTITY,
             "note": self._clean_note(note),
-            "screenshot_key": key,
-            "screenshot_type": content_type,
-            "screenshot_sha256": hashlib.sha256(screenshot).hexdigest(),
+            "screenshot_key": files[0]["key"],
+            "screenshot_type": files[0]["type"],
+            "screenshot_sha256": files[0]["sha256"],
             "submitted_at": datetime.now(UTC),
         }
+        if len(files) > 1:
+            document["more_screenshots"] = files[1:]
         if bot_key_name is not None:
             document["source"] = SubmissionSource.BOT
             document["bot_key_name"] = bot_key_name
@@ -175,6 +181,26 @@ class SubmissionService:
         if not await self._submissions.insert(document):
             raise AppException(409, PREVERIFICATION_EXISTS)
         return self._response(document)
+
+    async def _store_screenshots(
+        self,
+        event_id: str,
+        submission_id: ObjectId,
+        screenshots: list[bytes],
+        content_types: list[str],
+    ) -> list[ScreenshotFile]:
+        """Stores the images in the order sent; the first keeps the single-image key."""
+        files: list[ScreenshotFile] = []
+        for index, (data, content_type) in enumerate(zip(screenshots, content_types, strict=True)):
+            suffix = f"-{index + 1}" if index else ""
+            key = (
+                f"events/{event_id}/submissions/{submission_id}{suffix}.{EXTENSIONS[content_type]}"
+            )
+            await self._storage.put(key, data, content_type)
+            files.append(
+                {"key": key, "type": content_type, "sha256": hashlib.sha256(data).hexdigest()}
+            )
+        return files
 
     async def submit_item(
         self,
@@ -221,7 +247,7 @@ class SubmissionService:
             match.position,
             match.drop_key,
             note,
-            screenshot,
+            [screenshot],
             bot_key_name,
         )
 
@@ -262,11 +288,7 @@ class SubmissionService:
             event["_id"],
             {document["player_id"] for document in documents},
             {document["position"] for document in documents},
-            {
-                document["screenshot_sha256"]
-                for document in documents
-                if document.get("screenshot_sha256")
-            },
+            {digest for document in documents for digest in screenshot_digests(document)},
         )
         duplicates = possible_duplicates(documents, candidates)
         board = await self._boards.get_by_event(event_id)
@@ -418,10 +440,10 @@ class SubmissionService:
         )
 
     async def screenshot(
-        self, submission_id: str, user: CurrentUser
+        self, submission_id: str, user: CurrentUser, index: int = 0
     ) -> tuple[str | None, bytes | None, str]:
-        """A signed URL, or the bytes to serve, plus the content type. Seen by its owner, admins,
-        and reviewers of the other teams (064, 092)."""
+        """A signed URL, or the bytes to serve, plus the content type, of image `index` (093).
+        Seen by its owner, admins, and reviewers of the other teams (064, 092)."""
         document = await self._submissions.get(submission_id)
         if document is None:
             raise NotFoundError("Submission")
@@ -430,6 +452,11 @@ class SubmissionService:
                 await self._visible_to_reviewer(submission_id, user)
             except AppException as error:
                 raise NotFoundError("Submission") from error
+        if index:
+            more = document.get("more_screenshots", [])
+            if index > len(more):
+                raise NotFoundError("Screenshot")
+            return await self._serve(more[index - 1]["key"], more[index - 1]["type"])
         # DropTracker hosts the image unless the player sent one (057); some have neither.
         if (
             document.get("source") == SubmissionSource.DROPTRACKER
@@ -438,11 +465,13 @@ class SubmissionService:
             if not document.get("screenshot_url"):
                 raise NotFoundError("Screenshot")
             return document["screenshot_url"], None, document["screenshot_type"]
-        url = await self._storage.signed_url(document["screenshot_key"])
+        return await self._serve(document["screenshot_key"], document["screenshot_type"])
+
+    async def _serve(self, key: str, content_type: str) -> tuple[str | None, bytes | None, str]:
+        url = await self._storage.signed_url(key)
         if url is not None:
-            return url, None, document["screenshot_type"]
-        data = await self._storage.read(document["screenshot_key"])
-        return None, data, document["screenshot_type"]
+            return url, None, content_type
+        return None, await self._storage.read(key), content_type
 
     async def attach_screenshot(
         self, submission_id: str, user: CurrentUser, screenshot: bytes
@@ -605,6 +634,7 @@ class SubmissionService:
 
     @staticmethod
     def _response(document: SubmissionDocument) -> SubmissionResponse:
+        has_screenshot = bool(document.get("screenshot_key") or document.get("screenshot_url"))
         return SubmissionResponse(
             id=str(document["_id"]),
             event_id=str(document["event_id"]),
@@ -628,7 +658,8 @@ class SubmissionService:
             rejection_reason=document.get("rejection_reason"),
             rejection_note=document.get("rejection_note"),
             source=SubmissionSource(document.get("source", SubmissionSource.MANUAL)),
-            has_screenshot=bool(document.get("screenshot_key") or document.get("screenshot_url")),
+            has_screenshot=has_screenshot,
+            screenshot_count=int(has_screenshot) + len(document.get("more_screenshots", [])),
             screenshot_from_player=document.get("source") == SubmissionSource.DROPTRACKER
             and bool(document["screenshot_key"]),
             reverted_at=document.get("reverted_at"),

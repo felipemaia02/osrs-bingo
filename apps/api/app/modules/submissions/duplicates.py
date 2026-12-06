@@ -25,16 +25,23 @@ def _same_drop(one: Mapping[str, Any], other: Mapping[str, Any]) -> bool:
     )
 
 
+def screenshot_digests(document: Mapping[str, Any]) -> set[str]:
+    """Hashes of every stored image of a submission (feature 093: there can be several)."""
+    digests = {file["sha256"] for file in document.get("more_screenshots", [])}
+    if document.get("screenshot_sha256"):
+        digests.add(document["screenshot_sha256"])
+    return digests
+
+
 def _same_file(one: Mapping[str, Any], other: Mapping[str, Any]) -> bool:
-    digest = one.get("screenshot_sha256")
-    return bool(digest) and digest == other.get("screenshot_sha256")
+    return bool(screenshot_digests(one) & screenshot_digests(other))
 
 
 def possible_duplicates(
     documents: Iterable[Mapping[str, Any]], candidates: Iterable[Mapping[str, Any]]
 ) -> dict[ObjectId, list[str]]:
     """For each drop submission, the IDs of pending/accepted candidates that look like it:
-    same player, item and tile within an hour, or exactly the same screenshot file."""
+    same player, item and tile within an hour, or any exactly identical screenshot file."""
     pool = list(candidates)
     found: dict[ObjectId, list[str]] = {}
     for document in documents:

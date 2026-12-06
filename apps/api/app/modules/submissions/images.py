@@ -10,6 +10,9 @@ WEBP_FORMAT_OFFSET = 8
 
 INVALID_IMAGE_DETAIL = "Screenshot must be a PNG, JPEG or WebP image"
 IMAGE_TOO_LARGE_DETAIL = "Screenshot is too large"
+SCREENSHOT_REQUIRED_DETAIL = "Send at least one screenshot"
+TOO_MANY_SCREENSHOTS_DETAIL = "Too many screenshots"
+SCREENSHOTS_TOO_LARGE_DETAIL = "Screenshots are too large together"
 
 EXTENSIONS = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp"}
 
@@ -35,3 +38,23 @@ def validate_screenshot(data: bytes, max_bytes: int) -> str:
     if content_type is None:
         raise AppException(422, INVALID_IMAGE_DETAIL)
     return content_type
+
+
+def validate_screenshots(
+    files: list[bytes], max_bytes: int, max_count: int, max_total_bytes: int
+) -> list[str]:
+    """Several screenshots of one submission (feature 093): all are checked before any is
+    stored. A failing file is named by its 0-based `index`."""
+    if not files:
+        raise AppException(422, SCREENSHOT_REQUIRED_DETAIL)
+    if len(files) > max_count:
+        raise AppException(422, TOO_MANY_SCREENSHOTS_DETAIL, extra={"max": max_count})
+    if sum(len(data) for data in files) > max_total_bytes:
+        raise AppException(413, SCREENSHOTS_TOO_LARGE_DETAIL)
+    content_types = []
+    for index, data in enumerate(files):
+        try:
+            content_types.append(validate_screenshot(data, max_bytes))
+        except AppException as error:
+            raise AppException(error.status_code, error.detail, extra={"index": index}) from error
+    return content_types

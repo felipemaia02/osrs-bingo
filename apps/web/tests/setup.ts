@@ -94,6 +94,12 @@ vi.mock('../src/features/submissions/api/submissionsApi', () => ({
   createSubmission: vi.fn(),
   attachScreenshot: vi.fn(),
   screenshotUrl: (id: string) => `http://localhost:8000/submissions/${id}/screenshot`,
+  screenshotUrls: ({ id, screenshot_count }: { id: string; screenshot_count?: number }) =>
+    Array.from({ length: Math.max(screenshot_count ?? 1, 1) }, (_, index) =>
+      index
+        ? `http://localhost:8000/submissions/${id}/screenshots/${index}`
+        : `http://localhost:8000/submissions/${id}/screenshot`,
+    ),
   fetchReviewQueue: vi.fn().mockResolvedValue({
     items: [],
     total: 0,

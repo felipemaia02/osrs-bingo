@@ -73,6 +73,14 @@ def test_the_exact_same_screenshot_is_flagged_whatever_the_time() -> None:
     assert possible_duplicates([copy], [first, copy]) == {copy["_id"]: [str(first["_id"])]}
 
 
+def test_a_shared_image_among_several_is_flagged() -> None:
+    """093: any image of one submission matching any image of another."""
+    first = drop(0, screenshot_sha256="abc", more_screenshots=[{"sha256": "def"}])
+    copy = drop(600, screenshot_sha256="xyz", more_screenshots=[{"sha256": "def"}], position=7)
+
+    assert possible_duplicates([copy], [first, copy]) == {copy["_id"]: [str(first["_id"])]}
+
+
 async def test_manual_submissions_store_the_screenshot_hash(deps: dict[str, Any]) -> None:  # noqa: F811
     await submit(deps)
 

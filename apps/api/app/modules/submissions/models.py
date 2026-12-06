@@ -4,6 +4,12 @@ from typing import NotRequired, TypedDict
 from bson import ObjectId
 
 
+class ScreenshotFile(TypedDict):
+    key: str
+    type: str
+    sha256: str
+
+
 class SubmissionDocument(TypedDict):
     _id: ObjectId
     event_id: ObjectId
@@ -29,6 +35,9 @@ class SubmissionDocument(TypedDict):
     screenshot_type: str
     # Manual uploads (feature 035): the exact same file flags a possible duplicate.
     screenshot_sha256: NotRequired[str]
+    # Images 2..N of a submission sent with several (feature 093), in the order sent; the
+    # first one stays in the fields above.
+    more_screenshots: NotRequired[list[ScreenshotFile]]
     submitted_at: datetime
     reviewed_at: NotRequired[datetime | None]
     reviewed_by: NotRequired[str | None]

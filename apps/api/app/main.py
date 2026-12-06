@@ -56,6 +56,7 @@ from app.modules.security.middleware import RequestSafetyMiddleware
 from app.modules.submissions.repository import SubmissionRepository
 from app.modules.submissions.router import (
     MULTIPART_OVERHEAD_BYTES,
+    SUBMISSION_UPLOAD_PATH_PATTERN,
     UPLOAD_PATH_PATTERN,
 )
 from app.modules.submissions.router import admin_router as admin_submissions_router
@@ -195,8 +196,13 @@ app.middleware("http")(request_logging)
 app.add_middleware(
     RequestSafetyMiddleware,
     max_body_bytes=settings.max_request_body_bytes,
-    upload_paths=UPLOAD_PATH_PATTERN,
-    max_upload_bytes=settings.max_screenshot_bytes + MULTIPART_OVERHEAD_BYTES,
+    upload_limits=[
+        (UPLOAD_PATH_PATTERN, settings.max_screenshot_bytes + MULTIPART_OVERHEAD_BYTES),
+        (
+            SUBMISSION_UPLOAD_PATH_PATTERN,
+            settings.max_submission_upload_bytes + MULTIPART_OVERHEAD_BYTES,
+        ),
+    ],
 )
 
 app.add_middleware(

@@ -7,7 +7,7 @@ import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined'
 import { useTranslation } from 'react-i18next'
 import { LoadingImage } from '../../../components/ui/LoadingImage'
 import { Badge, type BadgeTone } from '../../../components/ui/Badge'
-import { screenshotUrl } from '../api/submissionsApi'
+import { screenshotUrls } from '../api/submissionsApi'
 import { useSubmissionTitle } from '../hooks/useSubmissionTitle'
 import { ScreenshotViewer } from './ScreenshotViewer'
 import type { Submission, SubmissionStatus } from '../types'
@@ -64,7 +64,7 @@ export function Screenshot({
   const submissionTitle = useSubmissionTitle()
   const [failed, setFailed] = useState(false)
   const [viewing, setViewing] = useState(false)
-  const url = screenshotUrl(submission.id)
+  const urls = screenshotUrls(submission)
   if (submission.has_screenshot === false)
     return (
       <span
@@ -85,7 +85,7 @@ export function Screenshot({
         type="button"
         onClick={() => setViewing(true)}
         aria-label={t('submissions.openScreenshot')}
-        className={`flex cursor-zoom-in items-center justify-center overflow-hidden rounded-[3px] border border-rs-border bg-rs-inset hover:border-rs-border-strong ${className}`}
+        className={`relative flex cursor-zoom-in items-center justify-center overflow-hidden rounded-[3px] border border-rs-border bg-rs-inset hover:border-rs-border-strong ${className}`}
       >
         {failed ? (
           <span
@@ -101,16 +101,21 @@ export function Screenshot({
           </span>
         ) : (
           <LoadingImage
-            src={url}
+            src={urls[0]}
             alt={t('submissions.screenshotAlt')}
             onFail={() => setFailed(true)}
             className="max-h-full max-w-full object-contain"
           />
         )}
+        {urls.length > 1 && (
+          <span className="absolute bottom-1 right-1 rounded-[3px] border border-rs-border bg-rs-raised/90 px-1.5 text-[11px] font-semibold text-rs-gold-bright">
+            {t('submissions.imagePosition', { current: 1, total: urls.length })}
+          </span>
+        )}
       </button>
       {viewing && (
         <ScreenshotViewer
-          url={url}
+          urls={urls}
           title={title ?? submissionTitle(submission)}
           onClose={() => setViewing(false)}
         />

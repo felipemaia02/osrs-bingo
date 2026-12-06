@@ -26,7 +26,8 @@ export async function createSubmission({
   form.append('position', String(payload.position))
   if (payload.dropKey) form.append('drop_key', payload.dropKey)
   if (payload.note.trim()) form.append('note', payload.note.trim())
-  form.append('screenshot', payload.screenshot)
+  // The field repeats once per image, in order (feature 093).
+  payload.screenshots.forEach((file) => form.append('screenshot', file))
   // The client defaults to JSON; multipart lets the browser set the boundary.
   return (
     await apiClient.post<Submission>(`/events/${eventId}/submissions`, form, {
@@ -52,8 +53,15 @@ export async function attachScreenshot({
   ).data
 }
 
-export function screenshotUrl(submissionId: string): string {
-  return `${apiClient.defaults.baseURL}/submissions/${submissionId}/screenshot`
+export function screenshotUrl(submissionId: string, index = 0): string {
+  const path = index ? `screenshots/${index}` : 'screenshot'
+  return `${apiClient.defaults.baseURL}/submissions/${submissionId}/${path}`
+}
+
+/** Every image of a submission, in the order sent (feature 093). */
+export function screenshotUrls(submission: Pick<Submission, 'id' | 'screenshot_count'>): string[] {
+  const count = Math.max(submission.screenshot_count ?? 1, 1)
+  return Array.from({ length: count }, (_, index) => screenshotUrl(submission.id, index))
 }
 
 export async function fetchReviewQueue(

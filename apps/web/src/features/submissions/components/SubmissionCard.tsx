@@ -7,7 +7,7 @@ import { useSubmissionTime } from '../hooks/useSubmissionTime'
 import { useSubmissionTitle } from '../hooks/useSubmissionTitle'
 import type { Submission } from '../types'
 import { SourceBadge, SubmissionStatusBadge } from './SubmissionParts'
-import { screenshotUrl } from '../api/submissionsApi'
+import { screenshotUrls } from '../api/submissionsApi'
 import { AttachScreenshotModal } from './AttachScreenshotModal'
 import { ScreenshotViewer } from './ScreenshotViewer'
 
@@ -117,7 +117,7 @@ export function SubmissionCard({ submission, onScreenshotSent }: SubmissionCardP
       )}
       {viewing && (
         <ScreenshotViewer
-          url={screenshotUrl(submission.id)}
+          urls={screenshotUrls(submission)}
           title={title(submission)}
           onClose={() => setViewing(false)}
         />

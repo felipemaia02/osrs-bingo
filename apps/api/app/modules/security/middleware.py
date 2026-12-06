@@ -1,4 +1,5 @@
 import re
+from collections.abc import Sequence
 
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.responses import JSONResponse
@@ -10,18 +11,20 @@ class RequestSafetyMiddleware:
         self,
         app: ASGIApp,
         max_body_bytes: int,
-        upload_paths: re.Pattern[str] | None = None,
-        max_upload_bytes: int = 0,
+        upload_limits: Sequence[tuple[re.Pattern[str], int]] = (),
     ) -> None:
         self._app = app
         self._max_body_bytes = max_body_bytes
-        # Upload routes (screenshots) get a larger limit; every other route keeps the default.
-        self._upload_paths = upload_paths
-        self._max_upload_bytes = max(max_upload_bytes, max_body_bytes)
+        # Upload routes (screenshots) get a larger limit each; every other route keeps the
+        # default.
+        self._upload_limits = [
+            (pattern, max(limit, max_body_bytes)) for pattern, limit in upload_limits
+        ]
 
     def _limit(self, scope: Scope) -> int:
-        if self._upload_paths is not None and self._upload_paths.fullmatch(scope["path"]):
-            return self._max_upload_bytes
+        for pattern, limit in self._upload_limits:
+            if pattern.fullmatch(scope["path"]):
+                return limit
         return self._max_body_bytes
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:

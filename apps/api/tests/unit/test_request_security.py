@@ -1,3 +1,4 @@
+import re
 from unittest.mock import AsyncMock
 
 import pytest
@@ -46,6 +47,29 @@ async def test_oversized_stream_is_rejected_before_application() -> None:
     )
     app.assert_not_awaited()
     assert send.call_args_list[0].args[0]["status"] == 413
+
+
+async def test_upload_routes_get_their_own_limits() -> None:
+    """093: the site submit route takes a larger body than the other upload routes."""
+    app = AsyncMock()
+    middleware = RequestSafetyMiddleware(
+        app,
+        max_body_bytes=4,
+        upload_limits=[(re.compile(r"/one"), 6), (re.compile(r"/many"), 12)],
+    )
+
+    async def post(path: str, size: int) -> int | None:
+        app.reset_mock()
+        send = AsyncMock()
+        receive = AsyncMock(return_value={"type": "http.request", "body": b"x" * size})
+        scope = {"type": "http", "method": "POST", "path": path, "headers": []}
+        await middleware(scope, receive, send)
+        return None if app.await_count else send.call_args_list[0].args[0]["status"]
+
+    assert await post("/one", 6) is None
+    assert await post("/one", 10) == 413
+    assert await post("/many", 10) is None
+    assert await post("/other", 5) == 413
 
 
 async def test_large_body_and_private_headers(client: AsyncClient) -> None:

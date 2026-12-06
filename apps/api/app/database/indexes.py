@@ -173,6 +173,15 @@ class IndexManager:
                 "partialFilterExpression": {"screenshot_sha256": {"$exists": True}},
             },
         ),
+        # Same-file duplicates among the extra images of a submission (feature 093).
+        (
+            "submissions",
+            [("event_id", 1), ("more_screenshots.sha256", 1)],
+            {
+                "name": "submissions_more_screenshots_sha256",
+                "partialFilterExpression": {"more_screenshots": {"$exists": True}},
+            },
+        ),
         ("osrs_items", [("batch", 1)], {"name": "osrs_items_batch"}),
         (
             "submissions",

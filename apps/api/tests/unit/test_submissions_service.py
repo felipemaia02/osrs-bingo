@@ -15,7 +15,7 @@ from app.modules.auth.schemas import CurrentUser
 from app.modules.boards.repository import BoardRepository
 from app.modules.events.repository import EventRepository
 from app.modules.players.repository import PlayerRepository
-from app.modules.submissions.images import PNG_SIGNATURE, sniff_image_type
+from app.modules.submissions.images import PNG_SIGNATURE, sniff_image_type, validate_screenshots
 from app.modules.submissions.repository import SubmissionRepository
 from app.modules.submissions.schemas import (
     RejectionReason,
@@ -111,10 +111,11 @@ async def submit(
     kind: SubmissionKind = SubmissionKind.DROP,
     position: int = 1,
     drop_key: str | None = "skeletal-visage",
-    data: bytes = PNG,
+    data: bytes | list[bytes] = PNG,
 ) -> Any:
+    files = data if isinstance(data, list) else [data]
     return await deps["service"].submit(
-        str(EVENT_ID), USER, kind, position, drop_key, "  first  try ", data
+        str(EVENT_ID), USER, kind, position, drop_key, "  first  try ", files
     )
 
 
@@ -218,6 +219,74 @@ async def test_screenshots_are_checked_from_their_content(
         await submit(deps, data=data)
     assert error.value.status_code == status_code
     assert stored_files(deps) == []
+
+
+# --- several screenshots (feature 093) -----------------------------------------------------
+
+JPEG = b"\xff\xd8\xff\xe0" + b"\x01" * 64
+
+
+async def test_several_screenshots_are_stored_in_order(deps: dict[str, Any]) -> None:
+    result = await submit(
+        deps,
+        kind=SubmissionKind.PREVERIFICATION,
+        position=2,
+        drop_key=None,
+        data=[PNG, JPEG, PNG + b"\x02"],
+    )
+
+    document = deps["submissions"].insert.await_args.args[0]
+    assert result.screenshot_count == 3
+    assert document["screenshot_type"] == "image/png"
+    assert [file["type"] for file in document["more_screenshots"]] == ["image/jpeg", "image/png"]
+    assert document["screenshot_key"].endswith(f"{document['_id']}.png")
+    assert document["more_screenshots"][0]["key"].endswith(f"{document['_id']}-2.jpg")
+
+    deps["submissions"].get.return_value = document
+    assert await deps["service"].screenshot("id", USER, 1) == (None, JPEG, "image/jpeg")
+    assert (await deps["service"].screenshot("id", USER, 2))[1] == PNG + b"\x02"
+    with pytest.raises(NotFoundError):
+        await deps["service"].screenshot("id", USER, 3)
+
+
+async def test_one_screenshot_keeps_the_single_image_document(deps: dict[str, Any]) -> None:
+    result = await submit(deps)
+
+    assert result.screenshot_count == 1
+    assert "more_screenshots" not in deps["submissions"].insert.await_args.args[0]
+
+
+@pytest.mark.parametrize(
+    ("files", "status_code", "index"),
+    [
+        ([], 422, None),
+        ([PNG] * 11, 422, None),
+        ([PNG, b"not an image"], 422, 1),
+        ([PNG, PNG + b"\x00" * 2048], 413, 1),
+    ],
+)
+async def test_several_screenshots_are_all_checked_before_storing(
+    deps: dict[str, Any], files: list[bytes], status_code: int, index: int | None
+) -> None:
+    with pytest.raises(AppException) as error:
+        await submit(deps, data=files)
+    assert error.value.status_code == status_code
+    assert error.value.extra.get("index") == index
+    assert stored_files(deps) == []
+    deps["submissions"].insert.assert_not_awaited()
+
+
+def test_screenshots_have_a_total_size_limit() -> None:
+    settings = Settings(max_screenshot_bytes=1024, max_submission_upload_bytes=1024)
+    files = [PNG + b"\x00" * 400] * 3
+    with pytest.raises(AppException) as error:
+        validate_screenshots(
+            files,
+            settings.max_screenshot_bytes,
+            settings.max_screenshots_per_submission,
+            settings.max_submission_upload_bytes,
+        )
+    assert error.value.status_code == 413
 
 
 def test_image_sniffing() -> None:
@@ -359,7 +428,7 @@ async def test_items_removed_from_a_fixed_card_cannot_be_accepted(deps: dict[str
 
 async def test_bot_submissions_record_their_source_and_key(deps: dict[str, Any]) -> None:
     result = await deps["service"].submit(
-        str(EVENT_ID), USER, SubmissionKind.DROP, 1, "skeletal-visage", None, PNG, "clan-bot"
+        str(EVENT_ID), USER, SubmissionKind.DROP, 1, "skeletal-visage", None, [PNG], "clan-bot"
     )
 
     document = deps["submissions"].insert.await_args.args[0]
