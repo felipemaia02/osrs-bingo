@@ -42,14 +42,37 @@ class DropRepository:
         )
         return [document async for document in cursor], int(total)
 
-    async def unprocessed(self, limit: int) -> list[dict[str, Any]]:
-        """Drops the bingo hasn't looked at yet (feature 030), oldest first."""
+    async def unprocessed(self, limit: int, start: datetime, end: datetime) -> list[dict[str, Any]]:
+        """Drops the bingo hasn't looked at yet (feature 030) received within the event, oldest
+        first."""
         cursor = (
-            self._drops.find({"bingo_outcome": {"$exists": False}})
+            self._drops.find(
+                {"bingo_outcome": {"$exists": False}, "received_at": {"$gte": start, "$lte": end}}
+            )
             .sort([("received_at", 1), ("drop_id", 1)])
             .limit(limit)
         )
         return [document async for document in cursor]
+
+    async def mark_outside_window(
+        self, start: datetime, end: datetime, outcome: str, event_id: Any
+    ) -> int:
+        """Marks in one write every unseen drop received before or after the event, so drops
+        stored between events never hold up the event's own drops."""
+        result = await self._drops.update_many(
+            {
+                "bingo_outcome": {"$exists": False},
+                "$or": [{"received_at": {"$lt": start}}, {"received_at": {"$gt": end}}],
+            },
+            {
+                "$set": {
+                    "bingo_outcome": outcome,
+                    "bingo_event_id": event_id,
+                    "bingo_processed_at": datetime.now(UTC),
+                }
+            },
+        )
+        return int(result.modified_count)
 
     async def mark(self, drop_id: int, outcome: str, event_id: Any) -> None:
         await self._drops.update_one(

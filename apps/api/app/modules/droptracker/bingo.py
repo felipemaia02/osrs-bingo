@@ -121,7 +121,13 @@ class DropTrackerBingo:
         }
         cards = self._card_index(board["positions"])
         counts: dict[str, int] = {}
-        for drop in await self._drops.unprocessed(BATCH_SIZE):
+        outside = await self._drops.mark_outside_window(
+            event["start_at"], event["end_at"], Outcome.OUTSIDE_WINDOW, event["_id"]
+        )
+        if outside:
+            counts[Outcome.OUTSIDE_WINDOW] = outside
+        pending = await self._drops.unprocessed(BATCH_SIZE, event["start_at"], event["end_at"])
+        for drop in pending:
             outcome = await self._process(drop, event, players, cards)
             counts[outcome] = counts.get(outcome, 0) + 1
             await self._drops.mark(drop["drop_id"], outcome, event["_id"])

@@ -1,11 +1,16 @@
 from datetime import UTC, datetime, timedelta
 from typing import Any
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from bson import ObjectId
 
 from app.modules.droptracker.bingo import DropTrackerBingo, Outcome
+from app.modules.droptracker.repository import (
+    DROPS_COLLECTION,
+    STATE_COLLECTION,
+    DropRepository,
+)
 
 START = datetime(2026, 10, 20, tzinfo=UTC)
 EVENT = {
@@ -83,6 +88,7 @@ def deps() -> dict[str, AsyncMock]:
     boards.get_by_event.return_value = BOARD
     players.approved_with_team.return_value = [PLAYER]
     submissions.insert.return_value = True
+    drops.mark_outside_window.return_value = 0
     return {
         "drops": drops,
         "events": events,
@@ -256,3 +262,39 @@ async def test_without_an_exact_quantity_any_amount_matches(deps) -> None:  # ty
     counts = await run(deps, drop(1, "Soaked page", npc="Reward pool", item_id=25578, quantity=7))
 
     assert counts == {Outcome.CREATED: 1}
+
+
+async def test_drops_from_outside_the_event_are_cleared_in_one_write_first(deps) -> None:  # type: ignore[no-untyped-def]
+    """Drops stored between events are marked at once, so they never hold up the event's own
+    drops (the queue used to read them 1000 at a time, oldest first)."""
+    deps["drops"].mark_outside_window.return_value = 316_193
+
+    counts = await run(deps, drop(1, "Hydra's claw"))
+
+    assert counts == {Outcome.OUTSIDE_WINDOW: 316_193, Outcome.CREATED: 1}
+    deps["drops"].mark_outside_window.assert_awaited_once_with(
+        EVENT["start_at"], EVENT["end_at"], Outcome.OUTSIDE_WINDOW, EVENT["_id"]
+    )
+    assert deps["drops"].unprocessed.await_args.args[1:] == (EVENT["start_at"], EVENT["end_at"])
+
+
+async def test_the_repository_only_queues_drops_from_the_event_window() -> None:
+    collection = MagicMock()
+    collection.update_many = AsyncMock(return_value=MagicMock(modified_count=5))
+    repository = DropRepository({DROPS_COLLECTION: collection, STATE_COLLECTION: MagicMock()})
+    end = START + timedelta(days=14)
+
+    assert await repository.mark_outside_window(START, end, "outside_window", "event") == 5
+    query, change = collection.update_many.await_args.args
+    assert query == {
+        "bingo_outcome": {"$exists": False},
+        "$or": [{"received_at": {"$lt": START}}, {"received_at": {"$gt": end}}],
+    }
+    assert change["$set"]["bingo_outcome"] == "outside_window"
+
+    collection.find.return_value.sort.return_value.limit.return_value.__aiter__.return_value = []
+    await repository.unprocessed(10, START, end)
+    assert collection.find.call_args.args[0] == {
+        "bingo_outcome": {"$exists": False},
+        "received_at": {"$gte": START, "$lte": end},
+    }
