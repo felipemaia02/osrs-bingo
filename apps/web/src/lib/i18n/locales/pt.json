@@ -445,7 +445,7 @@
       "receivedBy": "Recebido por",
       "saved": "{{name}} atualizado.",
       "captainHint": "O capitão precisa estar aprovado e num time; cada time tem um capitão. Mudar o time dele remove a função.",
-      "reviewHint": "Capitães e revisores revisam os envios dos outros times, nunca os do próprio time.",
+      "reviewHint": "Revisores revisam os envios dos outros times, nunca os do próprio time.",
       "bosses": "Bosses que faz"
     },
     "edit": "Editar",
@@ -1407,7 +1407,7 @@
         "board": "Todos os times jogam o mesmo board. Ele fica congelado quando o evento começa; esclarecimentos entram nas regras com a data.",
         "progress": "Cada drop aceito adiciona <b>progresso</b> a um card. O card vale seus pontos uma vez, quando o progresso atinge o requisito.",
         "preverification": "Alguns cards pedem uma screenshot de <b>pré-verificação</b> antes de começar. Os detalhes do card avisam quando.",
-        "screenshots": "Envie cada drop com uma screenshot. Admins, capitães e revisores dos <b>outros</b> times revisam — nunca alguém do seu próprio time.",
+        "screenshots": "Envie cada drop com uma screenshot. Admins e revisores dos <b>outros</b> times revisam — nunca alguém do seu próprio time.",
         "droptracker": "Use o plugin <b>DropTracker</b> no RuneLite e defina o valor mínimo de screenshot em <b>30k gp</b>. Sem isso o DropTracker não tira o print do seu drop.",
         "lines": "Linhas e colunas completas dão pontos bônus ao time. Os cards da linha bônus pontuam sozinhos.",
         "teams": "Os admins aprovam os jogadores e fazem o draft de times equilibrados. Você só vê o progresso do seu time.",

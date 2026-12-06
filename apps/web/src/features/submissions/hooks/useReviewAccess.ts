@@ -2,10 +2,10 @@ import { useSession } from '../../auth/hooks/useSession'
 import { useEvents } from '../../events/hooks/useEvents'
 import { useOwnRegistration } from '../../teams/hooks/useTeams'
 
-export const REVIEW_ROLES = new Set(['captain', 'reviewer'])
+export const REVIEW_ROLES = new Set(['reviewer'])
 
-/** Who can review: admins, and the captains and reviewers of the active event, who only see
- * the other teams' submissions (feature 064). */
+/** Who can review: admins, and the reviewers of the active event, who only see the other
+ * teams' submissions (feature 064). Captains don't review (092). */
 export function useReviewAccess() {
   const session = useSession()
   const events = useEvents('active')

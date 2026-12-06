@@ -503,11 +503,8 @@ def as_reviewer(deps: dict[str, Any], role: str | None) -> None:
     deps["players"].get_for_user.side_effect = registration
 
 
-@pytest.mark.parametrize("role", ["captain", "reviewer"])
-async def test_captains_and_reviewers_review_the_other_teams(
-    deps: dict[str, Any], role: str
-) -> None:
-    as_reviewer(deps, role)
+async def test_reviewers_review_the_other_teams(deps: dict[str, Any]) -> None:
+    as_reviewer(deps, "reviewer")
     deps["submissions"].get.return_value = submission_of(OTHER_TEAM)
     deps["submissions"].review.return_value = {**submission_of(OTHER_TEAM), "status": "accepted"}
 
@@ -533,7 +530,7 @@ async def test_reviewers_never_see_their_own_teams_submissions(deps: dict[str, A
 
 
 async def test_reviewer_queue_leaves_out_their_own_team(deps: dict[str, Any]) -> None:
-    as_reviewer(deps, "captain")
+    as_reviewer(deps, "reviewer")
     deps["submissions"].page.return_value = ([], 0)
     deps["submissions"].open_drops.return_value = []
     deps["submissions"].pending_counts.return_value = {}
@@ -544,7 +541,7 @@ async def test_reviewer_queue_leaves_out_their_own_team(deps: dict[str, Any]) ->
     assert deps["submissions"].pending_counts.await_args.kwargs == {"exclude_team": TEAM_ID}
 
 
-@pytest.mark.parametrize("role", [None, "unknown"])
+@pytest.mark.parametrize("role", [None, "unknown", "captain"])
 async def test_players_without_a_review_role_are_refused(
     deps: dict[str, Any], role: str | None
 ) -> None:

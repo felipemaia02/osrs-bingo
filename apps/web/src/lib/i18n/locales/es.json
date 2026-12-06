@@ -445,7 +445,7 @@
       "receivedBy": "Recibido por",
       "saved": "{{name}} actualizado.",
       "captainHint": "El capitán debe estar aprobado y en un equipo; cada equipo tiene un capitán. Cambiar su equipo quita el rol.",
-      "reviewHint": "Capitanes y revisores revisan los envíos de los otros equipos, nunca los del suyo.",
+      "reviewHint": "Los revisores revisan los envíos de los otros equipos, nunca los del suyo.",
       "bosses": "Jefes que hace"
     },
     "edit": "Editar",
@@ -1407,7 +1407,7 @@
         "board": "Todos los equipos juegan el mismo tablero. Se congela cuando empieza el evento; las aclaraciones se añaden a las reglas con su fecha.",
         "progress": "Cada drop aceptado añade <b>progreso</b> a una casilla. La casilla vale sus puntos una vez, cuando el progreso llega al requisito.",
         "preverification": "Algunas casillas piden una captura de <b>preverificación</b> antes de empezar. Los detalles de la casilla indican cuándo.",
-        "screenshots": "Envía cada drop con una captura. Admins, capitanes y revisores de los <b>otros</b> equipos lo revisan — nunca alguien de tu propio equipo.",
+        "screenshots": "Envía cada drop con una captura. Admins y revisores de los <b>otros</b> equipos lo revisan — nunca alguien de tu propio equipo.",
         "droptracker": "Usa el plugin <b>DropTracker</b> en RuneLite y pon su valor mínimo de captura en <b>30k gp</b>. Sin eso DropTracker no saca la captura de tu drop.",
         "lines": "Las filas y columnas completas dan puntos extra a tu equipo. Las casillas de la fila extra puntúan por sí solas.",
         "teams": "Los admins aprueban a los jugadores y hacen el draft de equipos equilibrados. Solo ves el progreso de tu equipo.",

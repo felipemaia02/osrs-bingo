@@ -445,7 +445,7 @@
       "receivedBy": "Received by",
       "saved": "{{name}} updated.",
       "captainHint": "A captain must be approved and on a team; each team has one captain. Changing their team removes the role.",
-      "reviewHint": "Captains and reviewers review the other teams' submissions, never their own team's.",
+      "reviewHint": "Reviewers review the other teams' submissions, never their own team's.",
       "bosses": "Bosses they do"
     },
     "edit": "Edit",
@@ -1409,7 +1409,7 @@
         "board": "Every team plays the same board. It's frozen once the event starts; clarifications are added to the rules with their date.",
         "progress": "Each accepted drop adds <b>progress</b> to a tile. A tile is worth its points once, when progress reaches its requirement.",
         "preverification": "Some tiles need a <b>pre-verification</b> screenshot before you start. The tile's details say when.",
-        "screenshots": "Submit each drop with a screenshot. Admins, captains and reviewers of the <b>other</b> teams review it — never someone from your own team.",
+        "screenshots": "Submit each drop with a screenshot. Admins and reviewers of the <b>other</b> teams review it — never someone from your own team.",
         "droptracker": "Use the <b>DropTracker</b> plugin on RuneLite and set its minimum screenshot value to <b>30k gp</b>. Without it DropTracker doesn't take the screenshot of your drop.",
         "lines": "Full rows and columns give your team bonus points. Bonus-row cards score on their own.",
         "teams": "Admins approve players and draft balanced teams. You only see your own team's progress.",

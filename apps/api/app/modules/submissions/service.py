@@ -50,8 +50,9 @@ PREVERIFICATION_REQUIRED = "Send this card's pre-verification first"
 PREVERIFICATION_NOT_NEEDED = "This card doesn't require pre-verification"
 PREVERIFICATION_EXISTS = "A pre-verification for this card is already pending or accepted"
 PREVERIFICATION_NOT_ACCEPTED = "Accept this player's pre-verification for the card first"
-REVIEW_ACCESS_REQUIRED = "Administrator, captain or reviewer access required"
-REVIEW_ROLES = {ParticipantRole.CAPTAIN, ParticipantRole.REVIEWER}
+REVIEW_ACCESS_REQUIRED = "Administrator or reviewer access required"
+# Captains don't review (092); only reviewers, besides admins.
+REVIEW_ROLES = {ParticipantRole.REVIEWER}
 ALREADY_REVIEWED = "Submission already reviewed"
 OWN_SUBMISSION_REVIEW = "This is your own submission — another admin reviews it"
 REVIEW_CLOSED = "Submissions can only be reviewed for active or finished events"
@@ -420,7 +421,7 @@ class SubmissionService:
         self, submission_id: str, user: CurrentUser
     ) -> tuple[str | None, bytes | None, str]:
         """A signed URL, or the bytes to serve, plus the content type. Seen by its owner, admins,
-        and captains/reviewers of the other teams (064)."""
+        and reviewers of the other teams (064, 092)."""
         document = await self._submissions.get(submission_id)
         if document is None:
             raise NotFoundError("Submission")
@@ -516,8 +517,8 @@ class SubmissionService:
         return str(document.get("user_id")) == admin.id
 
     async def _review_scope(self, event_id: str, user: CurrentUser) -> ObjectId | None:
-        """Admins review every team (None). Captains and reviewers of the event review only the
-        other teams: their own team id is returned to leave it out (064, BR-001)."""
+        """Admins review every team (None). Reviewers of the event (not captains, 092) review
+        only the other teams: their own team id is returned to leave it out (064, BR-001)."""
         if user.is_admin:
             return None
         player = await self._players.get_for_user(event_id, user.id)
