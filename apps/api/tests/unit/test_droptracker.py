@@ -8,12 +8,7 @@ from pydantic import SecretStr
 from app.core.config import Settings
 from app.modules.droptracker.bingo import keep_nothing
 from app.modules.droptracker.client import PAGE_SIZE, DropTrackerClient, DropTrackerError
-from app.modules.droptracker.service import (
-    FIRST_RUN_LOOKBACK,
-    WINDOW_OVERLAP,
-    DropTrackerService,
-    PollResult,
-)
+from app.modules.droptracker.service import DropTrackerService, PollResult
 
 NOW = datetime(2026, 10, 24, 21, 30, tzinfo=UTC)
 SETTINGS = Settings(droptracker_api_key=SecretStr("secret-key"), droptracker_group_id=126)
@@ -70,7 +65,7 @@ class FakeClient:
         return self.pages[offset // PAGE_SIZE] if offset // PAGE_SIZE < len(self.pages) else []
 
 
-async def test_first_poll_looks_back_an_hour_and_pages_until_a_short_page() -> None:
+async def test_a_poll_reads_the_lookback_window_and_pages_until_a_short_page() -> None:
     drops = FakeDrops()
     full = [row(i, minutes_ago=2) for i in range(PAGE_SIZE)]
     client = FakeClient([full, [row(9999, minutes_ago=1)]])
@@ -80,7 +75,7 @@ async def test_first_poll_looks_back_an_hour_and_pages_until_a_short_page() -> N
 
     assert result == PollResult(fetched=PAGE_SIZE + 1, added=PAGE_SIZE + 1)
     assert [call[2] for call in client.calls] == [0, PAGE_SIZE]
-    assert client.calls[0][0] == NOW - FIRST_RUN_LOOKBACK and client.calls[0][1] == NOW
+    assert client.calls[0][0] == NOW - timedelta(minutes=180) and client.calls[0][1] == NOW
     assert drops.saved["newest_received_at"] == NOW - timedelta(minutes=1)
     assert drops.saved["last_added"] == PAGE_SIZE + 1 and drops.saved["last_error"] is None
     stored = drops.stored[9999]
@@ -88,22 +83,30 @@ async def test_first_poll_looks_back_an_hour_and_pages_until_a_short_page() -> N
     assert stored["expires_at"] == stored["received_at"] + timedelta(days=30)
 
 
-async def test_next_poll_starts_before_the_newest_drop_and_dedupes() -> None:
+async def test_a_drop_published_late_is_still_picked_up_and_known_ones_dedupe() -> None:
+    """098: the export publishes drops up to ~1 h late; a newer drop seen first must not
+    move the next poll past an older one published afterwards."""
     drops = FakeDrops()
-    first = FakeClient([[row(1, minutes_ago=5)]])
+    first = FakeClient([[row(2, minutes_ago=1)]])
     await DropTrackerService(drops, first, SETTINGS).poll_once(keep_all, NOW)  # type: ignore[arg-type]
 
-    second = FakeClient([[row(1, minutes_ago=5), row(2, minutes_ago=1)]])
-    result = await DropTrackerService(drops, second, SETTINGS).poll_once(  # type: ignore[arg-type]
-        keep_all, NOW + timedelta(minutes=5)
-    )
+    late = FakeClient([[row(2, minutes_ago=6), row(1, minutes_ago=50)]])
+    later = NOW + timedelta(minutes=5)
+    result = await DropTrackerService(drops, late, SETTINGS).poll_once(keep_all, later)  # type: ignore[arg-type]
 
-    assert result.added == 1
-    assert second.calls[0][0] == NOW - timedelta(minutes=5) - WINDOW_OVERLAP
+    assert result == PollResult(fetched=2, added=1) and 1 in drops.stored
+    assert late.calls[0][0] == later - timedelta(minutes=180)
 
 
-async def test_only_the_drops_the_bingo_keeps_are_stored_but_the_window_still_advances() -> None:
-    """094: skipped drops are never written, and never fetched again."""
+async def test_the_lookback_window_is_configurable() -> None:
+    client = FakeClient([[]])
+    settings = Settings(droptracker_api_key=SecretStr("k"), droptracker_lookback_minutes=60)
+    await DropTrackerService(FakeDrops(), client, settings).poll_once(keep_all, NOW)  # type: ignore[arg-type]
+    assert client.calls[0][0] == NOW - timedelta(minutes=60)
+
+
+async def test_only_the_drops_the_bingo_keeps_are_stored() -> None:
+    """094: skipped drops are never written."""
     drops = FakeDrops()
     client = FakeClient([[row(1, minutes_ago=5), row(2, minutes_ago=1)]])
     service = DropTrackerService(drops, client, SETTINGS)  # type: ignore[arg-type]

@@ -14,9 +14,6 @@ from app.modules.droptracker.client import PAGE_SIZE, DropTrackerClient, DropTra
 from app.modules.droptracker.repository import DropRepository
 from app.modules.droptracker.schemas import DropPage, DropQuery, DropRecord, DropTrackerStatus
 
-FIRST_RUN_LOOKBACK = timedelta(hours=1)
-# Drops accepted while a previous poll was running are picked up again; drop_id dedupes.
-WINDOW_OVERLAP = timedelta(minutes=10)
 # The export API pages by offset up to 100,000 rows.
 MAX_PAGES = 200
 
@@ -37,14 +34,15 @@ class DropTrackerService:
         self._settings = settings
 
     async def poll_once(self, keep: DropFilter, now: datetime | None = None) -> PollResult:
-        """Fetches drops since the last success (minus an overlap) and stores the ones `keep`
-        accepts (feature 094). The window advances with every fetched drop, stored or not."""
+        """Fetches the last `droptracker_lookback_minutes` of drops and stores the new ones `keep`
+        accepts (feature 094). The export publishes drops late, so every poll rereads the whole
+        window instead of continuing from the newest drop seen (feature 098); drop_id dedupes."""
         if self._client is None:
             raise DropTrackerError(None, "DropTracker key is not configured")
         end = now or datetime.now(UTC)
+        start = end - timedelta(minutes=self._settings.droptracker_lookback_minutes)
         state = await self._drops.state() or {}
         newest = self._utc(state.get("newest_received_at"))
-        start = (newest - WINDOW_OVERLAP) if newest else end - FIRST_RUN_LOOKBACK
         fetched = added = 0
         try:
             for page in range(MAX_PAGES):

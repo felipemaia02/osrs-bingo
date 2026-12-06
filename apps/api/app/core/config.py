@@ -62,6 +62,8 @@ class Settings(BaseSettings):
     droptracker_ingest_enabled: bool = False
     droptracker_poll_seconds: int = Field(default=300, ge=30, le=86400)
     droptracker_retention_days: int = Field(default=30, ge=1, le=366)
+    # The export publishes drops up to ~1 h late (feature 098): every poll rereads this window.
+    droptracker_lookback_minutes: int = Field(default=180, ge=15, le=1440)
     # Phase 2 (counting drops toward the bingo); phase 1 never reads it.
     droptracker_bingo_enabled: bool = False
     # Maintenance mode (feature 028): only admins can use the API while it's on.
