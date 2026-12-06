@@ -362,9 +362,8 @@ describe('Board v2', () => {
       expect(panel).toHaveTextContent(
         'Kill the Grotesque Guardians on the roof of the Slayer Tower.',
       )
-      expect(panel).toHaveTextContent(
-        'Completes when progress reaches 8. Worth 10 pts only once — extra progress gives no points.',
-      )
+      // 096: the description replaces the rule sentence.
+      expect(panel).not.toHaveTextContent('Completes when progress reaches 8.')
       expect(panel).toHaveTextContent(
         "You're not in this event, so there's no team progress to show.",
       )

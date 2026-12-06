@@ -68,15 +68,15 @@ export function TileDetailContent({
             })}
           </p>
         )}
-        {tile.description && (
-          <p className="m-0 whitespace-pre-line text-[13px]">{tile.description}</p>
-        )}
-        <p className="m-0 rounded-[3px] border border-rs-border/60 bg-rs-inset px-3 py-2.5 text-[13px]">
-          <Trans
-            i18nKey={tile.perDrop ? 'board.panel.perDrop' : 'board.panel.completes'}
-            values={{ requirement: tile.requirement, points: tile.points }}
-            components={{ strong: <strong /> }}
-          />
+        {/* The card description takes the rule sentence's place when the card has one. */}
+        <p className="m-0 whitespace-pre-line rounded-[3px] border border-rs-border/60 bg-rs-inset px-3 py-2.5 text-[13px]">
+          {tile.description ?? (
+            <Trans
+              i18nKey={tile.perDrop ? 'board.panel.perDrop' : 'board.panel.completes'}
+              values={{ requirement: tile.requirement, points: tile.points }}
+              components={{ strong: <strong /> }}
+            />
+          )}
         </p>
         {tile.collectsBoardDrops && (
           <p className="m-0 text-[13px] text-rs-muted">{t('board.panel.collectsBoardDrops')}</p>
