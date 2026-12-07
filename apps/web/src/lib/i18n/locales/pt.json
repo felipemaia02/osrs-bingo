@@ -982,9 +982,9 @@
       "searchCard": "Buscar card",
       "positionLabel": "Linha {{row}} · coluna {{column}}",
       "noCards": "Nenhum card encontrado.",
-      "preverificationFirst": "Envie um screenshot do seu ponto de partida (por exemplo o kill count). Depois disso você pode enviar os drops.",
+      "preverificationFirst": "Este card só conta drops que você pegar depois de começar. Envie uma screenshot do seu ponto de partida (por exemplo seu kill count); depois disso você pode enviar os drops.",
       "item": "Item que você pegou em {{card}}",
-      "gatePending": "Sua pré-verificação está pendente: estes drops só são aceitos depois dela.",
+      "gatePending": "Sua pré-verificação está esperando um admin. Você já pode enviar drops: eles contam quando ela for aceita.",
       "screenshot": "Screenshot (prova)",
       "chooseScreenshot": "Escolher screenshot",
       "screenshotHint": "PNG, JPEG ou WebP, até 5 MB. Um item por submissão.",
@@ -993,7 +993,7 @@
       "send": "Enviar",
       "sendPreverification": "Enviar pré-verificação",
       "preverificationNeeded": "{{card}} precisa de uma pré-verificação primeiro",
-      "preverificationRejected": "Sua pré-verificação de {{card}} foi rejeitada — envie uma nova",
+      "preverificationRejected": "Sua pré-verificação de {{card}} foi rejeitada: envie uma nova",
       "screenshots": "Screenshots (prova)",
       "chooseScreenshots": "Escolher screenshots",
       "addScreenshots": "Adicionar mais screenshots",
@@ -1004,7 +1004,7 @@
     },
     "feedback": {
       "sent": "Enviado. Um administrador vai revisar.",
-      "preverificationSent": "Pré-verificação enviada. Agora você pode enviar os drops deste card.",
+      "preverificationSent": "Pré-verificação enviada! Você já pode enviar os drops deste card; eles contam quando um admin aceitar.",
       "screenshotSent": "Screenshot enviada. Ela já está junto do drop para a revisão."
     },
     "errors": {
@@ -1908,6 +1908,22 @@
       "needed": "Pré-verificação pendente de envio",
       "pending": "Pré-verificação em análise",
       "accepted": "Pré-verificado"
+    },
+    "whatToShow": "O que mostrar:",
+    "panel": {
+      "title": "Pré-verificação: antes do primeiro drop, envie uma screenshot do seu ponto de partida."
+    },
+    "steps": {
+      "label": "Etapas da pré-verificação",
+      "send": "Envie seu ponto de partida",
+      "review": "Um admin confere",
+      "drops": "Seus drops contam",
+      "state": {
+        "done": "feito",
+        "current": "você está aqui",
+        "failed": "rejeitada, envie de novo",
+        "todo": "próximo"
+      }
     }
   },
   "rulesPage": {

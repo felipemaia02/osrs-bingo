@@ -9,6 +9,7 @@ import { TIER_TONE } from '../tierTone'
 import type { Tile, TileMatch } from '../types'
 import { CardImage } from '../../../components/ui/CardImage'
 import { EstimateText } from '../../scoring/components/EstimateText'
+import { PreverificationSteps } from './PreverificationSteps'
 import { TileProgressLine } from './TileProgressLine'
 
 interface TileDetailContentProps {
@@ -175,10 +176,19 @@ export function TileDetailContent({
             })}
           </ul>
         </div>
-        {tile.requiresPreverification && tile.ruleNote && (
-          <p className="m-0 rounded-[3px] border border-rs-info bg-rs-info-bg px-3 py-2 text-xs text-rs-info-banner-text">
-            <strong>{t('cards.preverification')}:</strong> {tile.ruleNote}
-          </p>
+        {tile.requiresPreverification && (
+          <section
+            aria-label={t('cards.preverification')}
+            className="flex flex-col gap-1.5 rounded-[3px] border border-rs-info bg-rs-info-bg px-3 py-2 text-xs text-rs-info-banner-text"
+          >
+            <strong>{t('preverification.panel.title')}</strong>
+            {tile.ruleNote && (
+              <span className="whitespace-pre-line">
+                <strong>{t('preverification.whatToShow')}</strong> {tile.ruleNote}
+              </span>
+            )}
+            {tile.preverification && <PreverificationSteps state={tile.preverification} />}
+          </section>
         )}
         {tile.imageArtist && (
           <span className="text-xs text-rs-muted">

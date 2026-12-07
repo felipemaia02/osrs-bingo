@@ -17,6 +17,7 @@ import { useAttachScreenshot, useSubmit } from '../hooks/useSubmissions'
 import { canSendDrops } from '../preverification'
 import type { AutomaticTwin, SubmissionStatus } from '../types'
 import { MAX_SCREENSHOTS, screenshotFileError, screenshotsError } from '../screenshotFile'
+import { PreverificationSteps } from '../../bingo/components/PreverificationSteps'
 import { AutomaticTwinPrompt } from './AutomaticTwinPrompt'
 import { ScreenshotsPicker } from './ScreenshotsPicker'
 
@@ -218,11 +219,14 @@ export function SubmitModal({
                   { card: slot.card.name },
                 )}
               </strong>
-              {/* The card's own instructions; older cards fall back to the generic text. */}
-              <span className="whitespace-pre-line">
-                {slot.card.rule_note ??
-                  t('submissions.form.preverificationFirst', { card: slot.card.name })}
-              </span>
+              <span>{t('submissions.form.preverificationFirst')}</span>
+              {/* The card's own instructions say what the screenshot must show. */}
+              {slot.card.rule_note && (
+                <span className="whitespace-pre-line">
+                  <strong>{t('preverification.whatToShow')}</strong> {slot.card.rule_note}
+                </span>
+              )}
+              <PreverificationSteps state={gate === 'rejected' ? 'rejected' : 'needed'} />
             </span>
           </p>
         )}
@@ -232,7 +236,10 @@ export function SubmitModal({
               {t('submissions.form.item', { card: slot.card.name })}
             </legend>
             {requires && gate === 'pending' && (
-              <p className="m-0 mb-1 text-xs text-rs-muted">{t('submissions.form.gatePending')}</p>
+              <div className="mb-1 flex flex-col gap-1.5 rounded-[3px] border border-rs-info bg-rs-info-bg px-3 py-2 text-xs text-rs-info-banner-text">
+                <PreverificationSteps state="pending" />
+                <span>{t('submissions.form.gatePending')}</span>
+              </div>
             )}
             {slot.card.drops.map((drop) => (
               <label

@@ -188,6 +188,10 @@ describe('My submissions', () => {
     await user.click(within(dialog).getByRole('radio', { name: /Theatre/ }))
     expect(within(dialog).getByText('Theatre needs a pre-verification first')).toBeInTheDocument()
     expect(within(dialog).getByText('Screenshot your ToB KC before the event.')).toBeInTheDocument()
+    // 101: where the player is in the three steps.
+    const steps = within(dialog).getByRole('list', { name: 'Pre-verification steps' })
+    expect(within(steps).getAllByRole('listitem')[0]).toHaveAttribute('aria-current', 'step')
+    expect(steps).toHaveTextContent('Send your starting point')
     expect(within(dialog).queryByRole('radio', { name: /Theatre Unique/ })).toBeNull()
 
     await user.click(within(dialog).getByRole('button', { name: 'Send pre-verification' }))
@@ -209,7 +213,9 @@ describe('My submissions', () => {
       },
     })
     expect(
-      await screen.findByText("Pre-verification sent. You can now send this card's drops."),
+      await screen.findByText(
+        "Pre-verification sent! You can send this card's drops now; they count once an admin accepts it.",
+      ),
     ).toBeInTheDocument()
   })
 

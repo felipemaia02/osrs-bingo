@@ -393,6 +393,40 @@ describe('pre-verification on the board (062)', () => {
       /Pre-verif/,
     )
   })
+
+  it('shows the pre-verification steps in the tile panel (101)', async () => {
+    const gated = (name: string) => ({ ...card(name), requires_preverification: true })
+    vi.mocked(fetchPublicBoard).mockResolvedValue({
+      ...BOARD,
+      positions: BOARD.positions.map((item) =>
+        item.position === 2 ? { ...item, card: gated(item.card.name) } : item,
+      ),
+    })
+    vi.mocked(fetchOwnRegistration).mockResolvedValue({
+      id: 'p1',
+      event_id: EVENT.id,
+      team_id: 'sa',
+      display_name: 'Holy Hal',
+      status: 'approved',
+    })
+    vi.mocked(fetchOwnSubmissions).mockResolvedValue({
+      items: [preverification(2, 'pending')],
+      counts: { all: 1, pending: 1, accepted: 0, rejected: 0 },
+    })
+    const user = userEvent.setup()
+    renderApp(<BoardPage />, '/board')
+
+    const grid = await screen.findByRole('region', { name: '3 by 3 board' })
+    await user.click(await within(grid).findByRole('button', { name: /^Zulrah,.*pending/ }))
+    const box = screen.getAllByRole('region', { name: 'Pre-verification' })[0]
+    expect(box).toHaveTextContent(
+      'before your first drop, send a screenshot of your starting point',
+    )
+    const steps = within(box).getAllByRole('listitem')
+    expect(steps[0]).toHaveTextContent('done')
+    expect(steps[1]).toHaveAttribute('aria-current', 'step')
+    expect(steps[1]).toHaveTextContent('An admin checks it')
+  })
 })
 
 describe('board help', () => {

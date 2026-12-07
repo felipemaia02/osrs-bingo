@@ -982,9 +982,9 @@
       "searchCard": "Search card",
       "positionLabel": "Row {{row}} · column {{column}}",
       "noCards": "No card matches.",
-      "preverificationFirst": "Send a screenshot of your starting point (for example your kill count). After that you can send its drops.",
+      "preverificationFirst": "This card only counts drops you get after you start. Send one screenshot of your starting point (for example your kill count); after that you can send its drops.",
       "item": "Item you got on {{card}}",
-      "gatePending": "Your pre-verification is pending: these drops are accepted only after it.",
+      "gatePending": "Your pre-verification is waiting for an admin. You can already send drops: they count once it's accepted.",
       "screenshot": "Screenshot (proof)",
       "chooseScreenshot": "Choose a screenshot",
       "screenshotHint": "PNG, JPEG or WebP, up to 5 MB. One item per submission.",
@@ -993,7 +993,7 @@
       "send": "Send",
       "sendPreverification": "Send pre-verification",
       "preverificationNeeded": "{{card}} needs a pre-verification first",
-      "preverificationRejected": "Your pre-verification for {{card}} was rejected — send a new one",
+      "preverificationRejected": "Your pre-verification for {{card}} was rejected: send a new one",
       "screenshots": "Screenshots (proof)",
       "chooseScreenshots": "Choose screenshots",
       "addScreenshots": "Add more screenshots",
@@ -1004,7 +1004,7 @@
     },
     "feedback": {
       "sent": "Sent. An administrator will review it.",
-      "preverificationSent": "Pre-verification sent. You can now send this card's drops.",
+      "preverificationSent": "Pre-verification sent! You can send this card's drops now; they count once an admin accepts it.",
       "screenshotSent": "Screenshot sent. It's now with the drop for review."
     },
     "errors": {
@@ -1910,6 +1910,22 @@
       "needed": "Pre-verification needed",
       "pending": "Pre-verification pending",
       "accepted": "Pre-verified"
+    },
+    "whatToShow": "What to show:",
+    "panel": {
+      "title": "Pre-verification: before your first drop, send a screenshot of your starting point."
+    },
+    "steps": {
+      "label": "Pre-verification steps",
+      "send": "Send your starting point",
+      "review": "An admin checks it",
+      "drops": "Your drops count",
+      "state": {
+        "done": "done",
+        "current": "you are here",
+        "failed": "rejected, send again",
+        "todo": "next"
+      }
     }
   },
   "rulesPage": {

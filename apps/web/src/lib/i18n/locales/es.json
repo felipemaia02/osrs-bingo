@@ -982,9 +982,9 @@
       "searchCard": "Buscar carta",
       "positionLabel": "Fila {{row}} · columna {{column}}",
       "noCards": "Ninguna carta coincide.",
-      "preverificationFirst": "Envía una captura de tu punto de partida (por ejemplo tu kill count). Después podrás enviar sus drops.",
+      "preverificationFirst": "Esta carta solo cuenta los drops que consigas después de empezar. Envía una captura de tu punto de partida (por ejemplo tu kill count); después podrás enviar sus drops.",
       "item": "Objeto que conseguiste en {{card}}",
-      "gatePending": "Tu preverificación está pendiente: estos drops se aceptan solo después de ella.",
+      "gatePending": "Tu preverificación está esperando a un admin. Ya puedes enviar drops: cuentan cuando sea aceptada.",
       "screenshot": "Captura (prueba)",
       "chooseScreenshot": "Elegir captura",
       "screenshotHint": "PNG, JPEG o WebP, hasta 5 MB. Un objeto por envío.",
@@ -993,7 +993,7 @@
       "send": "Enviar",
       "sendPreverification": "Enviar preverificación",
       "preverificationNeeded": "{{card}} necesita una preverificación primero",
-      "preverificationRejected": "Tu preverificación de {{card}} fue rechazada — envía una nueva",
+      "preverificationRejected": "Tu preverificación de {{card}} fue rechazada: envía una nueva",
       "screenshots": "Capturas (prueba)",
       "chooseScreenshots": "Elegir capturas",
       "addScreenshots": "Añadir más capturas",
@@ -1004,7 +1004,7 @@
     },
     "feedback": {
       "sent": "Enviado. Un administrador lo revisará.",
-      "preverificationSent": "Preverificación enviada. Ya puedes enviar los drops de esta carta.",
+      "preverificationSent": "¡Preverificación enviada! Ya puedes enviar los drops de esta carta; cuentan cuando un admin la acepte.",
       "screenshotSent": "Captura enviada. Ya está con el drop para la revisión."
     },
     "errors": {
@@ -1908,6 +1908,22 @@
       "needed": "Falta la preverificación",
       "pending": "Preverificación en revisión",
       "accepted": "Preverificado"
+    },
+    "whatToShow": "Qué mostrar:",
+    "panel": {
+      "title": "Preverificación: antes de tu primer drop, envía una captura de tu punto de partida."
+    },
+    "steps": {
+      "label": "Pasos de la preverificación",
+      "send": "Envía tu punto de partida",
+      "review": "Un admin lo revisa",
+      "drops": "Tus drops cuentan",
+      "state": {
+        "done": "hecho",
+        "current": "estás aquí",
+        "failed": "rechazada, envía otra",
+        "todo": "siguiente"
+      }
     }
   },
   "rulesPage": {
