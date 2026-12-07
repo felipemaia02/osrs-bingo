@@ -1,6 +1,7 @@
 import { useDropLabel } from '../../cards/hooks/useDropLabel'
 import { cardImageUrl } from '../../cards/artwork'
-import { useState, type FormEvent } from 'react'
+import { useCallback, useState, type FormEvent } from 'react'
+import CheckCircleIcon from '@mui/icons-material/CheckCircle'
 import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
 import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined'
 import SendOutlinedIcon from '@mui/icons-material/SendOutlined'
@@ -63,6 +64,13 @@ export function SubmitModal({
   const [files, setFiles] = useState<File[]>([])
   const [note, setNote] = useState('')
   const [errorKey, setErrorKey] = useState<string | null>(null)
+  // Feature 109: a card chosen elsewhere (the pre-verification list) is scrolled into view
+  // when the list appears, so the player sees which one they picked.
+  const scrollToChosen = useCallback((list: HTMLDivElement | null) => {
+    const chosen = list?.querySelector<HTMLElement>('[aria-checked="true"]')
+    if (!list || !chosen) return
+    list.scrollTop = chosen.offsetTop - (list.clientHeight - chosen.offsetHeight) / 2
+  }, [])
 
   const slot = positions.find((item) => item.position === position) ?? null
   const requires = Boolean(slot?.card.requires_preverification)
@@ -163,9 +171,10 @@ export function SubmitModal({
             />
           </label>
           <div
+            ref={scrollToChosen}
             role="radiogroup"
             aria-label={t('submissions.form.card')}
-            className="flex max-h-60 flex-col overflow-y-auto rounded-[3px] border border-rs-border"
+            className="relative flex max-h-60 flex-col overflow-y-auto rounded-[3px] border border-rs-border"
           >
             {cards.map((item) => {
               const selected = item.position === position
@@ -178,7 +187,7 @@ export function SubmitModal({
                   onClick={() => choose(item.position)}
                   className={`flex min-h-12 items-center gap-3 border-b border-rs-border/45 px-3 py-1.5 text-left last:border-b-0 ${
                     selected
-                      ? 'bg-rs-raised shadow-[inset_3px_0_0_theme(colors.rs.gold-bright)]'
+                      ? 'bg-rs-raised shadow-[inset_4px_0_0_theme(colors.rs.gold-bright),inset_0_0_0_1px_theme(colors.rs.gold)]'
                       : 'bg-rs-inset'
                   }`}
                 >
@@ -188,7 +197,11 @@ export function SubmitModal({
                     className="h-9 w-10 shrink-0"
                   />
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate font-semibold">{item.card.name}</span>
+                    <span
+                      className={`truncate font-semibold ${selected ? 'text-rs-gold-bright' : ''}`}
+                    >
+                      {item.card.name}
+                    </span>
                     <span className="text-xs text-rs-muted">
                       {item.bonus
                         ? `★ ${t('board.bonus.card')}`
@@ -199,6 +212,13 @@ export function SubmitModal({
                     </span>
                   </span>
                   {gateLabel(item)}
+                  {selected && (
+                    <CheckCircleIcon
+                      fontSize="small"
+                      className="shrink-0 text-rs-gold-bright"
+                      aria-hidden="true"
+                    />
+                  )}
                 </button>
               )
             })}

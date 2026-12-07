@@ -190,10 +190,17 @@ describe('My submissions', () => {
     expect(theatre).toHaveTextContent('What to show: Screenshot your ToB KC before the event.')
     expect(within(list).queryByRole('listitem', { name: 'Vorkath' })).toBeNull()
 
+    // 109: the chosen card is scrolled into the middle of the list.
+    vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockReturnValue(300)
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(48)
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(240)
+    const scrolled = vi.spyOn(Element.prototype, 'scrollTop', 'set')
     await user.click(within(theatre).getByRole('button', { name: 'Send pre-verification' }))
     const dialog = screen.getByRole('dialog', { name: 'Submit with screenshot' })
     expect(within(dialog).getByRole('radio', { name: /Theatre/ })).toBeChecked()
+    expect(scrolled).toHaveBeenCalledWith(204)
     expect(within(dialog).getByText('Theatre needs a pre-verification first')).toBeInTheDocument()
+    vi.restoreAllMocks()
   })
 
   it('opens every pre-verification beside the submit button, with what was sent (101)', async () => {
