@@ -1122,11 +1122,12 @@
     "duplicate": {
       "title": "Possible duplicate",
       "strongTitle": "Same screenshot as another submission: almost certainly the same drop.",
-      "weakTitle": "Same player, item and tile within an hour: maybe the same drop. Compare the screenshots.",
+      "weakTitle": "Same player, item and tile within 30 minutes: maybe the same drop. Compare the screenshots.",
       "reject": "Reject as duplicate",
       "badge": {
         "same_screenshot": "Same screenshot",
-        "same_item": "Possible duplicate"
+        "same_item": "Possible duplicate",
+        "screenshot_sent_before": "Image sent before"
       },
       "pair": {
         "manual": "{{player}}'s manual submission · {{when}}",
@@ -1135,8 +1136,11 @@
       },
       "why": {
         "same_screenshot": "Identical screenshot file.",
-        "same_item": "Same item on the same tile, sent within an hour."
-      }
+        "same_item": "Same item on the same tile, sent within 30 minutes.",
+        "screenshot_sent_before": "Same image on this tile, sent more than 30 minutes apart."
+      },
+      "attentionTitle": "This image was already sent for this tile, more than 30 minutes apart. It may be the same drop, or the player got it again: check the screenshot carefully.",
+      "attentionLabel": "Image sent before"
     },
     "revert": {
       "hint": "Accepted by {{name}}. Reverting turns it into rejected, removes its progress and shows the reason to the player.",

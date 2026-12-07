@@ -88,7 +88,7 @@ export interface OtherTileRef {
 }
 
 /** Why two drop submissions look like the same drop (feature 099). */
-export type DuplicateReason = 'same_screenshot' | 'same_item'
+export type DuplicateReason = 'same_screenshot' | 'same_item' | 'screenshot_sent_before'
 
 /** The other submission of a likely duplicate pair (feature 099). */
 export interface DuplicateRef {
@@ -103,9 +103,16 @@ export interface DuplicateRef {
 }
 
 /** The strongest reason among a submission's duplicates: an identical screenshot wins. */
+const DUPLICATE_STRENGTH: DuplicateReason[] = [
+  'same_screenshot',
+  'same_item',
+  'screenshot_sent_before',
+]
+
 export function strongestDuplicate(duplicates: DuplicateRef[] = []): DuplicateReason | null {
-  if (duplicates.some((ref) => ref.reason === 'same_screenshot')) return 'same_screenshot'
-  return duplicates.length ? 'same_item' : null
+  return (
+    DUPLICATE_STRENGTH.find((reason) => duplicates.some((ref) => ref.reason === reason)) ?? null
+  )
 }
 
 /** What the submission's team already has on that tile (feature 035). */

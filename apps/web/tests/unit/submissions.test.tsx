@@ -771,7 +771,7 @@ describe('Drop review', () => {
     const detail = await screen.findByRole('region', { name: 'Selected submission' })
     const pair = within(detail).getByRole('region', { name: 'Possible duplicate' })
     expect(pair).toHaveTextContent("Holy Hal's DropTracker drop")
-    expect(pair).toHaveTextContent('Same item on the same tile, sent within an hour.')
+    expect(pair).toHaveTextContent('Same item on the same tile, sent within 30 minutes.')
     expect(screen.getByRole('list', { name: 'Pending submissions' })).toHaveTextContent(
       'Possible duplicate',
     )
@@ -868,6 +868,44 @@ describe('Drop review', () => {
     expect(screen.getByRole('list', { name: 'Pending submissions' })).toHaveTextContent(
       'Also on 1 tile',
     )
+  })
+
+  it('only asks for attention when the same image came more than 30 minutes earlier (106)', async () => {
+    vi.mocked(fetchReviewQueue).mockResolvedValue({
+      items: [
+        reviewItem({
+          id: 'again-1',
+          duplicates: [
+            {
+              id: 'old-1',
+              reason: 'screenshot_sent_before',
+              player_name: 'Holy Hal',
+              drop_name: 'Vorkath Unique',
+              status: 'accepted',
+              source: 'manual',
+              submitted_at: '2026-10-22T12:00:00Z',
+              screenshot_count: 1,
+            },
+          ],
+        }),
+      ],
+      total: 1,
+      offset: 0,
+      limit: 25,
+      counts: { pending: 1, pending_preverification: 0, pending_drop: 1 },
+    })
+    const user = userEvent.setup()
+    renderApp(<ReviewPage />, '/admin/review')
+
+    const detail = await screen.findByRole('region', { name: 'Selected submission' })
+    const box = within(detail).getByRole('region', { name: 'Image sent before' })
+    expect(box).toHaveTextContent('It may be the same drop, or the player got it again')
+    expect(screen.getByRole('list', { name: 'Pending submissions' })).toHaveTextContent(
+      'Image sent before',
+    )
+    // Not a duplicate warning: rejecting doesn't preselect "Duplicate".
+    await user.click(within(detail).getByRole('button', { name: /^Reject\s*R$/ }))
+    expect(within(detail).getByRole('radio', { name: /Duplicate/ })).not.toBeChecked()
   })
 
   it('rejects a likely duplicate in one click (099)', async () => {

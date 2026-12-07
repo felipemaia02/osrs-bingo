@@ -1122,11 +1122,12 @@
     "duplicate": {
       "title": "Posible duplicado",
       "strongTitle": "Misma captura que otro envío: casi seguro el mismo drop.",
-      "weakTitle": "Mismo jugador, objeto y casilla en menos de una hora: quizá el mismo drop. Compara las capturas.",
+      "weakTitle": "Mismo jugador, objeto y casilla en menos de 30 minutos: quizá el mismo drop. Compara las capturas.",
       "reject": "Rechazar como duplicado",
       "badge": {
         "same_screenshot": "Misma captura",
-        "same_item": "Posible duplicado"
+        "same_item": "Posible duplicado",
+        "screenshot_sent_before": "Imagen ya enviada"
       },
       "pair": {
         "manual": "Envío manual de {{player}} · {{when}}",
@@ -1135,8 +1136,11 @@
       },
       "why": {
         "same_screenshot": "Archivo de captura idéntico.",
-        "same_item": "Mismo objeto en la misma casilla, enviado en menos de una hora."
-      }
+        "same_item": "Mismo objeto en la misma casilla, enviado en menos de 30 minutos.",
+        "screenshot_sent_before": "Misma imagen en esta casilla, enviada con más de 30 minutos de diferencia."
+      },
+      "attentionTitle": "Esta imagen ya se envió para esta casilla, con más de 30 minutos de diferencia. Puede ser el mismo drop, o el jugador lo consiguió otra vez: revisa la captura con atención.",
+      "attentionLabel": "Imagen ya enviada"
     },
     "revert": {
       "hint": "Aceptado por {{name}}. Revertir lo deja como rechazado, quita su progreso y muestra el motivo al jugador.",

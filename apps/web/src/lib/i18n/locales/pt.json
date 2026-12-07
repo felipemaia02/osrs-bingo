@@ -1122,11 +1122,12 @@
     "duplicate": {
       "title": "Possível duplicado",
       "strongTitle": "Mesma screenshot de outro envio: quase certamente o mesmo drop.",
-      "weakTitle": "Mesmo jogador, item e tile em menos de uma hora: talvez o mesmo drop. Compare as screenshots.",
+      "weakTitle": "Mesmo jogador, item e tile em menos de 30 minutos: talvez o mesmo drop. Compare as screenshots.",
       "reject": "Rejeitar como duplicado",
       "badge": {
         "same_screenshot": "Mesma screenshot",
-        "same_item": "Possível duplicado"
+        "same_item": "Possível duplicado",
+        "screenshot_sent_before": "Imagem já enviada"
       },
       "pair": {
         "manual": "Envio manual de {{player}} · {{when}}",
@@ -1135,8 +1136,11 @@
       },
       "why": {
         "same_screenshot": "Arquivo de screenshot idêntico.",
-        "same_item": "Mesmo item no mesmo tile, enviado em menos de uma hora."
-      }
+        "same_item": "Mesmo item no mesmo tile, enviado em menos de 30 minutos.",
+        "screenshot_sent_before": "Mesma imagem neste tile, enviada com mais de 30 minutos de diferença."
+      },
+      "attentionTitle": "Esta imagem já foi enviada para este tile, com mais de 30 minutos de diferença. Pode ser o mesmo drop, ou o jogador pegou de novo: confira a screenshot com atenção.",
+      "attentionLabel": "Imagem já enviada"
     },
     "revert": {
       "hint": "Aceito por {{name}}. Reverter deixa como rejeitado, tira o progresso e mostra o motivo ao jogador.",

@@ -24,6 +24,8 @@ class DuplicateReason(StrEnum):
 
     SAME_SCREENSHOT = "same_screenshot"
     SAME_ITEM = "same_item"
+    # The same image on the tile more than 30 minutes earlier: worth a look (106).
+    SCREENSHOT_SENT_BEFORE = "screenshot_sent_before"
 
 
 class RejectionReason(StrEnum):

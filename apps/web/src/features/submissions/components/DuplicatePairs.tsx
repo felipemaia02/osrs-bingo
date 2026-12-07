@@ -3,12 +3,31 @@ import { useTranslation } from 'react-i18next'
 import { Badge } from '../../../components/ui/Badge'
 import { Button } from '../../../components/ui/Button'
 import { useSubmissionTime } from '../hooks/useSubmissionTime'
-import type { DuplicateReason, DuplicateRef, ReviewItem } from '../types'
+import {
+  strongestDuplicate,
+  type DuplicateReason,
+  type DuplicateRef,
+  type ReviewItem,
+} from '../types'
 import { Screenshot, SubmissionStatusBadge } from './SubmissionParts'
 
-const TONE = {
+const TONE: Record<DuplicateReason, string> = {
   same_screenshot: 'border-rs-danger/70 bg-rs-danger-bg',
   same_item: 'border-rs-border-strong bg-rs-warning-bg',
+  // 106: only worth a closer look, not a duplicate warning.
+  screenshot_sent_before: 'border-rs-info bg-rs-info-bg text-rs-info-banner-text',
+}
+
+const TITLE: Record<DuplicateReason, string> = {
+  same_screenshot: 'review.duplicate.strongTitle',
+  same_item: 'review.duplicate.weakTitle',
+  screenshot_sent_before: 'review.duplicate.attentionTitle',
+}
+
+const BADGE_TONE = {
+  same_screenshot: 'danger',
+  same_item: 'danger-outline',
+  screenshot_sent_before: 'gold',
 } as const
 
 interface DuplicatePairsProps {
@@ -26,16 +45,20 @@ export function DuplicatePairs({ item, onRejectAsDuplicate, busy }: DuplicatePai
   const { t } = useTranslation()
   const { when } = useSubmissionTime()
   const pairs = item.duplicates ?? []
-  if (!pairs.length) return null
-  const strong = pairs.some((pair) => pair.reason === 'same_screenshot')
+  const strongest = strongestDuplicate(pairs)
+  if (!strongest) return null
   return (
     <section
-      aria-label={t('review.duplicate.title')}
-      className={`flex flex-col gap-2 rounded-[3px] border px-3 py-2 text-[13px] ${TONE[strong ? 'same_screenshot' : 'same_item']}`}
+      aria-label={t(
+        strongest === 'screenshot_sent_before'
+          ? 'review.duplicate.attentionLabel'
+          : 'review.duplicate.title',
+      )}
+      className={`flex flex-col gap-2 rounded-[3px] border px-3 py-2 text-[13px] ${TONE[strongest]}`}
     >
       <p className="m-0 flex items-start gap-2">
         <WarningAmberOutlinedIcon sx={{ fontSize: 18 }} aria-hidden="true" />
-        <strong>{t(strong ? 'review.duplicate.strongTitle' : 'review.duplicate.weakTitle')}</strong>
+        <strong>{t(TITLE[strongest])}</strong>
       </p>
       <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
         {pairs.map((pair) => (
@@ -100,7 +123,7 @@ export function DuplicateBadge({ reason }: { reason: DuplicateReason | null | un
   const { t } = useTranslation()
   if (!reason) return null
   return (
-    <Badge tone={reason === 'same_screenshot' ? 'danger' : 'danger-outline'}>
+    <Badge tone={BADGE_TONE[reason]}>
       <WarningAmberOutlinedIcon sx={{ fontSize: 13 }} aria-hidden="true" />
       {t(`review.duplicate.badge.${reason}`)}
     </Badge>

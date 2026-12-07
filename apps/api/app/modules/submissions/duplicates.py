@@ -8,8 +8,10 @@ from bson import ObjectId
 
 from app.modules.submissions.schemas import DuplicateReason, SubmissionKind, SubmissionSource
 
-# Same player, item and tile sent this close together probably show the same drop.
-DUPLICATE_WINDOW = timedelta(hours=1)
+# Same player, item and tile sent this close together probably show the same drop (106).
+DUPLICATE_WINDOW = timedelta(minutes=30)
+# A manual submission this close to a DropTracker one asks the player first (099).
+AUTOMATIC_TWIN_WINDOW = timedelta(hours=1)
 
 
 def _utc(moment: datetime) -> datetime:
@@ -37,6 +39,12 @@ def _close_on_one_tile(one: Mapping[str, Any], other: Mapping[str, Any]) -> bool
     )
 
 
+def _reused_on_one_tile(one: Mapping[str, Any], other: Mapping[str, Any]) -> bool:
+    """The same image on the same tile, sent further apart: maybe the same drop sent again,
+    maybe the player reused an old screenshot. Worth a look, not a duplicate warning (106)."""
+    return one["position"] == other["position"] and _same_file(one, other)
+
+
 def _same_drop(one: Mapping[str, Any], other: Mapping[str, Any]) -> bool:
     if _both_from_droptracker(one, other):
         return False
@@ -62,9 +70,10 @@ def _same_file(one: Mapping[str, Any], other: Mapping[str, Any]) -> bool:
 def possible_duplicates(
     documents: Iterable[Mapping[str, Any]], candidates: Iterable[Mapping[str, Any]]
 ) -> dict[ObjectId, dict[str, DuplicateReason]]:
-    """For each drop submission, the pending/accepted candidates on the same tile within an hour
-    that look like it, by ID, with why (099, 106): an exactly identical screenshot file (almost
-    surely the same drop), or the same player and item (maybe two real drops)."""
+    """For each drop submission, the pending/accepted candidates on the same tile that look like
+    it, by ID, with why (099, 106): within 30 minutes an identical screenshot file (almost surely
+    the same drop) or the same player and item (maybe two real drops); further apart the same
+    image only asks the reviewer to look closely."""
     pool = list(candidates)
     found: dict[ObjectId, dict[str, DuplicateReason]] = {}
     for document in documents:
@@ -79,6 +88,8 @@ def possible_duplicates(
                 matches[str(other["_id"])] = DuplicateReason.SAME_SCREENSHOT
             elif _same_drop(document, other):
                 matches[str(other["_id"])] = DuplicateReason.SAME_ITEM
+            elif _reused_on_one_tile(document, other):
+                matches[str(other["_id"])] = DuplicateReason.SCREENSHOT_SENT_BEFORE
         if matches:
             found[document["_id"]] = matches
     return found
@@ -100,6 +111,6 @@ def automatic_twin[Candidate: Mapping[str, Any]](
         and other["player_id"] == player_id
         and other["position"] == position
         and other["drop_key"] == drop_key
-        and abs(_utc(other["submitted_at"]) - _utc(at)) <= DUPLICATE_WINDOW
+        and abs(_utc(other["submitted_at"]) - _utc(at)) <= AUTOMATIC_TWIN_WINDOW
     ]
     return max(twins, key=lambda other: _utc(other["submitted_at"]), default=None)

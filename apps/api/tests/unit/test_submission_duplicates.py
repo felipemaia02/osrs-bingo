@@ -60,10 +60,10 @@ def drop(minutes: int = 0, **changes: Any) -> dict[str, Any]:
     }
 
 
-def test_same_player_item_and_tile_within_an_hour_is_a_possible_duplicate() -> None:
+def test_same_player_item_and_tile_within_30_minutes_is_a_possible_duplicate() -> None:
     manual = drop(0)
     automatic = drop(2, source="droptracker")
-    later = drop(90, source="droptracker")
+    later = drop(45, source="droptracker")  # 106: past the 30-minute window
     other_item = drop(1, drop_key="karils-piece")
 
     found = possible_duplicates([manual, later], [manual, automatic, later, other_item])
@@ -91,21 +91,23 @@ def test_items_of_one_droptracker_drop_sent_by_hand_are_not_duplicates() -> None
 
 def test_the_exact_same_screenshot_on_one_tile_within_an_hour_is_flagged() -> None:
     first = drop(0, screenshot_sha256="abc", drop_key="other")
-    copy = drop(40, screenshot_sha256="abc")
+    copy = drop(25, screenshot_sha256="abc")
 
     assert possible_duplicates([copy], [first, copy]) == {
         copy["_id"]: {str(first["_id"]): DuplicateReason.SAME_SCREENSHOT}
     }
 
 
-def test_the_same_screenshot_hours_apart_or_on_another_tile_is_not_flagged() -> None:
-    """106: maybe the player got it again (the reviewer judges the image); one image can
-    prove a drop on several tiles (a pet counts on the pet card and the boss card)."""
+def test_the_same_screenshot_further_apart_only_asks_for_attention() -> None:
+    """106: maybe the player got it again; the reviewer judges the image. One image can prove
+    a drop on several tiles (a pet counts on the pet card and the boss card)."""
     first = drop(0, screenshot_sha256="abc")
     later = drop(300, screenshot_sha256="abc")
     other_tile = drop(5, screenshot_sha256="abc", position=7, drop_key="pet")
 
-    assert possible_duplicates([later, other_tile], [first, later, other_tile]) == {}
+    assert possible_duplicates([later, other_tile], [first, later, other_tile]) == {
+        later["_id"]: {str(first["_id"]): DuplicateReason.SCREENSHOT_SENT_BEFORE}
+    }
 
 
 def test_a_shared_image_among_several_is_flagged() -> None:

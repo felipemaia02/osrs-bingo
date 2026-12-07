@@ -271,7 +271,12 @@ export function ReviewDetail({
           )}
           {picking ? (
             <ReasonPanel
-              initial={!reverting && item.duplicates?.length ? 'duplicate' : null}
+              initial={
+                !reverting &&
+                (item.duplicates ?? []).some((ref) => ref.reason !== 'screenshot_sent_before')
+                  ? 'duplicate'
+                  : null
+              }
               busy={busy}
               confirmLabel={t(reverting ? 'review.revert.action' : 'review.reasonPanel.confirm')}
               onCancel={() => setPicking(false)}
