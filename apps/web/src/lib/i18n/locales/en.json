@@ -931,7 +931,8 @@
       "all": "All",
       "pending": "Pending",
       "accepted": "Accepted",
-      "rejected": "Rejected"
+      "rejected": "Rejected",
+      "preverification": "Pre-verification"
     },
     "status": {
       "pending": "Pending",
@@ -1925,6 +1926,23 @@
         "current": "you are here",
         "failed": "rejected, send again",
         "todo": "next"
+      }
+    },
+    "list": {
+      "label": "Cards that need a pre-verification",
+      "intro": "These cards only count drops you get after you start. For each one, send a screenshot of your starting point first (what to show is below). You can send drops while it waits for an admin; they count once it's accepted.",
+      "empty": "No card on this board needs a pre-verification.",
+      "noNote": "Your starting point, for example your kill count.",
+      "send": "Send pre-verification",
+      "resend": "Send a new one",
+      "reminder_one": "{{count}} card still needs your pre-verification.",
+      "reminder_other": "{{count}} cards still need your pre-verification.",
+      "see": "See which",
+      "state": {
+        "needed": "To send",
+        "rejected": "Rejected",
+        "pending": "Waiting for admin",
+        "accepted": "Pre-verified"
       }
     }
   },

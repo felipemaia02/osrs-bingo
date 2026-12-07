@@ -931,7 +931,8 @@
       "all": "Todos",
       "pending": "Pendientes",
       "accepted": "Aceptados",
-      "rejected": "Rechazados"
+      "rejected": "Rechazados",
+      "preverification": "Preverificación"
     },
     "status": {
       "pending": "Pendiente",
@@ -1923,6 +1924,23 @@
         "current": "estás aquí",
         "failed": "rechazada, envía otra",
         "todo": "siguiente"
+      }
+    },
+    "list": {
+      "label": "Cartas que necesitan preverificación",
+      "intro": "Estas cartas solo cuentan los drops que consigas después de empezar. Para cada una, envía primero una captura de tu punto de partida (qué mostrar está abajo). Puedes enviar drops mientras espera a un admin; cuentan cuando sea aceptada.",
+      "empty": "Ninguna carta de este tablero necesita preverificación.",
+      "noNote": "Tu punto de partida, por ejemplo tu kill count.",
+      "send": "Enviar preverificación",
+      "resend": "Enviar una nueva",
+      "reminder_one": "A {{count}} carta todavía le falta tu preverificación.",
+      "reminder_other": "A {{count}} cartas todavía les falta tu preverificación.",
+      "see": "Ver cuáles",
+      "state": {
+        "needed": "Por enviar",
+        "rejected": "Rechazada",
+        "pending": "Esperando admin",
+        "accepted": "Preverificada"
       }
     }
   },

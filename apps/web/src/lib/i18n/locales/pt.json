@@ -931,7 +931,8 @@
       "all": "Todas",
       "pending": "Pendentes",
       "accepted": "Aceitas",
-      "rejected": "Rejeitadas"
+      "rejected": "Rejeitadas",
+      "preverification": "Pré-verificação"
     },
     "status": {
       "pending": "Pendente",
@@ -1923,6 +1924,23 @@
         "current": "você está aqui",
         "failed": "rejeitada, envie de novo",
         "todo": "próximo"
+      }
+    },
+    "list": {
+      "label": "Cards que precisam de pré-verificação",
+      "intro": "Estes cards só contam drops que você pegar depois de começar. Para cada um, envie primeiro uma screenshot do seu ponto de partida (o que mostrar está abaixo). Você pode enviar drops enquanto ela espera um admin; eles contam quando ela for aceita.",
+      "empty": "Nenhum card deste board precisa de pré-verificação.",
+      "noNote": "Seu ponto de partida, por exemplo seu kill count.",
+      "send": "Enviar pré-verificação",
+      "resend": "Enviar uma nova",
+      "reminder_one": "{{count}} card ainda precisa da sua pré-verificação.",
+      "reminder_other": "{{count}} cards ainda precisam da sua pré-verificação.",
+      "see": "Ver quais",
+      "state": {
+        "needed": "A enviar",
+        "rejected": "Rejeitada",
+        "pending": "Esperando admin",
+        "accepted": "Pré-verificado"
       }
     }
   },

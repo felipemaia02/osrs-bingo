@@ -12,13 +12,16 @@ import { usePublicBoard } from '../../boards/hooks/useBoards'
 import { useEvents } from '../../events/hooks/useEvents'
 import { useOwnRegistration, useTeams } from '../../teams/hooks/useTeams'
 import { SubmissionCard } from '../components/SubmissionCard'
+import { PreverificationCards } from '../components/PreverificationCards'
 import { SubmitModal } from '../components/SubmitModal'
 import { useOwnSubmissions } from '../hooks/useSubmissions'
-import { preverificationStates } from '../preverification'
+import { gatedPositions, preverificationStates, preverificationsToSend } from '../preverification'
 import type { SubmissionStatus } from '../types'
 
 type StatusTab = SubmissionStatus | 'all'
+type Tab = StatusTab | 'preverification'
 const TABS: StatusTab[] = ['all', 'pending', 'accepted', 'rejected']
+const PREVERIFICATION_TAB = 'preverification'
 
 /** The player's own submissions for the active event (future-my-submissions). */
 export function MySubmissionsPage() {
@@ -31,8 +34,9 @@ export function MySubmissionsPage() {
   const teams = useTeams(registration.data?.team_id ? (event?.id ?? null) : null)
   const board = usePublicBoard(event?.id ?? null)
   const submissions = useOwnSubmissions(event && session.data ? event.id : null)
-  const [tab, setTab] = useState<StatusTab>('all')
-  const [submitting, setSubmitting] = useState(false)
+  const [tab, setTab] = useState<Tab>('all')
+  // false = closed; null = open without a card; a number = open on that card.
+  const [submitting, setSubmitting] = useState<number | null | false>(false)
   const [feedback, setFeedback] = useState<string | null>(null)
 
   const own = registration.data
@@ -41,6 +45,19 @@ export function MySubmissionsPage() {
   const items = useMemo(() => submissions.data?.items ?? [], [submissions.data])
   const visible = tab === 'all' ? items : items.filter((item) => item.status === tab)
   const gates = useMemo(() => preverificationStates(items), [items])
+  const positions = board.data?.positions ?? []
+  const hasGatedCards = gatedPositions(positions).length > 0
+  const toSend = preverificationsToSend(positions, gates)
+  const tabs = TABS.map((value) => ({
+    value: value as Tab,
+    label: `${t(`submissions.tabs.${value}`)} ${submissions.data?.counts[value] ?? 0}`,
+  }))
+  if (hasGatedCards) {
+    tabs.push({
+      value: PREVERIFICATION_TAB,
+      label: `${t('submissions.tabs.preverification')} ${toSend}`,
+    })
+  }
 
   const blocker = !session.data
     ? 'submissions.blocked.login'
@@ -91,7 +108,7 @@ export function MySubmissionsPage() {
               disabled={!eligible}
               onClick={() => {
                 setFeedback(null)
-                setSubmitting(true)
+                setSubmitting(null)
               }}
             >
               <AddPhotoAlternateOutlinedIcon fontSize="small" aria-hidden="true" />
@@ -102,17 +119,36 @@ export function MySubmissionsPage() {
                 {feedback}
               </p>
             )}
-            <SegmentedControl<StatusTab>
+            {toSend > 0 && tab !== PREVERIFICATION_TAB && (
+              <InfoBanner>
+                {t('preverification.list.reminder', { count: toSend })}{' '}
+                <button
+                  type="button"
+                  className="font-semibold text-rs-gold-bright underline"
+                  onClick={() => setTab(PREVERIFICATION_TAB)}
+                >
+                  {t('preverification.list.see')}
+                </button>
+              </InfoBanner>
+            )}
+            <SegmentedControl<Tab>
               label={t('submissions.filterLabel')}
               variant="chip"
               value={tab}
               onChange={setTab}
-              options={TABS.map((value) => ({
-                value,
-                label: `${t(`submissions.tabs.${value}`)} ${submissions.data?.counts[value] ?? 0}`,
-              }))}
+              options={tabs}
             />
-            {submissions.isLoading ? (
+            {tab === PREVERIFICATION_TAB ? (
+              <PreverificationCards
+                positions={positions}
+                gates={gates}
+                canSend={eligible}
+                onSend={(position) => {
+                  setFeedback(null)
+                  setSubmitting(position)
+                }}
+              />
+            ) : submissions.isLoading ? (
               <p role="status" className="text-rs-muted">
                 {t('common.loading')}
               </p>
@@ -136,11 +172,12 @@ export function MySubmissionsPage() {
           </>
         )}
       </div>
-      {submitting && event && board.data && (
+      {submitting !== false && event && board.data && (
         <SubmitModal
           eventId={event.id}
           positions={board.data.positions}
           preverification={gates}
+          initialPosition={submitting ?? undefined}
           onSent={(key) => {
             setSubmitting(false)
             setFeedback(t(key))

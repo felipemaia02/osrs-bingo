@@ -178,6 +178,24 @@ describe('My submissions', () => {
     expect(screen.getByText('unreadable screenshot')).toBeInTheDocument()
   })
 
+  it('lists the cards that need a pre-verification and sends one from there (101)', async () => {
+    const user = userEvent.setup()
+    renderApp(<MySubmissionsPage />, '/submissions')
+
+    expect(await screen.findByText(/1 card still needs your pre-verification/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'See which' }))
+    const list = screen.getByRole('list', { name: 'Cards that need a pre-verification' })
+    const theatre = within(list).getByRole('listitem', { name: 'Theatre' })
+    expect(theatre).toHaveTextContent('To send')
+    expect(theatre).toHaveTextContent('What to show: Screenshot your ToB KC before the event.')
+    expect(within(list).queryByRole('listitem', { name: 'Vorkath' })).toBeNull()
+
+    await user.click(within(theatre).getByRole('button', { name: 'Send pre-verification' }))
+    const dialog = screen.getByRole('dialog', { name: 'Submit with screenshot' })
+    expect(within(dialog).getByRole('radio', { name: /Theatre/ })).toBeChecked()
+    expect(within(dialog).getByText('Theatre needs a pre-verification first')).toBeInTheDocument()
+  })
+
   it('asks for the pre-verification first, then sends drops of that card', async () => {
     vi.mocked(createSubmission).mockResolvedValue(submission({}))
     const user = userEvent.setup()

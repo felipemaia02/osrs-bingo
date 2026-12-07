@@ -34,6 +34,8 @@ interface SubmitModalProps {
   eventId: string
   positions: BoardPosition[]
   preverification: Map<number, SubmissionStatus>
+  /** Card already chosen, e.g. from the pre-verification list. */
+  initialPosition?: number
   onSent: (messageKey: string) => void
   onClose: () => void
 }
@@ -44,6 +46,7 @@ export function SubmitModal({
   eventId,
   positions,
   preverification,
+  initialPosition,
   onSent,
   onClose,
 }: SubmitModalProps) {
@@ -55,7 +58,7 @@ export function SubmitModal({
   const [twin, setTwin] = useState<AutomaticTwin | null>(null)
   const busy = submit.isPending || attach.isPending
   const [query, setQuery] = useState('')
-  const [position, setPosition] = useState<number | null>(null)
+  const [position, setPosition] = useState<number | null>(initialPosition ?? null)
   const [dropKey, setDropKey] = useState<string | null>(null)
   const [files, setFiles] = useState<File[]>([])
   const [note, setNote] = useState('')
