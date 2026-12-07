@@ -1183,7 +1183,7 @@
       "duplicate": "Duplicate",
       "other": "Other"
     },
-    "droptrackerConfirmed": "DropTracker also sent this drop ({{when}}): it was confirmed automatically.",
+    "droptrackerConfirmed": "DropTracker also sent this drop ({{when}}), so it was merged into this submission instead of showing up twice. That only proves the drop happened: you still need to check the screenshot and accept or reject it.",
     "droptrackerImage": "DropTracker image",
     "alsoOn": {
       "title": "This same drop also counts on another tile:",

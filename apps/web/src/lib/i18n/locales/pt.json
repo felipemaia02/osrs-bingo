@@ -1183,7 +1183,7 @@
       "duplicate": "Duplicado",
       "other": "Outro"
     },
-    "droptrackerConfirmed": "O DropTracker também enviou este drop ({{when}}): confirmado automaticamente.",
+    "droptrackerConfirmed": "O DropTracker também enviou este drop ({{when}}), então ele foi juntado a este envio em vez de aparecer duplicado. Isso só comprova que o drop aconteceu: você ainda precisa conferir a screenshot e aceitar ou rejeitar.",
     "droptrackerImage": "Imagem do DropTracker",
     "alsoOn": {
       "title": "Este mesmo drop também conta em outro tile:",
