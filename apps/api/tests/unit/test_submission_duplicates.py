@@ -89,19 +89,29 @@ def test_items_of_one_droptracker_drop_sent_by_hand_are_not_duplicates() -> None
     assert possible_duplicates([first], [first, second, legacy]) == {}
 
 
-def test_the_exact_same_screenshot_is_flagged_whatever_the_time() -> None:
-    first = drop(0, screenshot_sha256="abc")
-    copy = drop(600, screenshot_sha256="abc", position=7, drop_key="other")
+def test_the_exact_same_screenshot_on_one_tile_within_an_hour_is_flagged() -> None:
+    first = drop(0, screenshot_sha256="abc", drop_key="other")
+    copy = drop(40, screenshot_sha256="abc")
 
     assert possible_duplicates([copy], [first, copy]) == {
         copy["_id"]: {str(first["_id"]): DuplicateReason.SAME_SCREENSHOT}
     }
 
 
+def test_the_same_screenshot_hours_apart_or_on_another_tile_is_not_flagged() -> None:
+    """106: maybe the player got it again (the reviewer judges the image); one image can
+    prove a drop on several tiles (a pet counts on the pet card and the boss card)."""
+    first = drop(0, screenshot_sha256="abc")
+    later = drop(300, screenshot_sha256="abc")
+    other_tile = drop(5, screenshot_sha256="abc", position=7, drop_key="pet")
+
+    assert possible_duplicates([later, other_tile], [first, later, other_tile]) == {}
+
+
 def test_a_shared_image_among_several_is_flagged() -> None:
     """093: any image of one submission matching any image of another."""
     first = drop(0, screenshot_sha256="abc", more_screenshots=[{"sha256": "def"}])
-    copy = drop(600, screenshot_sha256="xyz", more_screenshots=[{"sha256": "def"}], position=7)
+    copy = drop(20, screenshot_sha256="xyz", more_screenshots=[{"sha256": "def"}])
 
     assert possible_duplicates([copy], [first, copy]) == {
         copy["_id"]: {str(first["_id"]): DuplicateReason.SAME_SCREENSHOT}

@@ -28,14 +28,22 @@ def _both_from_droptracker(one: Mapping[str, Any], other: Mapping[str, Any]) -> 
     return droptracker_id(one) is not None and droptracker_id(other) is not None
 
 
+def _close_on_one_tile(one: Mapping[str, Any], other: Mapping[str, Any]) -> bool:
+    """Same tile, sent within the duplicate window. Further apart, the player may simply have
+    got the item again: the reviewer judges the screenshot (feature 106)."""
+    return (
+        one["position"] == other["position"]
+        and abs(_utc(one["submitted_at"]) - _utc(other["submitted_at"])) <= DUPLICATE_WINDOW
+    )
+
+
 def _same_drop(one: Mapping[str, Any], other: Mapping[str, Any]) -> bool:
     if _both_from_droptracker(one, other):
         return False
     return (
         one["player_id"] == other["player_id"]
-        and one["position"] == other["position"]
         and one["drop_key"] == other["drop_key"]
-        and abs(_utc(one["submitted_at"]) - _utc(other["submitted_at"])) <= DUPLICATE_WINDOW
+        and _close_on_one_tile(one, other)
     )
 
 
@@ -54,9 +62,9 @@ def _same_file(one: Mapping[str, Any], other: Mapping[str, Any]) -> bool:
 def possible_duplicates(
     documents: Iterable[Mapping[str, Any]], candidates: Iterable[Mapping[str, Any]]
 ) -> dict[ObjectId, dict[str, DuplicateReason]]:
-    """For each drop submission, the pending/accepted candidates that look like it, by ID, with
-    why (feature 099): an exactly identical screenshot file (almost surely the same drop), or
-    the same player, item and tile within an hour (maybe two real drops)."""
+    """For each drop submission, the pending/accepted candidates on the same tile within an hour
+    that look like it, by ID, with why (099, 106): an exactly identical screenshot file (almost
+    surely the same drop), or the same player and item (maybe two real drops)."""
     pool = list(candidates)
     found: dict[ObjectId, dict[str, DuplicateReason]] = {}
     for document in documents:
@@ -66,7 +74,8 @@ def possible_duplicates(
         for other in pool:
             if other["_id"] == document["_id"]:
                 continue
-            if _same_file(document, other):
+            # One image can prove a drop on several tiles (a pet: pet card and boss card, 104).
+            if _same_file(document, other) and _close_on_one_tile(document, other):
                 matches[str(other["_id"])] = DuplicateReason.SAME_SCREENSHOT
             elif _same_drop(document, other):
                 matches[str(other["_id"])] = DuplicateReason.SAME_ITEM
