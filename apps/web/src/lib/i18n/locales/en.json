@@ -1046,7 +1046,16 @@
     },
     "imagePosition": "{{current}} / {{total}}",
     "previousScreenshot": "Previous screenshot",
-    "nextScreenshot": "Next screenshot"
+    "nextScreenshot": "Next screenshot",
+    "twin": {
+      "title": "DropTracker already sent a {{item}} for you ({{when}}).",
+      "noImage": "It's waiting for review without a screenshot: add yours to it instead of sending it again.",
+      "pending": "It's already waiting for review.",
+      "accepted": "It was already accepted.",
+      "attach": "Add my screenshot to it",
+      "same": "It's the same drop: cancel",
+      "another": "It's another drop: send anyway"
+    }
   },
   "review": {
     "title": "Drop review",
@@ -1070,9 +1079,6 @@
     "preverificationMissing": "Not sent",
     "note": "Player note",
     "waitingPreverification": "Waiting for pre-verification: accept this player's pre-verification for the card before accepting this drop.",
-    "reasonLabel": "Rejection reason",
-    "reasonHint": "(required only to reject)",
-    "chooseReason": "Choose a reason…",
     "otherNote": "Describe the reason",
     "accept": "Accept",
     "reject": "Reject",
@@ -1103,12 +1109,26 @@
       "empty": "Nothing else sent for this tile yet."
     },
     "duplicate": {
-      "badge": "Possible duplicate",
-      "hint": "Same player, item and tile sent within an hour, or the exact same screenshot. Check the tile history below."
+      "title": "Possible duplicate",
+      "strongTitle": "Same screenshot as another submission: almost certainly the same drop.",
+      "weakTitle": "Same player, item and tile within an hour: maybe the same drop. Compare the screenshots.",
+      "reject": "Reject as duplicate",
+      "badge": {
+        "same_screenshot": "Same screenshot",
+        "same_item": "Possible duplicate"
+      },
+      "pair": {
+        "manual": "{{player}}'s manual submission · {{when}}",
+        "droptracker": "{{player}}'s DropTracker drop · {{when}}",
+        "bot": "{{player}}'s bot submission · {{when}}"
+      },
+      "why": {
+        "same_screenshot": "Identical screenshot file.",
+        "same_item": "Same item on the same tile, sent within an hour."
+      }
     },
     "revert": {
       "hint": "Accepted by {{name}}. Reverting turns it into rejected, removes its progress and shows the reason to the player.",
-      "reasonLabel": "Reason for reverting",
       "action": "Revert"
     },
     "statusFilter": "Submission status",
@@ -1133,6 +1153,18 @@
     "revertRejection": {
       "hint": "Rejected by mistake? Accepting it now counts its progress and removes the reason from the player's view.",
       "action": "Accept instead"
+    },
+    "reasonPanel": {
+      "title": "Why reject it?",
+      "keys": "(keys 1–5, Enter confirms, Esc cancels)",
+      "confirm": "Confirm rejection"
+    },
+    "reasonChips": {
+      "unreadable_screenshot": "Unreadable screenshot",
+      "item_mismatch": "Wrong item",
+      "outside_event_period": "Outside the event",
+      "duplicate": "Duplicate",
+      "other": "Other"
     }
   },
   "score": {

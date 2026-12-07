@@ -49,7 +49,7 @@ export function ReviewPage() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<string | null>(null)
-  const reasonRef = useRef<HTMLSelectElement>(null)
+  const reasonRef = useRef<HTMLButtonElement>(null)
   const lastIndex = useRef(0)
   // Position to open once another page arrives (Previous/Next across pages).
   const [pendingIndex, setPendingIndex] = useState<number | null>(null)
@@ -153,6 +153,8 @@ export function ReviewPage() {
       if (target && (TYPING_TAGS.has(target.tagName) || target.isContentEditable)) return
       // A modal (screenshot viewer, confirmations) owns the keyboard (056).
       if (document.querySelector('[role="dialog"][aria-modal="true"]')) return
+      // The reason panel (100) owns its keys: 1–5, Enter, Escape.
+      if (target?.closest('[data-reason-panel]')) return
       const key = event.key.toLowerCase()
       if (key === 'j') select(pageStart + index + 1)
       else if (key === 'k') select(pageStart + index - 1)
@@ -165,7 +167,7 @@ export function ReviewPage() {
         if (!waiting) accept()
       } else if (key === 'r' && status !== 'rejected') {
         event.preventDefault()
-        reasonRef.current?.focus()
+        reasonRef.current?.click()
       } else return
     }
     window.addEventListener('keydown', onKey)

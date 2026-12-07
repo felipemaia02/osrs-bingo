@@ -71,8 +71,29 @@ export interface ReviewItem extends Submission {
   own_submission?: boolean
   /** The card was fixed during the event and no longer has this item (feature 036). */
   drop_removed?: boolean
-  /** IDs of pending/accepted submissions that look like the same drop (feature 035). */
-  possible_duplicates?: string[]
+  /** Pending/accepted submissions that look like the same drop, with why (035, 099). */
+  duplicates?: DuplicateRef[]
+}
+
+/** Why two drop submissions look like the same drop (feature 099). */
+export type DuplicateReason = 'same_screenshot' | 'same_item'
+
+/** The other submission of a likely duplicate pair (feature 099). */
+export interface DuplicateRef {
+  id: string
+  reason: DuplicateReason
+  player_name: string
+  drop_name: string | null
+  status: SubmissionStatus
+  source: 'manual' | 'droptracker' | 'bot'
+  submitted_at: string
+  screenshot_count: number
+}
+
+/** The strongest reason among a submission's duplicates: an identical screenshot wins. */
+export function strongestDuplicate(duplicates: DuplicateRef[] = []): DuplicateReason | null {
+  if (duplicates.some((ref) => ref.reason === 'same_screenshot')) return 'same_screenshot'
+  return duplicates.length ? 'same_item' : null
 }
 
 /** What the submission's team already has on that tile (feature 035). */
@@ -86,7 +107,8 @@ export interface TileHistoryItem {
   submitted_at: string
   has_screenshot: boolean
   same_item: boolean
-  possible_duplicate: boolean
+  /** This entry looks like the same drop as the one under review (035, 099). */
+  duplicate_reason?: DuplicateReason | null
 }
 
 export interface TileHistory {
@@ -115,6 +137,16 @@ export interface SubmitPayload {
   dropKey: string | null
   note: string
   screenshots: File[]
+  /** The player says it isn't the drop DropTracker already sent (feature 099). */
+  newDropConfirmed?: boolean
+}
+
+/** The DropTracker submission a manual drop would repeat (feature 099). */
+export interface AutomaticTwin {
+  id: string
+  submitted_at: string
+  status: SubmissionStatus
+  screenshot_count: number
 }
 
 export interface RejectPayload {

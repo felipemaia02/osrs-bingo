@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from 'react'
+import { forwardRef, type ButtonHTMLAttributes } from 'react'
 
 type Variant = 'default' | 'primary' | 'success' | 'danger' | 'ghost'
 type Size = 'md' | 'sm' | 'icon'
@@ -24,18 +24,16 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 /** Shared button (design: `.btn`, `.btn.p`, `.btn.ok`, `.btn.dg`, `.btn.sm`, `.btn.ic`). */
-export function Button({
-  variant = 'default',
-  size = 'md',
-  className = '',
-  type = 'button',
-  ...props
-}: ButtonProps) {
+export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
+  { variant = 'default', size = 'md', className = '', type = 'button', ...props },
+  ref,
+) {
   return (
     <button
+      ref={ref}
       type={type}
       className={`inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[3px] border disabled:cursor-not-allowed disabled:opacity-50 ${VARIANT_CLASS[variant]} ${SIZE_CLASS[size]} ${className}`}
       {...props}
     />
   )
-}
+})

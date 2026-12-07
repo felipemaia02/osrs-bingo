@@ -1046,7 +1046,16 @@
     },
     "imagePosition": "{{current}} / {{total}}",
     "previousScreenshot": "Captura anterior",
-    "nextScreenshot": "Captura siguiente"
+    "nextScreenshot": "Captura siguiente",
+    "twin": {
+      "title": "DropTracker ya envió un {{item}} tuyo ({{when}}).",
+      "noImage": "Está esperando revisión sin captura: añade la tuya en vez de enviarlo otra vez.",
+      "pending": "Ya está esperando revisión.",
+      "accepted": "Ya fue aceptado.",
+      "attach": "Añadir mi captura",
+      "same": "Es el mismo drop: cancelar",
+      "another": "Es otro drop: enviar igualmente"
+    }
   },
   "review": {
     "title": "Revisión de drops",
@@ -1070,9 +1079,6 @@
     "preverificationMissing": "No enviada",
     "note": "Nota del jugador",
     "waitingPreverification": "Esperando preverificación: acepta la preverificación de este jugador para la carta antes de aceptar este drop.",
-    "reasonLabel": "Motivo del rechazo",
-    "reasonHint": "(obligatorio solo para rechazar)",
-    "chooseReason": "Elige un motivo…",
     "otherNote": "Describe el motivo",
     "accept": "Aceptar",
     "reject": "Rechazar",
@@ -1103,12 +1109,26 @@
       "empty": "Nada más enviado para esta casilla todavía."
     },
     "duplicate": {
-      "badge": "Posible duplicado",
-      "hint": "Mismo jugador, ítem y casilla enviados con menos de una hora de diferencia, o exactamente la misma captura. Revisa el historial de la casilla abajo."
+      "title": "Posible duplicado",
+      "strongTitle": "Misma captura que otro envío: casi seguro el mismo drop.",
+      "weakTitle": "Mismo jugador, objeto y casilla en menos de una hora: quizá el mismo drop. Compara las capturas.",
+      "reject": "Rechazar como duplicado",
+      "badge": {
+        "same_screenshot": "Misma captura",
+        "same_item": "Posible duplicado"
+      },
+      "pair": {
+        "manual": "Envío manual de {{player}} · {{when}}",
+        "droptracker": "Drop de DropTracker de {{player}} · {{when}}",
+        "bot": "Envío por bot de {{player}} · {{when}}"
+      },
+      "why": {
+        "same_screenshot": "Archivo de captura idéntico.",
+        "same_item": "Mismo objeto en la misma casilla, enviado en menos de una hora."
+      }
     },
     "revert": {
       "hint": "Aceptado por {{name}}. Revertir lo deja como rechazado, quita su progreso y muestra el motivo al jugador.",
-      "reasonLabel": "Motivo para revertir",
       "action": "Revertir"
     },
     "statusFilter": "Estado del envío",
@@ -1133,6 +1153,18 @@
     "revertRejection": {
       "hint": "¿Rechazado por error? Aceptarlo ahora cuenta su progreso y quita el motivo de la vista del jugador.",
       "action": "Aceptar de todos modos"
+    },
+    "reasonPanel": {
+      "title": "¿Por qué rechazarlo?",
+      "keys": "(teclas 1–5, Enter confirma, Esc cancela)",
+      "confirm": "Confirmar rechazo"
+    },
+    "reasonChips": {
+      "unreadable_screenshot": "Captura ilegible",
+      "item_mismatch": "Objeto incorrecto",
+      "outside_event_period": "Fuera del evento",
+      "duplicate": "Duplicado",
+      "other": "Otro"
     }
   },
   "score": {

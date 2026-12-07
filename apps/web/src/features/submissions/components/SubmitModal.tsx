@@ -12,11 +12,12 @@ import { FIELD_CLASS } from '../../../components/ui/fieldClass'
 import { FormModal } from '../../../components/ui/FormModal'
 import { normalizeSearch } from '../../../lib/text/search'
 import type { BoardPosition } from '../../boards/types'
-import { submissionErrorKey } from '../errors'
-import { useSubmit } from '../hooks/useSubmissions'
+import { automaticTwinOf, submissionErrorKey } from '../errors'
+import { useAttachScreenshot, useSubmit } from '../hooks/useSubmissions'
 import { canSendDrops } from '../preverification'
-import type { SubmissionStatus } from '../types'
+import type { AutomaticTwin, SubmissionStatus } from '../types'
 import { MAX_SCREENSHOTS, screenshotFileError, screenshotsError } from '../screenshotFile'
+import { AutomaticTwinPrompt } from './AutomaticTwinPrompt'
 import { ScreenshotsPicker } from './ScreenshotsPicker'
 
 const NOTE_MAX_LENGTH = 280
@@ -48,6 +49,10 @@ export function SubmitModal({
   const { t } = useTranslation()
   const dropLabel = useDropLabel()
   const submit = useSubmit()
+  const attach = useAttachScreenshot()
+  // Feature 099: DropTracker already sent this drop; the player decides what to do.
+  const [twin, setTwin] = useState<AutomaticTwin | null>(null)
+  const busy = submit.isPending || attach.isPending
   const [query, setQuery] = useState('')
   const [position, setPosition] = useState<number | null>(null)
   const [dropKey, setDropKey] = useState<string | null>(null)
@@ -67,23 +72,27 @@ export function SubmitModal({
     setPosition(next)
     setDropKey(null)
     setErrorKey(null)
+    setTwin(null)
   }
 
   function addFiles(picked: File[]) {
     const problem =
       picked.map(screenshotFileError).find(Boolean) ?? screenshotsError([...files, ...picked])
     setErrorKey(problem)
+    setTwin(null)
     if (!problem) setFiles([...files, ...picked])
   }
 
   function removeFile(index: number) {
     setErrorKey(null)
+    setTwin(null)
     setFiles(files.filter((_, current) => current !== index))
   }
 
-  async function send(event: FormEvent) {
-    event.preventDefault()
+  async function send(event: FormEvent | null, newDropConfirmed = false) {
+    event?.preventDefault()
     setErrorKey(null)
+    setTwin(null)
     if (!slot) return setErrorKey('submissions.errors.cardRequired')
     if (!sendsPreverification && !dropKey) return setErrorKey('submissions.errors.dropRequired')
     if (!files.length) return setErrorKey('submissions.errors.screenshotRequired')
@@ -96,6 +105,7 @@ export function SubmitModal({
           dropKey: sendsPreverification ? null : dropKey,
           note,
           screenshots: files,
+          ...(newDropConfirmed && { newDropConfirmed }),
         },
       })
       onSent(
@@ -104,6 +114,20 @@ export function SubmitModal({
           : 'submissions.feedback.sent',
       )
     } catch (error) {
+      const automatic = automaticTwinOf(error)
+      if (automatic) setTwin(automatic)
+      else setErrorKey(submissionErrorKey(error))
+    }
+  }
+
+  async function attachToTwin() {
+    if (!twin || !files.length) return
+    try {
+      // The DropTracker drop takes one image: the first one picked.
+      await attach.mutateAsync({ submissionId: twin.id, screenshot: files[0] })
+      onSent('submissions.feedback.screenshotSent')
+    } catch (error) {
+      setTwin(null)
       setErrorKey(submissionErrorKey(error))
     }
   }
@@ -115,7 +139,7 @@ export function SubmitModal({
   }
 
   return (
-    <FormModal title={t('submissions.submitTitle')} busy={submit.isPending} onClose={onClose}>
+    <FormModal title={t('submissions.submitTitle')} busy={busy} onClose={onClose}>
       <form onSubmit={(event) => void send(event)} className="flex flex-col gap-4">
         <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0">
           <legend className="mb-2 text-[13px] font-semibold">{t('submissions.form.card')}</legend>
@@ -224,7 +248,10 @@ export function SubmitModal({
                   name="drop"
                   value={drop.key}
                   checked={dropKey === drop.key}
-                  onChange={() => setDropKey(drop.key)}
+                  onChange={() => {
+                    setDropKey(drop.key)
+                    setTwin(null)
+                  }}
                   className="accent-rs-gold"
                 />
                 <span className="flex-1">{dropLabel(drop)}</span>
@@ -249,6 +276,20 @@ export function SubmitModal({
           />
         </label>
 
+        {twin && slot && (
+          <AutomaticTwinPrompt
+            twin={twin}
+            itemName={dropLabel(
+              slot.card.drops.find((drop) => drop.key === dropKey) ?? slot.card.drops[0],
+            )}
+            busy={busy}
+            onAttach={
+              twin.status === 'pending' && twin.screenshot_count === 0 ? attachToTwin : undefined
+            }
+            onSame={onClose}
+            onAnother={() => void send(null, true)}
+          />
+        )}
         {errorKey && (
           <p
             role="alert"
@@ -258,10 +299,10 @@ export function SubmitModal({
           </p>
         )}
         <div className="flex justify-end gap-2">
-          <Button onClick={onClose} disabled={submit.isPending}>
+          <Button onClick={onClose} disabled={busy}>
             {t('common.cancel')}
           </Button>
-          <Button type="submit" variant="primary" disabled={submit.isPending}>
+          <Button type="submit" variant="primary" disabled={busy || twin !== null}>
             <SendOutlinedIcon fontSize="small" aria-hidden="true" />
             {t(
               submit.isPending

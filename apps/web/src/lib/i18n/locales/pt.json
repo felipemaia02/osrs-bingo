@@ -1046,7 +1046,16 @@
     },
     "imagePosition": "{{current}} / {{total}}",
     "previousScreenshot": "Screenshot anterior",
-    "nextScreenshot": "Próxima screenshot"
+    "nextScreenshot": "Próxima screenshot",
+    "twin": {
+      "title": "O DropTracker já enviou um {{item}} seu ({{when}}).",
+      "noImage": "Ele está aguardando revisão sem screenshot: adicione a sua nele em vez de enviar de novo.",
+      "pending": "Ele já está aguardando revisão.",
+      "accepted": "Ele já foi aceito.",
+      "attach": "Adicionar minha screenshot nele",
+      "same": "É o mesmo drop: cancelar",
+      "another": "É outro drop: enviar mesmo assim"
+    }
   },
   "review": {
     "title": "Revisão de drops",
@@ -1070,9 +1079,6 @@
     "preverificationMissing": "Não enviada",
     "note": "Observação do jogador",
     "waitingPreverification": "Aguardando pré-verificação: aceite a pré-verificação deste jogador para o card antes de aceitar este drop.",
-    "reasonLabel": "Motivo da rejeição",
-    "reasonHint": "(obrigatório só para rejeitar)",
-    "chooseReason": "Escolha um motivo…",
     "otherNote": "Descreva o motivo",
     "accept": "Aceitar",
     "reject": "Rejeitar",
@@ -1103,12 +1109,26 @@
       "empty": "Nada mais enviado para este card ainda."
     },
     "duplicate": {
-      "badge": "Possível duplicado",
-      "hint": "Mesmo jogador, item e card enviado com menos de uma hora de diferença, ou exatamente o mesmo screenshot. Confira o histórico do card abaixo."
+      "title": "Possível duplicado",
+      "strongTitle": "Mesma screenshot de outro envio: quase certamente o mesmo drop.",
+      "weakTitle": "Mesmo jogador, item e tile em menos de uma hora: talvez o mesmo drop. Compare as screenshots.",
+      "reject": "Rejeitar como duplicado",
+      "badge": {
+        "same_screenshot": "Mesma screenshot",
+        "same_item": "Possível duplicado"
+      },
+      "pair": {
+        "manual": "Envio manual de {{player}} · {{when}}",
+        "droptracker": "Drop do DropTracker de {{player}} · {{when}}",
+        "bot": "Envio pelo bot de {{player}} · {{when}}"
+      },
+      "why": {
+        "same_screenshot": "Arquivo de screenshot idêntico.",
+        "same_item": "Mesmo item no mesmo tile, enviado em menos de uma hora."
+      }
     },
     "revert": {
       "hint": "Aceito por {{name}}. Reverter deixa como rejeitado, tira o progresso e mostra o motivo ao jogador.",
-      "reasonLabel": "Motivo para reverter",
       "action": "Reverter"
     },
     "statusFilter": "Status do envio",
@@ -1133,6 +1153,18 @@
     "revertRejection": {
       "hint": "Rejeitado por engano? Aceitar agora conta o progresso e tira o motivo da visão do jogador.",
       "action": "Aceitar mesmo assim"
+    },
+    "reasonPanel": {
+      "title": "Por que rejeitar?",
+      "keys": "(teclas 1–5, Enter confirma, Esc cancela)",
+      "confirm": "Confirmar rejeição"
+    },
+    "reasonChips": {
+      "unreadable_screenshot": "Screenshot ilegível",
+      "item_mismatch": "Item errado",
+      "outside_event_period": "Fora do evento",
+      "duplicate": "Duplicado",
+      "other": "Outro"
     }
   },
   "score": {

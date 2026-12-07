@@ -75,12 +75,16 @@ async def submit(
     screenshot: Annotated[list[UploadFile], File()],
     drop_key: Annotated[str | None, Form(max_length=120)] = None,
     note: Annotated[str | None, Form(max_length=NOTE_MAX_LENGTH)] = None,
+    new_drop_confirmed: Annotated[bool, Form()] = False,
 ) -> SubmissionResponse:
     """Site and bots (048); bots can also send just the item name to the bot route (072).
-    `screenshot` can be repeated: several images in one submission (093)."""
+    `screenshot` can be repeated: several images in one submission (093).
+    `new_drop_confirmed`: the player says it isn't the drop DropTracker already sent (099)."""
     files = [await file.read(settings.max_screenshot_bytes + 1) for file in screenshot]
     bot_key_name = bot.key.name if bot else None
-    return await service.submit(event_id, user, kind, position, drop_key, note, files, bot_key_name)
+    return await service.submit(
+        event_id, user, kind, position, drop_key, note, files, bot_key_name, new_drop_confirmed
+    )
 
 
 @bot_router.post(

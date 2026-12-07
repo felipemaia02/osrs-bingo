@@ -1,5 +1,6 @@
 import hashlib
 import re
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import Any
 
@@ -14,10 +15,15 @@ from app.modules.boards.schemas import BoardStatus
 from app.modules.events.models import EventDocument
 from app.modules.events.repository import EventRepository
 from app.modules.events.schemas import EventStatus
+from app.modules.players.models import PlayerDocument
 from app.modules.players.repository import PlayerRepository
 from app.modules.players.schemas import ParticipantRole, RegistrationStatus
 from app.modules.scoring.service import ScoringService
-from app.modules.submissions.duplicates import possible_duplicates, screenshot_digests
+from app.modules.submissions.duplicates import (
+    automatic_twin,
+    possible_duplicates,
+    screenshot_digests,
+)
 from app.modules.submissions.images import EXTENSIONS, validate_screenshot, validate_screenshots
 from app.modules.submissions.item_match import match_item
 from app.modules.submissions.models import ScreenshotFile, SubmissionDocument
@@ -27,6 +33,8 @@ from app.modules.submissions.repository import (
     preverification_gate,
 )
 from app.modules.submissions.schemas import (
+    DuplicateReason,
+    DuplicateRef,
     OwnSubmissionsResponse,
     ReviewCounts,
     ReviewItem,
@@ -70,6 +78,7 @@ NOT_REJECTED = "Only rejected submissions can be accepted again"
 REVERT_REJECTION_CLOSED = (
     "Rejected submissions can only be accepted again while the event is active"
 )
+AUTOMATIC_DROP_EXISTS = "DropTracker already sent this drop"
 SCREENSHOT_NOT_NEEDED = "This submission already has a screenshot"
 ITEM_NOT_ON_BOARD = "Item is not on the board"
 ITEM_NOT_ON_TILE = "Item is not accepted by that tile"
@@ -116,6 +125,7 @@ class SubmissionService:
         note: str | None,
         screenshots: list[bytes],
         bot_key_name: str | None = None,
+        new_drop_confirmed: bool = False,
     ) -> SubmissionResponse:
         event = await self._require_event(event_id)
         if event["status"] != EventStatus.ACTIVE:
@@ -142,6 +152,9 @@ class SubmissionService:
             raise AppException(409, PREVERIFICATION_REQUIRED)
         if kind == SubmissionKind.PREVERIFICATION and gate_status in OPEN_PREVERIFICATION:
             raise AppException(409, PREVERIFICATION_EXISTS)
+
+        if kind == SubmissionKind.DROP and bot_key_name is None and not new_drop_confirmed:
+            await self._require_no_automatic_twin(event["_id"], player["_id"], position, drop)
 
         content_types = validate_screenshots(
             screenshots,
@@ -302,13 +315,16 @@ class SubmissionService:
             {digest for document in documents for digest in screenshot_digests(document)},
         )
         duplicates = possible_duplicates(documents, candidates)
+        by_id = {str(other["_id"]): other for other in candidates}
         board = await self._boards.get_by_event(event_id)
         card_drops = {
             (slot["position"], drop["key"]): float(drop["progress_weight"])
             for slot in (board or {}).get("positions", [])
             for drop in slot["card"].get("drops", [])
         }
-        players = await self._players.get_many([document["player_id"] for document in documents])
+        players = await self._players.get_many(
+            [item["player_id"] for item in [*documents, *candidates]]
+        )
         teams = {team["_id"]: team for team in await self._teams.list(event_id)}
         gated = {
             (document["player_id"], document["position"])
@@ -347,7 +363,10 @@ class SubmissionService:
                     preverification_status=SubmissionStatus(gate) if gate else None,
                     within_event=self._within_event(event, document["submitted_at"]),
                     own_submission=self._is_own(document, reviewer),
-                    possible_duplicates=duplicates.get(document["_id"], []),
+                    duplicates=[
+                        self._duplicate_ref(by_id[other_id], reason, players)
+                        for other_id, reason in duplicates.get(document["_id"], {}).items()
+                    ],
                 )
             )
         return ReviewQueueResponse(
@@ -370,7 +389,9 @@ class SubmissionService:
             document["event_id"], document["team_id"], document["position"]
         )
         others = [item for item in drops if item["_id"] != document["_id"]]
-        flagged = set(possible_duplicates([document], others).get(document["_id"], []))
+        flagged = possible_duplicates([document], others).get(document["_id"], {})
+        # The likely pair comes first (099); the rest stays newest first.
+        others.sort(key=lambda item: str(item["_id"]) not in flagged)
         players = await self._players.get_many([item["player_id"] for item in others])
         team = await self._teams.get(event_id, str(document["team_id"]))
         progress = (
@@ -400,7 +421,7 @@ class SubmissionService:
                     submitted_at=item["submitted_at"],
                     has_screenshot=bool(item.get("screenshot_key") or item.get("screenshot_url")),
                     same_item=item["drop_key"] == document["drop_key"],
-                    possible_duplicate=str(item["_id"]) in flagged,
+                    duplicate_reason=flagged.get(str(item["_id"])),
                 )
                 for item in others
             ],
@@ -582,6 +603,48 @@ class SubmissionService:
                 {"player_id": {"$in": players}},
             ]
         }
+
+    async def _require_no_automatic_twin(
+        self, event_id: ObjectId, player_id: ObjectId, position: int, drop: dict[str, Any] | None
+    ) -> None:
+        """Feature 099: DropTracker may already have sent this drop. The player confirms it's
+        another one (two real drops within an hour happen) or adds a screenshot to that one."""
+        if drop is None:
+            return
+        candidates = await self._submissions.open_drops(event_id, {player_id}, {position}, set())
+        twin = automatic_twin(player_id, position, drop["key"], datetime.now(UTC), candidates)
+        if twin is None:
+            return
+        raise AppException(
+            409,
+            AUTOMATIC_DROP_EXISTS,
+            extra={
+                "automatic": {
+                    "id": str(twin["_id"]),
+                    "submitted_at": twin["submitted_at"].replace(tzinfo=UTC).isoformat(),
+                    "status": twin["status"],
+                    "screenshot_count": self._response(twin).screenshot_count,
+                }
+            },
+        )
+
+    def _duplicate_ref(
+        self,
+        other: SubmissionDocument,
+        reason: DuplicateReason,
+        players: Mapping[ObjectId, PlayerDocument],
+    ) -> DuplicateRef:
+        player = players.get(other["player_id"])
+        return DuplicateRef(
+            id=str(other["_id"]),
+            reason=reason,
+            player_name=player["display_name"] if player else "—",
+            drop_name=other.get("drop_name"),
+            status=SubmissionStatus(other["status"]),
+            source=SubmissionSource(other.get("source", SubmissionSource.MANUAL)),
+            submitted_at=other["submitted_at"],
+            screenshot_count=self._response(other).screenshot_count,
+        )
 
     @staticmethod
     def _is_own(document: SubmissionDocument, admin: CurrentUser) -> bool:

@@ -1,12 +1,12 @@
 import EditNoteOutlinedIcon from '@mui/icons-material/EditNoteOutlined'
 import PhotoCameraOutlinedIcon from '@mui/icons-material/PhotoCameraOutlined'
-import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '../../../components/ui/Badge'
 import { SourceBadge } from './SubmissionParts'
 import { TeamEmblem } from '../../teams/components/TeamEmblem'
 import { useSubmissionTime } from '../hooks/useSubmissionTime'
-import type { ReviewItem } from '../types'
+import { strongestDuplicate, type ReviewItem } from '../types'
+import { DuplicateBadge } from './DuplicatePairs'
 
 interface ReviewListProps {
   items: ReviewItem[]
@@ -50,12 +50,7 @@ export function ReviewList({ items, selectedId, onSelect }: ReviewListProps) {
                 {item.player_name}
               </span>
               <span className="flex flex-wrap gap-1">
-                {(item.possible_duplicates?.length ?? 0) > 0 && (
-                  <Badge tone="danger">
-                    <WarningAmberOutlinedIcon sx={{ fontSize: 13 }} aria-hidden="true" />
-                    {t('review.duplicate.badge')}
-                  </Badge>
-                )}
+                <DuplicateBadge reason={strongestDuplicate(item.duplicates)} />
                 <SourceBadge submission={item} />
                 <Badge tone={preverification ? 'info' : 'gold'}>
                   <Icon sx={{ fontSize: 13 }} aria-hidden="true" />

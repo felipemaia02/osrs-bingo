@@ -1,4 +1,7 @@
 import { AxiosError } from 'axios'
+import type { AutomaticTwin } from './types'
+
+const AUTOMATIC_DROP_EXISTS = 'DropTracker already sent this drop'
 
 const ERROR_KEYS: Record<string, string> = {
   'Submissions are only open while the event is active': 'submissions.errors.notActive',
@@ -38,4 +41,11 @@ const ERROR_KEYS: Record<string, string> = {
 export function submissionErrorKey(error: unknown): string {
   const detail = error instanceof AxiosError ? error.response?.data?.detail : null
   return (typeof detail === 'string' && ERROR_KEYS[detail]) || 'common.apiError'
+}
+
+/** The DropTracker drop a manual submission would repeat, when the API asked (feature 099). */
+export function automaticTwinOf(error: unknown): AutomaticTwin | null {
+  if (!(error instanceof AxiosError)) return null
+  const body = error.response?.data
+  return body?.detail === AUTOMATIC_DROP_EXISTS && body.automatic ? body.automatic : null
 }

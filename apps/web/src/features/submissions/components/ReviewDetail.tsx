@@ -6,19 +6,13 @@ import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined'
 import KeyboardArrowDownOutlinedIcon from '@mui/icons-material/KeyboardArrowDownOutlined'
 import KeyboardArrowUpOutlinedIcon from '@mui/icons-material/KeyboardArrowUpOutlined'
 import UndoOutlinedIcon from '@mui/icons-material/UndoOutlined'
-import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../../components/ui/Button'
-import { FIELD_CLASS } from '../../../components/ui/fieldClass'
 import { TeamEmblem } from '../../teams/components/TeamEmblem'
 import { useSubmissionTime } from '../hooks/useSubmissionTime'
-import {
-  REJECTION_REASONS,
-  type RejectPayload,
-  type RejectionReason,
-  type ReviewItem,
-  type ReviewStatus,
-} from '../types'
+import type { RejectPayload, ReviewItem, ReviewStatus } from '../types'
+import { DuplicatePairs } from './DuplicatePairs'
+import { ReasonPanel } from './ReasonPanel'
 import { Screenshot, SourceBadge, SubmissionStatusBadge } from './SubmissionParts'
 import { TileHistoryPanel } from './TileHistoryPanel'
 
@@ -28,7 +22,8 @@ interface ReviewDetailProps {
   total: number
   busy: boolean
   error: string | null
-  reasonRef: RefObject<HTMLSelectElement>
+  /** The Reject (or Revert) button: the R shortcut clicks it to show the reasons (100). */
+  reasonRef: RefObject<HTMLButtonElement>
   onPrevious: () => void
   onNext: () => void
   onAccept: () => void
@@ -57,19 +52,15 @@ export function ReviewDetail({
 }: ReviewDetailProps) {
   const { t } = useTranslation()
   const { when } = useSubmissionTime()
-  const [reason, setReason] = useState<RejectionReason | ''>('')
-  const [note, setNote] = useState('')
+  // Feature 100: the reasons show up only after Reject (or Revert) is clicked.
+  const [picking, setPicking] = useState(false)
   const preverification = item.kind === 'preverification'
   const waiting =
     !preverification && item.requires_preverification && item.preverification_status !== 'accepted'
   const removed = Boolean(item.drop_removed)
-  const rejectReady = reason !== '' && (reason !== 'other' || note.trim() !== '')
   const reverting = mode === 'accepted'
   // Feature 096: a rejected submission is only shown, never decided again here.
   const rejected = mode === 'rejected'
-  const duplicates = item.possible_duplicates?.length ?? 0
-  const payload = (): RejectPayload | null =>
-    reason ? { reason, note: reason === 'other' ? note.trim() : null } : null
   const label = 'text-rs-muted'
 
   return (
@@ -189,16 +180,16 @@ export function ReviewDetail({
               </>
             )}
           </dl>
-          {duplicates > 0 && (
-            <p
-              role="note"
-              className="m-0 flex items-start gap-2 rounded-[3px] border border-rs-danger/70 bg-rs-danger-bg px-3 py-2 text-[13px]"
-            >
-              <WarningAmberOutlinedIcon sx={{ fontSize: 18 }} aria-hidden="true" />
-              <span>
-                <strong>{t('review.duplicate.badge')}</strong> · {t('review.duplicate.hint')}
-              </span>
-            </p>
+          {mode === 'pending' && (
+            <DuplicatePairs
+              item={item}
+              busy={busy}
+              onRejectAsDuplicate={
+                item.own_submission
+                  ? undefined
+                  : () => onReject({ reason: 'duplicate', note: null })
+              }
+            />
           )}
           {reverting && (
             <p className="m-0 rounded-[3px] border border-rs-border-strong bg-rs-warning-bg px-3 py-2 text-[13px]">
@@ -224,12 +215,17 @@ export function ReviewDetail({
               )}
             </p>
           )}
-          {rejected && waiting && (
+          {waiting && mode !== 'accepted' && (
             <p className="m-0 rounded-[3px] border border-rs-border-strong bg-rs-warning-bg px-3 py-2 text-[13px]">
               {t('review.waitingPreverification')}
             </p>
           )}
-          {rejected && error && (
+          {item.own_submission && !rejected && (
+            <p className="m-0 rounded-[3px] border border-rs-info bg-rs-info-bg px-3 py-2 text-[13px] text-rs-info-banner-text">
+              {t('review.ownSubmission')}
+            </p>
+          )}
+          {error && (
             <p
               role="alert"
               className="m-0 rounded-sm border border-rs-danger/60 bg-rs-danger-bg p-3 text-sm"
@@ -237,111 +233,69 @@ export function ReviewDetail({
               {error}
             </p>
           )}
-          {waiting && mode === 'pending' && (
-            <p className="m-0 rounded-[3px] border border-rs-border-strong bg-rs-warning-bg px-3 py-2 text-[13px]">
-              {t('review.waitingPreverification')}
-            </p>
-          )}
-          {rejected ? null : item.own_submission ? (
-            <p className="m-0 rounded-[3px] border border-rs-info bg-rs-info-bg px-3 py-2 text-[13px] text-rs-info-banner-text">
-              {t('review.ownSubmission')}
-            </p>
+          {picking ? (
+            <ReasonPanel
+              initial={!reverting && item.duplicates?.length ? 'duplicate' : null}
+              busy={busy}
+              confirmLabel={t(reverting ? 'review.revert.action' : 'review.reasonPanel.confirm')}
+              onCancel={() => setPicking(false)}
+              onConfirm={(payload) => (reverting ? onRevert?.(payload) : onReject(payload))}
+            />
           ) : (
-            <>
-              <label className="flex flex-col gap-1">
-                <span className="text-[13px] font-semibold">
-                  {t(reverting ? 'review.revert.reasonLabel' : 'review.reasonLabel')}{' '}
-                  {!reverting && (
-                    <span className="font-normal text-rs-muted">{t('review.reasonHint')}</span>
-                  )}
-                </span>
-                <select
-                  ref={reasonRef}
-                  value={reason}
-                  onChange={(change) => setReason(change.target.value as RejectionReason | '')}
-                  className={FIELD_CLASS}
-                >
-                  <option value="">{t('review.chooseReason')}</option>
-                  {REJECTION_REASONS.map((value) => (
-                    <option key={value} value={value}>
-                      {t(`submissions.reasons.${value}`)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {reason === 'other' && (
-                <label className="flex flex-col gap-1 text-[13px] font-semibold">
-                  {t('review.otherNote')}
-                  <input
-                    value={note}
-                    maxLength={280}
-                    onChange={(change) => setNote(change.target.value)}
-                    className={`${FIELD_CLASS} font-normal`}
-                  />
-                </label>
-              )}
-              {error && (
-                <p
-                  role="alert"
-                  className="m-0 rounded-sm border border-rs-danger/60 bg-rs-danger-bg p-3 text-sm"
-                >
-                  {error}
-                </p>
-              )}
-            </>
-          )}
-          <div className="mt-1 flex flex-wrap gap-2">
-            {!item.own_submission && reverting && (
-              <Button
-                variant="danger"
-                disabled={busy || !rejectReady}
-                onClick={() => {
-                  const chosen = payload()
-                  if (chosen) onRevert?.(chosen)
-                }}
-              >
-                <UndoOutlinedIcon fontSize="small" aria-hidden="true" />
-                {t('review.revert.action')}
-              </Button>
-            )}
-            {!item.own_submission && rejected && (
-              <Button
-                variant="success"
-                disabled={busy || waiting || removed}
-                onClick={onRevertRejection}
-              >
-                <UndoOutlinedIcon fontSize="small" aria-hidden="true" />
-                {t('review.revertRejection.action')}
-              </Button>
-            )}
-            {!item.own_submission && mode === 'pending' && (
-              <>
-                <Button variant="success" onClick={onAccept} disabled={busy || waiting || removed}>
-                  <CheckOutlinedIcon fontSize="small" aria-hidden="true" />
-                  {t('review.accept')}
-                  <kbd className="hidden rounded-[3px] border border-rs-canvas px-1.5 text-[11px] md:inline">
-                    A
-                  </kbd>
-                </Button>
+            <div className="mt-1 flex flex-wrap gap-2">
+              {!item.own_submission && reverting && (
                 <Button
+                  ref={reasonRef}
                   variant="danger"
-                  disabled={busy || !rejectReady}
-                  onClick={() =>
-                    reason && onReject({ reason, note: reason === 'other' ? note.trim() : null })
-                  }
+                  disabled={busy}
+                  onClick={() => setPicking(true)}
                 >
-                  <CloseOutlinedIcon fontSize="small" aria-hidden="true" />
-                  {t('review.reject')}
-                  <kbd className="hidden rounded-[3px] border border-rs-border px-1.5 text-[11px] md:inline">
-                    R
-                  </kbd>
+                  <UndoOutlinedIcon fontSize="small" aria-hidden="true" />
+                  {t('review.revert.action')}
                 </Button>
-              </>
-            )}
-            <Button className="ml-auto" onClick={onNext} disabled={index >= total - 1}>
-              {t('review.skip')}
-            </Button>
-          </div>
+              )}
+              {!item.own_submission && rejected && (
+                <Button
+                  variant="success"
+                  disabled={busy || waiting || removed}
+                  onClick={onRevertRejection}
+                >
+                  <UndoOutlinedIcon fontSize="small" aria-hidden="true" />
+                  {t('review.revertRejection.action')}
+                </Button>
+              )}
+              {!item.own_submission && mode === 'pending' && (
+                <>
+                  <Button
+                    variant="success"
+                    onClick={onAccept}
+                    disabled={busy || waiting || removed}
+                  >
+                    <CheckOutlinedIcon fontSize="small" aria-hidden="true" />
+                    {t('review.accept')}
+                    <kbd className="hidden rounded-[3px] border border-rs-canvas px-1.5 text-[11px] md:inline">
+                      A
+                    </kbd>
+                  </Button>
+                  <Button
+                    ref={reasonRef}
+                    variant="danger"
+                    disabled={busy}
+                    onClick={() => setPicking(true)}
+                  >
+                    <CloseOutlinedIcon fontSize="small" aria-hidden="true" />
+                    {t('review.reject')}
+                    <kbd className="hidden rounded-[3px] border border-rs-border px-1.5 text-[11px] md:inline">
+                      R
+                    </kbd>
+                  </Button>
+                </>
+              )}
+              <Button className="ml-auto" onClick={onNext} disabled={index >= total - 1}>
+                {t('review.skip')}
+              </Button>
+            </div>
+          )}
         </div>
       </div>
       <TileHistoryPanel item={item} />

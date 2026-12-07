@@ -9,8 +9,10 @@ from app.core.exceptions import AppException
 from app.modules.submissions.duplicates import possible_duplicates
 from app.modules.submissions.repository import OpenPreverificationExists
 from app.modules.submissions.schemas import (
+    DuplicateReason,
     RejectionReason,
     ReviewQueueQuery,
+    SubmissionKind,
     SubmissionReject,
     SubmissionStatus,
 )
@@ -18,7 +20,9 @@ from tests.unit.test_submissions_service import (
     ADMIN,
     EVENT_ID,
     PLAYER_ID,
+    PNG,
     TEAM_ID,
+    USER,
     deps,  # noqa: F401  (fixture)
     event,
     player,
@@ -64,14 +68,16 @@ def test_same_player_item_and_tile_within_an_hour_is_a_possible_duplicate() -> N
 
     found = possible_duplicates([manual, later], [manual, automatic, later, other_item])
 
-    assert found == {manual["_id"]: [str(automatic["_id"])]}
+    assert found == {manual["_id"]: {str(automatic["_id"]): DuplicateReason.SAME_ITEM}}
 
 
 def test_the_exact_same_screenshot_is_flagged_whatever_the_time() -> None:
     first = drop(0, screenshot_sha256="abc")
     copy = drop(600, screenshot_sha256="abc", position=7, drop_key="other")
 
-    assert possible_duplicates([copy], [first, copy]) == {copy["_id"]: [str(first["_id"])]}
+    assert possible_duplicates([copy], [first, copy]) == {
+        copy["_id"]: {str(first["_id"]): DuplicateReason.SAME_SCREENSHOT}
+    }
 
 
 def test_a_shared_image_among_several_is_flagged() -> None:
@@ -79,7 +85,9 @@ def test_a_shared_image_among_several_is_flagged() -> None:
     first = drop(0, screenshot_sha256="abc", more_screenshots=[{"sha256": "def"}])
     copy = drop(600, screenshot_sha256="xyz", more_screenshots=[{"sha256": "def"}], position=7)
 
-    assert possible_duplicates([copy], [first, copy]) == {copy["_id"]: [str(first["_id"])]}
+    assert possible_duplicates([copy], [first, copy]) == {
+        copy["_id"]: {str(first["_id"]): DuplicateReason.SAME_SCREENSHOT}
+    }
 
 
 async def test_manual_submissions_store_the_screenshot_hash(deps: dict[str, Any]) -> None:  # noqa: F811
@@ -101,8 +109,12 @@ async def test_queue_flags_duplicates_and_shows_accepted_latest_first(
     deps["service"]._teams.list.return_value = []
 
     queue = await deps["service"].queue(str(EVENT_ID), ReviewQueueQuery(), ADMIN)
-    assert queue.items[0].possible_duplicates == [str(automatic["_id"])]
-    assert queue.items[1].possible_duplicates == [str(manual["_id"])]
+    pair = queue.items[0].duplicates
+    assert [(ref.id, ref.reason, ref.source) for ref in pair] == [
+        (str(automatic["_id"]), DuplicateReason.SAME_ITEM, "droptracker")
+    ]
+    assert pair[0].player_name == "Holy Hal" and pair[0].status == SubmissionStatus.PENDING
+    assert [ref.id for ref in queue.items[1].duplicates] == [str(manual["_id"])]
 
     await deps["service"].queue(
         str(EVENT_ID), ReviewQueueQuery(status=SubmissionStatus.ACCEPTED, q=" ahrim "), ADMIN
@@ -130,9 +142,10 @@ async def test_tile_history_lists_the_teams_other_drops_with_progress(
 
     assert (history.team_name, history.progress, history.requirement) == ("Saradomin", 2, 12)
     assert [item.id for item in history.items] == [str(accepted["_id"]), str(earlier["_id"])]
-    assert history.items[0].same_item and history.items[0].possible_duplicate
+    assert history.items[0].same_item
+    assert history.items[0].duplicate_reason == DuplicateReason.SAME_ITEM
     assert history.items[0].source == "droptracker"
-    assert not history.items[1].same_item and not history.items[1].possible_duplicate
+    assert not history.items[1].same_item and history.items[1].duplicate_reason is None
 
 
 async def test_accepted_submissions_can_be_reverted_while_the_event_is_active(
@@ -277,3 +290,74 @@ async def test_admins_never_accept_again_their_own_rejected_submission(
         await deps["service"].revert_rejection("id", ADMIN)
     assert refused.value.status_code == 403
     deps["submissions"].revert_rejection.assert_not_awaited()
+
+
+async def test_tile_history_puts_the_likely_pair_first(
+    deps: dict[str, Any],  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """099: the entry the warning is about comes before the rest of the history."""
+    current = drop(10)
+    newer_other = drop(30, status="accepted", drop_key="karils-piece")
+    twin = drop(8, status="accepted", source="droptracker")
+    deps["submissions"].get.return_value = current
+    deps["submissions"].tile_drops.return_value = [newer_other, current, twin]
+    deps["players"].get_many.return_value = {PLAYER_ID: player()}
+    deps["service"]._teams.get.return_value = {"_id": TEAM_ID, "name": "Saradomin"}
+    progress = AsyncMock(return_value=(2.0, 12.0, False))
+    monkeypatch.setattr("app.modules.submissions.service.ScoringService.tile_progress", progress)
+
+    history = await deps["service"].tile_history(str(current["_id"]), ADMIN)
+
+    assert [item.id for item in history.items] == [str(twin["_id"]), str(newer_other["_id"])]
+
+
+def automatic_vorkath(minutes_ago: int, **changes: Any) -> dict[str, Any]:
+    """A DropTracker drop matching the default manual submission of the service tests."""
+    return drop(
+        0,
+        source="droptracker",
+        position=1,
+        drop_key="skeletal-visage",
+        submitted_at=datetime.now(UTC) - timedelta(minutes=minutes_ago),
+        screenshot_key="",
+        screenshot_url=None,
+        **changes,
+    )
+
+
+async def test_a_manual_drop_that_droptracker_already_sent_asks_first(
+    deps: dict[str, Any],  # noqa: F811
+) -> None:
+    """099: the player chooses: attach a screenshot to it, or confirm it's another drop."""
+    twin = automatic_vorkath(20)
+    deps["submissions"].open_drops.return_value = [twin]
+
+    with pytest.raises(AppException) as asked:
+        await submit(deps)
+
+    assert asked.value.status_code == 409
+    assert asked.value.detail == "DropTracker already sent this drop"
+    assert asked.value.extra["automatic"]["id"] == str(twin["_id"])
+    assert asked.value.extra["automatic"]["screenshot_count"] == 0
+    deps["submissions"].insert.assert_not_awaited()
+
+
+async def test_a_confirmed_new_drop_or_an_old_twin_is_sent(
+    deps: dict[str, Any],  # noqa: F811
+) -> None:
+    deps["submissions"].open_drops.return_value = [automatic_vorkath(20)]
+    await deps["service"].submit(
+        str(EVENT_ID),
+        USER,
+        SubmissionKind.DROP,
+        1,
+        "skeletal-visage",
+        None,
+        [PNG],
+        new_drop_confirmed=True,
+    )
+    deps["submissions"].open_drops.return_value = [automatic_vorkath(90)]
+    await submit(deps)
+
+    assert deps["submissions"].insert.await_count == 2

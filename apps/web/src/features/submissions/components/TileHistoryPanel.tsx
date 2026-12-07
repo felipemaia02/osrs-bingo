@@ -1,9 +1,9 @@
-import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '../../../components/ui/Badge'
 import { useTileHistory } from '../hooks/useSubmissions'
 import { useSubmissionTime } from '../hooks/useSubmissionTime'
 import type { ReviewItem } from '../types'
+import { DuplicateBadge } from './DuplicatePairs'
 import { Screenshot, SourceBadge, SubmissionStatusBadge } from './SubmissionParts'
 
 /**
@@ -47,7 +47,7 @@ export function TileHistoryPanel({ item }: { item: ReviewItem }) {
             <li
               key={entry.id}
               className={`flex items-center gap-2.5 rounded-[3px] border p-1.5 text-[13px] ${
-                entry.possible_duplicate
+                entry.duplicate_reason
                   ? 'border-rs-danger/70 bg-rs-danger-bg'
                   : entry.same_item
                     ? 'border-rs-border-strong bg-rs-warning-bg'
@@ -72,12 +72,7 @@ export function TileHistoryPanel({ item }: { item: ReviewItem }) {
                 </span>
               </span>
               <span className="flex shrink-0 flex-wrap justify-end gap-1">
-                {entry.possible_duplicate && (
-                  <Badge tone="danger">
-                    <WarningAmberOutlinedIcon sx={{ fontSize: 13 }} aria-hidden="true" />
-                    {t('review.duplicate.badge')}
-                  </Badge>
-                )}
+                <DuplicateBadge reason={entry.duplicate_reason} />
                 <SourceBadge submission={{ ...item, source: entry.source }} />
                 {entry.status === 'pending' && <SubmissionStatusBadge status="pending" />}
               </span>

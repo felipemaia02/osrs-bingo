@@ -234,6 +234,60 @@ describe('My submissions', () => {
     })
   })
 
+  it.each([
+    ['attaches the screenshot to the DropTracker drop', 'Add my screenshot to it'],
+    ['sends it anyway when it is another drop', "It's another drop: send anyway"],
+  ])('warns when DropTracker already sent the drop, then %s (099)', async (_case, choice) => {
+    vi.mocked(createSubmission)
+      .mockReset()
+      .mockResolvedValue(submission({}))
+      .mockRejectedValueOnce(
+        new AxiosError('Conflict', '409', undefined, undefined, {
+          status: 409,
+          data: {
+            detail: 'DropTracker already sent this drop',
+            automatic: {
+              id: 'auto-9',
+              submitted_at: '2026-10-22T17:58:00Z',
+              status: 'pending',
+              screenshot_count: 0,
+            },
+          },
+        } as never),
+      )
+    vi.mocked(attachScreenshot).mockResolvedValue(submission({ id: 'auto-9' }))
+    const user = userEvent.setup()
+    renderApp(<MySubmissionsPage />, '/submissions')
+
+    await user.click(await screen.findByRole('button', { name: 'Submit with screenshot' }))
+    const dialog = screen.getByRole('dialog', { name: 'Submit with screenshot' })
+    await user.click(within(dialog).getByRole('radio', { name: /Vorkath/ }))
+    await user.click(within(dialog).getByRole('radio', { name: /Vorkath Unique/ }))
+    const file = new File([new Uint8Array([255, 216, 255])], 'drop.jpg', { type: 'image/jpeg' })
+    await user.upload(within(dialog).getByLabelText('Choose screenshots'), file)
+    await user.click(within(dialog).getByRole('button', { name: 'Send' }))
+
+    const prompt = await within(dialog).findByRole('alert')
+    expect(prompt).toHaveTextContent('DropTracker already sent a Vorkath Unique for you')
+    expect(within(dialog).getByRole('button', { name: 'Send' })).toBeDisabled()
+    await user.click(within(prompt).getByRole('button', { name: choice }))
+
+    if (choice === 'Add my screenshot to it') {
+      await waitFor(() => expect(attachScreenshot).toHaveBeenCalledOnce())
+      expect(vi.mocked(attachScreenshot).mock.calls[0]?.[0]).toEqual({
+        submissionId: 'auto-9',
+        screenshot: file,
+      })
+      expect(createSubmission).toHaveBeenCalledOnce()
+    } else {
+      await waitFor(() => expect(createSubmission).toHaveBeenCalledTimes(2))
+      expect(vi.mocked(createSubmission).mock.calls[1]?.[0].payload).toMatchObject({
+        newDropConfirmed: true,
+      })
+      expect(attachScreenshot).not.toHaveBeenCalled()
+    }
+  })
+
   it('sends several screenshots in one submission and lets the player remove one (093)', async () => {
     vi.mocked(createSubmission).mockResolvedValue(submission({}))
     const user = userEvent.setup()
@@ -585,12 +639,16 @@ describe('Drop review', () => {
     renderApp(<ReviewPage />, '/admin/review')
 
     const detail = await screen.findByRole('region', { name: 'Selected submission' })
-    const reject = within(detail).getByRole('button', { name: /Reject/ })
-    expect(reject).toBeDisabled()
-    await user.selectOptions(within(detail).getByLabelText(/Rejection reason/), 'other')
-    expect(reject).toBeDisabled()
+    // 100: the reasons appear only after clicking Reject.
+    expect(within(detail).queryByRole('radiogroup')).toBeNull()
+    await user.click(within(detail).getByRole('button', { name: /^Reject/ }))
+    const reasons = within(detail).getByRole('radiogroup', { name: /Why reject it/ })
+    const confirm = within(detail).getByRole('button', { name: 'Confirm rejection' })
+    expect(confirm).toBeDisabled()
+    await user.click(within(reasons).getByRole('radio', { name: /Other/ }))
+    expect(confirm).toBeDisabled()
     await user.type(within(detail).getByLabelText('Describe the reason'), 'Wrong boss')
-    await user.click(reject)
+    await user.click(confirm)
 
     await waitFor(() => expect(rejectSubmission).toHaveBeenCalledOnce())
     expect(vi.mocked(rejectSubmission).mock.calls[0][0]).toEqual({
@@ -601,7 +659,23 @@ describe('Drop review', () => {
 
   it('flags a possible duplicate and shows what the team already has on the tile', async () => {
     vi.mocked(fetchReviewQueue).mockResolvedValue({
-      items: [reviewItem({ id: 'dup-1', possible_duplicates: ['auto-9'] })],
+      items: [
+        reviewItem({
+          id: 'dup-1',
+          duplicates: [
+            {
+              id: 'auto-9',
+              reason: 'same_item',
+              player_name: 'Holy Hal',
+              drop_name: 'Vorkath Unique',
+              status: 'accepted',
+              source: 'droptracker',
+              submitted_at: '2026-10-22T17:58:00Z',
+              screenshot_count: 1,
+            },
+          ],
+        }),
+      ],
       total: 1,
       offset: 0,
       limit: 50,
@@ -625,14 +699,16 @@ describe('Drop review', () => {
           submitted_at: '2026-10-22T17:58:00Z',
           has_screenshot: true,
           same_item: true,
-          possible_duplicate: true,
+          duplicate_reason: 'same_item',
         },
       ],
     })
     renderApp(<ReviewPage />, '/admin/review')
 
     const detail = await screen.findByRole('region', { name: 'Selected submission' })
-    expect(within(detail).getByRole('note')).toHaveTextContent('Possible duplicate')
+    const pair = within(detail).getByRole('region', { name: 'Possible duplicate' })
+    expect(pair).toHaveTextContent("Holy Hal's DropTracker drop")
+    expect(pair).toHaveTextContent('Same item on the same tile, sent within an hour.')
     expect(screen.getByRole('list', { name: 'Pending submissions' })).toHaveTextContent(
       'Possible duplicate',
     )
@@ -643,6 +719,71 @@ describe('Drop review', () => {
     expect(history).toHaveTextContent('Vorkath Unique')
     expect(history).toHaveTextContent('DropTracker')
     expect(fetchTileHistory).toHaveBeenCalledWith('dup-1')
+  })
+
+  it('picks the reason with keys: R opens, 1–5 choose, Escape cancels, Enter confirms (100)', async () => {
+    vi.mocked(rejectSubmission).mockResolvedValue(submission({ status: 'rejected' }))
+    const user = userEvent.setup()
+    renderApp(<ReviewPage />, '/admin/review')
+
+    const detail = await screen.findByRole('region', { name: 'Selected submission' })
+    await user.keyboard('r')
+    expect(within(detail).getByRole('radiogroup')).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(within(detail).queryByRole('radiogroup')).toBeNull()
+    await user.keyboard('r')
+    await user.keyboard('2')
+    expect(within(detail).getByRole('radio', { name: /Wrong item/ })).toBeChecked()
+    await user.keyboard('{Enter}')
+
+    await waitFor(() => expect(rejectSubmission).toHaveBeenCalledOnce())
+    expect(vi.mocked(rejectSubmission).mock.calls[0]?.[0]).toEqual({
+      submissionId: 'drop-1',
+      payload: { reason: 'item_mismatch', note: null },
+    })
+  })
+
+  it('rejects a likely duplicate in one click (099)', async () => {
+    vi.mocked(fetchReviewQueue).mockResolvedValue({
+      items: [
+        reviewItem({
+          id: 'dup-1',
+          duplicates: [
+            {
+              id: 'auto-9',
+              reason: 'same_screenshot',
+              player_name: 'Holy Hal',
+              drop_name: 'Vorkath Unique',
+              status: 'pending',
+              source: 'manual',
+              submitted_at: '2026-10-22T17:58:00Z',
+              screenshot_count: 1,
+            },
+          ],
+        }),
+      ],
+      total: 1,
+      offset: 0,
+      limit: 25,
+      counts: { pending: 1, pending_preverification: 0, pending_drop: 1 },
+    })
+    vi.mocked(rejectSubmission).mockResolvedValue(submission({ status: 'rejected' }))
+    const user = userEvent.setup()
+    renderApp(<ReviewPage />, '/admin/review')
+
+    const detail = await screen.findByRole('region', { name: 'Selected submission' })
+    const pair = within(detail).getByRole('region', { name: 'Possible duplicate' })
+    expect(pair).toHaveTextContent('Same screenshot as another submission')
+    expect(screen.getByRole('list', { name: 'Pending submissions' })).toHaveTextContent(
+      'Same screenshot',
+    )
+    await user.click(within(pair).getByRole('button', { name: 'Reject as duplicate' }))
+
+    await waitFor(() => expect(rejectSubmission).toHaveBeenCalledOnce())
+    expect(vi.mocked(rejectSubmission).mock.calls[0]?.[0]).toEqual({
+      submissionId: 'dup-1',
+      payload: { reason: 'duplicate', note: null },
+    })
   })
 
   it('lists accepted submissions and reverts one with a reason', async () => {
@@ -671,10 +812,11 @@ describe('Drop review', () => {
     const detail = await screen.findByRole('region', { name: 'Selected submission' })
     expect(within(detail).getByText(/Accepted by felps_/)).toBeInTheDocument()
     expect(within(detail).queryByRole('button', { name: /^Accept/ })).toBeNull()
-    const revert = within(detail).getByRole('button', { name: 'Revert' })
-    expect(revert).toBeDisabled()
-    await user.selectOptions(within(detail).getByLabelText(/Reason for reverting/), 'duplicate')
-    await user.click(revert)
+    await user.click(within(detail).getByRole('button', { name: 'Revert' }))
+    const confirm = within(detail).getByRole('button', { name: 'Revert' })
+    expect(confirm).toBeDisabled()
+    await user.click(within(detail).getByRole('radio', { name: /Duplicate/ }))
+    await user.click(confirm)
 
     await waitFor(() => expect(revertSubmission).toHaveBeenCalledOnce())
     expect(vi.mocked(revertSubmission).mock.calls[0][0]).toEqual({

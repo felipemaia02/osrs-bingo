@@ -286,7 +286,7 @@ async def test_the_site_submission_route_still_accepts_bot_keys(
     )
     assert result.status_code == 201
     args = services.submissions.submit.await_args.args
-    assert args[1].discord_id == PLAYER_DISCORD_ID and args[-1] == "clan-bot"
+    assert args[1].discord_id == PLAYER_DISCORD_ID and args[-2] == "clan-bot" and args[-1] is False
 
 
 async def test_website_users_cannot_use_the_bot_submission_route(

@@ -19,6 +19,13 @@ class SubmissionStatus(StrEnum):
     REJECTED = "rejected"
 
 
+class DuplicateReason(StrEnum):
+    """Why two drop submissions look like the same drop (feature 099)."""
+
+    SAME_SCREENSHOT = "same_screenshot"
+    SAME_ITEM = "same_item"
+
+
 class RejectionReason(StrEnum):
     UNREADABLE_SCREENSHOT = "unreadable_screenshot"
     ITEM_MISMATCH = "item_mismatch"
@@ -93,6 +100,19 @@ class OwnSubmissionsResponse(BaseModel):
     counts: SubmissionCounts
 
 
+class DuplicateRef(BaseModel):
+    """The other submission of a likely duplicate pair, for the reviewer to compare (099)."""
+
+    id: str
+    reason: DuplicateReason
+    player_name: str
+    drop_name: str | None
+    status: SubmissionStatus
+    source: SubmissionSource
+    submitted_at: datetime
+    screenshot_count: int
+
+
 class ReviewItem(SubmissionResponse):
     player_id: str
     player_name: str
@@ -107,8 +127,8 @@ class ReviewItem(SubmissionResponse):
     own_submission: bool = False
     # The card on this square was fixed during the event and no longer has this item (036).
     drop_removed: bool = False
-    # IDs of pending/accepted submissions that look like the same drop (feature 035).
-    possible_duplicates: list[str] = Field(default_factory=list)
+    # Pending/accepted submissions that look like the same drop, named with why (035, 099).
+    duplicates: list[DuplicateRef] = Field(default_factory=list)
 
 
 class ReviewCounts(BaseModel):
@@ -148,7 +168,8 @@ class TileHistoryItem(BaseModel):
     has_screenshot: bool
     # The same item as the submission under review.
     same_item: bool
-    possible_duplicate: bool
+    # Set when this entry looks like the same drop as the one under review (035, 099).
+    duplicate_reason: DuplicateReason | None = None
 
 
 class TileHistoryResponse(BaseModel):

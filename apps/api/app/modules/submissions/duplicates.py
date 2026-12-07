@@ -6,7 +6,7 @@ from typing import Any
 
 from bson import ObjectId
 
-from app.modules.submissions.schemas import SubmissionKind
+from app.modules.submissions.schemas import DuplicateReason, SubmissionKind, SubmissionSource
 
 # Same player, item and tile sent this close together probably show the same drop.
 DUPLICATE_WINDOW = timedelta(hours=1)
@@ -39,20 +39,44 @@ def _same_file(one: Mapping[str, Any], other: Mapping[str, Any]) -> bool:
 
 def possible_duplicates(
     documents: Iterable[Mapping[str, Any]], candidates: Iterable[Mapping[str, Any]]
-) -> dict[ObjectId, list[str]]:
-    """For each drop submission, the IDs of pending/accepted candidates that look like it:
-    same player, item and tile within an hour, or any exactly identical screenshot file."""
+) -> dict[ObjectId, dict[str, DuplicateReason]]:
+    """For each drop submission, the pending/accepted candidates that look like it, by ID, with
+    why (feature 099): an exactly identical screenshot file (almost surely the same drop), or
+    the same player, item and tile within an hour (maybe two real drops)."""
     pool = list(candidates)
-    found: dict[ObjectId, list[str]] = {}
+    found: dict[ObjectId, dict[str, DuplicateReason]] = {}
     for document in documents:
         if document["kind"] != SubmissionKind.DROP:
             continue
-        matches = [
-            str(other["_id"])
-            for other in pool
-            if other["_id"] != document["_id"]
-            and (_same_drop(document, other) or _same_file(document, other))
-        ]
+        matches: dict[str, DuplicateReason] = {}
+        for other in pool:
+            if other["_id"] == document["_id"]:
+                continue
+            if _same_file(document, other):
+                matches[str(other["_id"])] = DuplicateReason.SAME_SCREENSHOT
+            elif _same_drop(document, other):
+                matches[str(other["_id"])] = DuplicateReason.SAME_ITEM
         if matches:
-            found[document["_id"]] = sorted(set(matches))
+            found[document["_id"]] = matches
     return found
+
+
+def automatic_twin[Candidate: Mapping[str, Any]](
+    player_id: ObjectId,
+    position: int,
+    drop_key: str,
+    at: datetime,
+    candidates: Iterable[Candidate],
+) -> Candidate | None:
+    """The DropTracker submission a manual one would repeat (feature 099): same player, item
+    and tile within the duplicate window. The newest one when there are several."""
+    twins = [
+        other
+        for other in candidates
+        if other.get("source") == SubmissionSource.DROPTRACKER
+        and other["player_id"] == player_id
+        and other["position"] == position
+        and other["drop_key"] == drop_key
+        and abs(_utc(other["submitted_at"]) - _utc(at)) <= DUPLICATE_WINDOW
+    ]
+    return max(twins, key=lambda other: _utc(other["submitted_at"]), default=None)
