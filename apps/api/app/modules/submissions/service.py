@@ -21,6 +21,7 @@ from app.modules.players.schemas import ParticipantRole, RegistrationStatus
 from app.modules.scoring.service import ScoringService
 from app.modules.submissions.duplicates import (
     automatic_twin,
+    droptracker_id,
     possible_duplicates,
     screenshot_digests,
 )
@@ -320,9 +321,9 @@ class SubmissionService:
         siblings = await self._submissions.by_droptracker_drops(
             event["_id"],
             {
-                document["droptracker_drop_id"]
+                drop_id
                 for document in documents
-                if document.get("droptracker_drop_id") is not None
+                if (drop_id := droptracker_id(document)) is not None
             },
         )
         board = await self._boards.get_by_event(event_id)
@@ -426,6 +427,7 @@ class SubmissionService:
                     ),
                     drop_name=item["drop_name"],
                     progress_weight=item["progress_weight"],
+                    quantity=item["quantity"],
                     status=SubmissionStatus(item["status"]),
                     source=SubmissionSource(item.get("source", SubmissionSource.MANUAL)),
                     submitted_at=item["submitted_at"],
@@ -643,7 +645,7 @@ class SubmissionService:
     def _other_tiles(
         document: SubmissionDocument, siblings: list[SubmissionDocument]
     ) -> list[OtherTileRef]:
-        drop_id = document.get("droptracker_drop_id")
+        drop_id = droptracker_id(document)
         if drop_id is None:
             return []
         return [
@@ -654,8 +656,7 @@ class SubmissionService:
                 status=SubmissionStatus(other["status"]),
             )
             for other in sorted(siblings, key=lambda item: item["position"])
-            if other.get("droptracker_drop_id") == drop_id
-            and other["position"] != document["position"]
+            if droptracker_id(other) == drop_id and other["position"] != document["position"]
         ]
 
     def _duplicate_ref(

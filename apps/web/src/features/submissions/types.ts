@@ -114,6 +114,8 @@ export interface TileHistoryItem {
   player_name: string
   drop_name: string | null
   progress_weight: number | null
+  /** Items in this submission (105); 1 when absent. */
+  quantity?: number
   status: SubmissionStatus
   source: 'manual' | 'droptracker' | 'bot'
   submitted_at: string

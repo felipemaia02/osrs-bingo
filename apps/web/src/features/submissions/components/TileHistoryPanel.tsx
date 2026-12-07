@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { Badge } from '../../../components/ui/Badge'
 import { useTileHistory } from '../hooks/useSubmissions'
+import { progressOf, quantityLabel } from '../hooks/useSubmissionTitle'
 import { useSubmissionTime } from '../hooks/useSubmissionTime'
 import type { ReviewItem } from '../types'
 import { DuplicateBadge } from './DuplicatePairs'
@@ -62,9 +63,15 @@ export function TileHistoryPanel({ item }: { item: ReviewItem }) {
               />
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate">
-                  <strong>{entry.drop_name}</strong>{' '}
+                  <strong>
+                    {entry.drop_name}
+                    {quantityLabel(entry.quantity)}
+                  </strong>{' '}
                   <span className="text-rs-muted">
-                    · {t('cards.rules.progress', { count: entry.progress_weight ?? 0 })}
+                    ·{' '}
+                    {t('cards.rules.progress', {
+                      count: progressOf(entry.progress_weight, entry.quantity),
+                    })}
                   </span>
                 </span>
                 <span className="text-xs text-rs-muted">

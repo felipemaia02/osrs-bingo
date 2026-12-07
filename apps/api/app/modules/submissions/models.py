@@ -53,7 +53,8 @@ class SubmissionDocument(TypedDict):
     droptracker_drop_id: NotRequired[int]
     screenshot_url: NotRequired[str | None]
     # A manual (or bot) drop that DropTracker also sent (feature 102): the drop's time and
-    # image; `droptracker_drop_id` above holds its ID so it isn't imported again.
+    # image and ID (`droptracker_confirms`; `droptracker_drop_id` before feature 105).
+    droptracker_confirms: NotRequired[int]
     droptracker_received_at: NotRequired[datetime]
     droptracker_image_url: NotRequired[str | None]
     # Sent through a Discord bot (feature 048): the bot key's name.

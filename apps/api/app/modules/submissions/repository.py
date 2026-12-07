@@ -108,7 +108,13 @@ class SubmissionRepository:
         if not drop_ids:
             return []
         cursor = self._collection.find(
-            {"event_id": event_id, "droptracker_drop_id": {"$in": list(drop_ids)}}
+            {
+                "event_id": event_id,
+                "$or": [
+                    {"droptracker_drop_id": {"$in": list(drop_ids)}},
+                    {"droptracker_confirms": {"$in": list(drop_ids)}},
+                ],
+            }
         )
         return cast(list[SubmissionDocument], await cursor.to_list(length=None))
 
@@ -320,6 +326,7 @@ class SubmissionRepository:
                 "status": {"$in": [SubmissionStatus.PENDING, SubmissionStatus.ACCEPTED]},
                 "source": {"$ne": SubmissionSource.DROPTRACKER},
                 "droptracker_drop_id": {"$exists": False},
+                "droptracker_confirms": {"$exists": False},
                 "submitted_at": {"$gte": sent_from, "$lte": sent_until},
             }
         )
@@ -329,12 +336,18 @@ class SubmissionRepository:
         self, submission_id: ObjectId, drop_id: int, received_at: datetime, image_url: str | None
     ) -> bool:
         """Marks a manual submission as also sent by DropTracker (102). False when another
-        drop confirmed it in the meantime."""
+        drop confirmed it in the meantime. The drop ID goes to its own field: one drop of two
+        items confirms two submissions on the same tile (105), which the unique automatic-drop
+        index (030) wouldn't allow."""
         result = await self._collection.update_one(
-            {"_id": submission_id, "droptracker_drop_id": {"$exists": False}},
+            {
+                "_id": submission_id,
+                "droptracker_drop_id": {"$exists": False},
+                "droptracker_confirms": {"$exists": False},
+            },
             {
                 "$set": {
-                    "droptracker_drop_id": drop_id,
+                    "droptracker_confirms": drop_id,
                     "droptracker_received_at": received_at,
                     "droptracker_image_url": image_url,
                 }

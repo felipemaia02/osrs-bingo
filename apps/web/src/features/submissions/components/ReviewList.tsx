@@ -2,6 +2,7 @@ import EditNoteOutlinedIcon from '@mui/icons-material/EditNoteOutlined'
 import PhotoCameraOutlinedIcon from '@mui/icons-material/PhotoCameraOutlined'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '../../../components/ui/Badge'
+import { quantityLabel } from '../hooks/useSubmissionTitle'
 import { SourceBadge } from './SubmissionParts'
 import { TeamEmblem } from '../../teams/components/TeamEmblem'
 import { useSubmissionTime } from '../hooks/useSubmissionTime'
@@ -38,7 +39,9 @@ export function ReviewList({ items, selectedId, onSelect }: ReviewListProps) {
             >
               <span className="flex items-baseline justify-between gap-2">
                 <strong className="min-w-0 truncate">
-                  {preverification ? t('review.initialScreenshot') : item.drop_name}
+                  {preverification
+                    ? t('review.initialScreenshot')
+                    : `${item.drop_name}${quantityLabel(item.quantity)}`}
                 </strong>
                 <span className="shrink-0 text-xs text-rs-muted">{ago(item.submitted_at)}</span>
               </span>

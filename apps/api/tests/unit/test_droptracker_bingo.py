@@ -161,10 +161,10 @@ async def test_manual_submissions_never_cancel_automatic_drops(deps) -> None:  #
 
 async def test_a_drop_the_player_already_sent_by_hand_confirms_it_instead_of_queuing(deps) -> None:  # type: ignore[no-untyped-def]
     """102: DropTracker publishes ~1 h late, so players often send first."""
-    manual = {"_id": ObjectId()}
+    received = START + timedelta(days=1)
+    manual = {"_id": ObjectId(), "submitted_at": received + timedelta(minutes=4)}
     deps["submissions"].unconfirmed_manual_drops.return_value = [manual]
     deps["submissions"].confirm_with_droptracker.return_value = True
-    received = START + timedelta(days=1)
 
     counts = await run(deps, drop(1, "Hydra's claw"))
 
@@ -182,19 +182,60 @@ async def test_a_drop_the_player_already_sent_by_hand_confirms_it_instead_of_que
     )
 
 
-@pytest.mark.parametrize("candidates", [0, 2])
-async def test_without_exactly_one_manual_match_the_drop_is_queued(deps, candidates) -> None:  # type: ignore[no-untyped-def]
-    """102: no manual one, or ambiguous (two kills of the same item) → its own submission."""
-    deps["submissions"].unconfirmed_manual_drops.return_value = [
-        {"_id": ObjectId()} for _ in range(candidates)
+def manuals(*minutes_after: int) -> list[dict[str, Any]]:
+    received = START + timedelta(days=1)
+    return [
+        {"_id": ObjectId(), "submitted_at": received + timedelta(minutes=minutes)}
+        for minutes in minutes_after
     ]
 
+
+async def test_without_a_manual_one_the_drop_is_queued(deps) -> None:  # type: ignore[no-untyped-def]
     assert await run(deps, drop(1, "Hydra's claw")) == {Outcome.CREATED: 1}
     deps["submissions"].confirm_with_droptracker.assert_not_awaited()
 
 
+async def test_with_several_manual_ones_the_closest_to_the_drop_is_confirmed(deps) -> None:  # type: ignore[no-untyped-def]
+    """105: no longer gives up when several fit; the others stay as they are."""
+    far, close = manuals(90, 3)
+    deps["submissions"].unconfirmed_manual_drops.return_value = [far, close]
+    deps["submissions"].confirm_with_droptracker.return_value = True
+
+    assert await run(deps, drop(1, "Hydra's claw")) == {Outcome.CONFIRMED_MANUAL: 1}
+    assert deps["submissions"].confirm_with_droptracker.await_args.args[0] == close["_id"]
+
+
+async def test_every_item_of_a_drop_counts(deps) -> None:  # type: ignore[no-untyped-def]
+    """105: two items from one kill confirm two manual submissions, or count as two."""
+    deps["submissions"].unconfirmed_manual_drops.return_value = manuals(1, 2)
+    deps["submissions"].confirm_with_droptracker.return_value = True
+
+    assert await run(deps, drop(1, "Hydra's claw", quantity=2)) == {Outcome.CONFIRMED_MANUAL: 1}
+    assert deps["submissions"].confirm_with_droptracker.await_count == 2
+    deps["submissions"].insert.assert_not_awaited()
+
+    # Three items, one sent by hand: the other two are queued as one submission of two.
+    deps["submissions"].unconfirmed_manual_drops.return_value = manuals(1)
+    assert await run(deps, drop(2, "Hydra's claw", quantity=3)) == {Outcome.CREATED: 1}
+    assert inserted(deps)[0]["quantity"] == 2
+
+    deps["submissions"].insert.reset_mock()
+    deps["submissions"].unconfirmed_manual_drops.return_value = []
+    assert await run(deps, drop(3, "Hydra's claw", quantity=2)) == {Outcome.CREATED: 1}
+    assert inserted(deps)[0]["quantity"] == 2
+
+
+async def test_a_bundle_with_an_exact_amount_counts_once(deps) -> None:  # type: ignore[no-untyped-def]
+    board = restricted()
+    board["positions"][0]["card"]["drops"][0]["exact_quantity"] = 25
+    deps["boards"].get_by_event.return_value = board
+
+    assert await run(deps, drop(1, "Hydra's claw", quantity=25)) == {Outcome.CREATED: 1}
+    assert inserted(deps)[0]["quantity"] == 1
+
+
 async def test_a_manual_already_confirmed_meanwhile_lets_the_drop_be_queued(deps) -> None:  # type: ignore[no-untyped-def]
-    deps["submissions"].unconfirmed_manual_drops.return_value = [{"_id": ObjectId()}]
+    deps["submissions"].unconfirmed_manual_drops.return_value = manuals(2)
     deps["submissions"].confirm_with_droptracker.return_value = False
 
     assert await run(deps, drop(1, "Hydra's claw")) == {Outcome.CREATED: 1}
@@ -213,14 +254,19 @@ async def test_the_repository_looks_for_unconfirmed_manual_drops_in_the_window()
     query = collection.find.call_args.args[0]
     assert query["source"] == {"$ne": "droptracker"}
     assert query["droptracker_drop_id"] == {"$exists": False}
+    assert query["droptracker_confirms"] == {"$exists": False}
     assert query["status"] == {"$in": ["pending", "accepted"]}
     assert query["submitted_at"] == {"$gte": earliest, "$lte": latest}
 
     submission = ObjectId()
     assert await repository.confirm_with_droptracker(submission, 7, START, None)
     target, change = collection.update_one.await_args.args
-    assert target == {"_id": submission, "droptracker_drop_id": {"$exists": False}}
-    assert change["$set"]["droptracker_drop_id"] == 7
+    assert target == {
+        "_id": submission,
+        "droptracker_drop_id": {"$exists": False},
+        "droptracker_confirms": {"$exists": False},
+    }
+    assert change["$set"]["droptracker_confirms"] == 7
 
 
 async def test_a_drop_already_imported_is_reported_as_such(deps) -> None:  # type: ignore[no-untyped-def]

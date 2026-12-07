@@ -16,15 +16,20 @@ def _utc(moment: datetime) -> datetime:
     return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
 
 
-def _different_droptracker_drops(one: Mapping[str, Any], other: Mapping[str, Any]) -> bool:
-    """DropTracker gives every drop its own ID: two different IDs are two real drops, e.g.
-    four salvages opened in a row (feature 103)."""
-    first, second = one.get("droptracker_drop_id"), other.get("droptracker_drop_id")
-    return first is not None and second is not None and first != second
+def droptracker_id(document: Mapping[str, Any]) -> int | None:
+    """The DropTracker drop a submission came from, or that confirmed it (102, 105)."""
+    drop_id = document.get("droptracker_drop_id", document.get("droptracker_confirms"))
+    return None if drop_id is None else int(drop_id)
+
+
+def _both_from_droptracker(one: Mapping[str, Any], other: Mapping[str, Any]) -> bool:
+    """DropTracker saw both: different IDs are two real drops, e.g. four salvages opened in a
+    row (103); the same ID on one tile is one drop of several items, each counted (105)."""
+    return droptracker_id(one) is not None and droptracker_id(other) is not None
 
 
 def _same_drop(one: Mapping[str, Any], other: Mapping[str, Any]) -> bool:
-    if _different_droptracker_drops(one, other):
+    if _both_from_droptracker(one, other):
         return False
     return (
         one["player_id"] == other["player_id"]

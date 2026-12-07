@@ -81,6 +81,14 @@ def test_two_different_droptracker_drops_are_never_duplicates() -> None:
     assert found == {first["_id"]: {str(manual["_id"]): DuplicateReason.SAME_ITEM}}
 
 
+def test_items_of_one_droptracker_drop_sent_by_hand_are_not_duplicates() -> None:
+    """105: two Dragon metal sheets from one kill, each sent by hand and confirmed."""
+    first, second = drop(droptracker_confirms=5), drop(1, droptracker_confirms=5)
+    legacy = drop(2, droptracker_drop_id=5)  # merged before 105
+
+    assert possible_duplicates([first], [first, second, legacy]) == {}
+
+
 def test_the_exact_same_screenshot_is_flagged_whatever_the_time() -> None:
     first = drop(0, screenshot_sha256="abc")
     copy = drop(600, screenshot_sha256="abc", position=7, drop_key="other")
