@@ -6,7 +6,7 @@ import { quantityLabel } from '../hooks/useSubmissionTitle'
 import { SourceBadge } from './SubmissionParts'
 import { TeamEmblem } from '../../teams/components/TeamEmblem'
 import { useSubmissionTime } from '../hooks/useSubmissionTime'
-import { strongestDuplicate, type ReviewItem } from '../types'
+import { sentByBothSources, strongestDuplicate, type ReviewItem } from '../types'
 import { DuplicateBadge } from './DuplicatePairs'
 
 interface ReviewListProps {
@@ -53,7 +53,10 @@ export function ReviewList({ items, selectedId, onSelect }: ReviewListProps) {
                 {item.player_name}
               </span>
               <span className="flex flex-wrap gap-1">
-                <DuplicateBadge reason={strongestDuplicate(item.duplicates)} />
+                <DuplicateBadge
+                  reason={strongestDuplicate(item.duplicates)}
+                  bothSources={sentByBothSources(item)}
+                />
                 {item.also_on?.length ? (
                   <Badge tone="neutral">
                     {t('review.alsoOn.badge', { count: item.also_on.length })}

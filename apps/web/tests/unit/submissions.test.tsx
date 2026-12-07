@@ -773,7 +773,7 @@ describe('Drop review', () => {
     expect(pair).toHaveTextContent("Holy Hal's DropTracker drop")
     expect(pair).toHaveTextContent('Same item on the same tile, sent within 30 minutes.')
     expect(screen.getByRole('list', { name: 'Pending submissions' })).toHaveTextContent(
-      'Possible duplicate',
+      'Possible duplicate (DropTracker + manual)',
     )
     const history = await within(detail).findByRole('region', {
       name: 'Already on this tile for Saradomin',
@@ -906,6 +906,42 @@ describe('Drop review', () => {
     // Not a duplicate warning: rejecting doesn't preselect "Duplicate".
     await user.click(within(detail).getByRole('button', { name: /^Reject\s*R$/ }))
     expect(within(detail).getByRole('radio', { name: /Duplicate/ })).not.toBeChecked()
+  })
+
+  it('says when the pair was sent by DropTracker and by hand (107)', async () => {
+    vi.mocked(fetchReviewQueue).mockResolvedValue({
+      items: [
+        reviewItem({
+          id: 'auto-1',
+          source: 'droptracker',
+          duplicates: [
+            {
+              id: 'manual-1',
+              reason: 'same_item',
+              player_name: 'Holy Hal',
+              drop_name: 'Vorkath Unique',
+              status: 'pending',
+              source: 'manual',
+              submitted_at: '2026-10-22T18:04:00Z',
+              screenshot_count: 1,
+            },
+          ],
+        }),
+      ],
+      total: 1,
+      offset: 0,
+      limit: 25,
+      counts: { pending: 1, pending_preverification: 0, pending_drop: 1 },
+    })
+    renderApp(<ReviewPage />, '/admin/review')
+
+    const detail = await screen.findByRole('region', { name: 'Selected submission' })
+    expect(within(detail).getByRole('region', { name: 'Possible duplicate' })).toHaveTextContent(
+      'Sent by DropTracker and manually by the player: it may be the same Vorkath Unique.',
+    )
+    expect(screen.getByRole('list', { name: 'Pending submissions' })).toHaveTextContent(
+      'Possible duplicate (DropTracker + manual)',
+    )
   })
 
   it('rejects a likely duplicate in one click (099)', async () => {

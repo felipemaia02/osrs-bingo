@@ -4,6 +4,7 @@ import { Badge } from '../../../components/ui/Badge'
 import { Button } from '../../../components/ui/Button'
 import { useSubmissionTime } from '../hooks/useSubmissionTime'
 import {
+  sentByBothSources,
   strongestDuplicate,
   type DuplicateReason,
   type DuplicateRef,
@@ -58,7 +59,11 @@ export function DuplicatePairs({ item, onRejectAsDuplicate, busy }: DuplicatePai
     >
       <p className="m-0 flex items-start gap-2">
         <WarningAmberOutlinedIcon sx={{ fontSize: 18 }} aria-hidden="true" />
-        <strong>{t(TITLE[strongest])}</strong>
+        <strong>
+          {strongest === 'same_item' && sentByBothSources(item)
+            ? t('review.duplicate.bothSourcesTitle', { item: item.drop_name ?? item.card_name })
+            : t(TITLE[strongest])}
+        </strong>
       </p>
       <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
         {pairs.map((pair) => (
@@ -119,13 +124,22 @@ function DuplicatePair({
 }
 
 /** An identical screenshot is near-certain; the same item within an hour only maybe (099). */
-export function DuplicateBadge({ reason }: { reason: DuplicateReason | null | undefined }) {
+export function DuplicateBadge({
+  reason,
+  bothSources = false,
+}: {
+  reason: DuplicateReason | null | undefined
+  /** DropTracker and a manual submission of the same item (107). */
+  bothSources?: boolean
+}) {
   const { t } = useTranslation()
   if (!reason) return null
   return (
     <Badge tone={BADGE_TONE[reason]}>
       <WarningAmberOutlinedIcon sx={{ fontSize: 13 }} aria-hidden="true" />
-      {t(`review.duplicate.badge.${reason}`)}
+      {reason === 'same_item' && bothSources
+        ? t('review.duplicate.badge.both_sources')
+        : t(`review.duplicate.badge.${reason}`)}
     </Badge>
   )
 }

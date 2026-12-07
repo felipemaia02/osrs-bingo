@@ -175,3 +175,16 @@ export interface RejectPayload {
   reason: RejectionReason
   note: string | null
 }
+
+type Source = 'manual' | 'droptracker' | 'bot' | undefined
+
+/** One sent by DropTracker, the other by hand: most likely the same item sent twice (107). */
+export function fromBothSources(one: Source, other: Source): boolean {
+  return (one === 'droptracker') !== (other === 'droptracker')
+}
+
+export function sentByBothSources(item: Pick<ReviewItem, 'source' | 'duplicates'>): boolean {
+  return (item.duplicates ?? []).some(
+    (ref) => ref.reason === 'same_item' && fromBothSources(item.source, ref.source),
+  )
+}

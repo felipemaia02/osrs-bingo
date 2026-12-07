@@ -4,6 +4,7 @@ import { useTileHistory } from '../hooks/useSubmissions'
 import { progressOf, quantityLabel } from '../hooks/useSubmissionTitle'
 import { useSubmissionTime } from '../hooks/useSubmissionTime'
 import type { ReviewItem } from '../types'
+import { fromBothSources } from '../types'
 import { DuplicateBadge } from './DuplicatePairs'
 import { Screenshot, SourceBadge, SubmissionStatusBadge } from './SubmissionParts'
 
@@ -79,7 +80,10 @@ export function TileHistoryPanel({ item }: { item: ReviewItem }) {
                 </span>
               </span>
               <span className="flex shrink-0 flex-wrap justify-end gap-1">
-                <DuplicateBadge reason={entry.duplicate_reason} />
+                <DuplicateBadge
+                  reason={entry.duplicate_reason}
+                  bothSources={fromBothSources(item.source, entry.source)}
+                />
                 <SourceBadge
                   submission={{
                     ...item,

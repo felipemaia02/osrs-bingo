@@ -1127,7 +1127,8 @@
       "badge": {
         "same_screenshot": "Same screenshot",
         "same_item": "Possible duplicate",
-        "screenshot_sent_before": "Image sent before"
+        "screenshot_sent_before": "Image sent before",
+        "both_sources": "Possible duplicate (DropTracker + manual)"
       },
       "pair": {
         "manual": "{{player}}'s manual submission · {{when}}",
@@ -1140,7 +1141,8 @@
         "screenshot_sent_before": "Same image on this tile, sent more than 30 minutes apart."
       },
       "attentionTitle": "This image was already sent for this tile, more than 30 minutes apart. It may be the same drop, or the player got it again: check the screenshot carefully.",
-      "attentionLabel": "Image sent before"
+      "attentionLabel": "Image sent before",
+      "bothSourcesTitle": "Sent by DropTracker and manually by the player: it may be the same {{item}}. Compare and keep only one, unless they got two."
     },
     "revert": {
       "hint": "Accepted by {{name}}. Reverting turns it into rejected, removes its progress and shows the reason to the player.",
