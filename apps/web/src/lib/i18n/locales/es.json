@@ -115,7 +115,8 @@
       "cell": "{{name}}, fila {{row}} columna {{column}}, {{tier}}: ver detalles",
       "legend": "★ Bronce = Fácil · ★ Plata = Media · ★ Oro = Difícil",
       "bonusCell": "{{name}}, casilla bonus, {{tier}}: ver detalles",
-      "hint": "Toca una casilla del mapa para ver sus detalles aquí."
+      "hint": "Toca una casilla del mapa para ver sus detalles aquí.",
+      "progress": "progreso {{value}} de {{requirement}}"
     },
     "bonus": {
       "badge": "Bonus",
@@ -1055,13 +1056,16 @@
     "previousScreenshot": "Captura anterior",
     "nextScreenshot": "Captura siguiente",
     "twin": {
-      "title": "DropTracker ya envió un {{item}} tuyo ({{when}}).",
-      "noImage": "Está esperando revisión sin captura: añade la tuya en vez de enviarlo otra vez.",
-      "pending": "Ya está esperando revisión.",
-      "accepted": "Ya fue aceptado.",
+      "title": "DropTracker ya envió un {{item}} tuyo a las {{when}} ({{ago}}).",
+      "noImage": "Si conseguiste solo uno, añade tu captura a ese. No hace falta enviarlo otra vez.",
+      "pending": "Si conseguiste solo uno, ya está esperando revisión. No hace falta enviarlo otra vez.",
+      "accepted": "Si conseguiste solo uno, ya cuenta. No hace falta enviarlo otra vez.",
       "attach": "Añadir mi captura",
-      "same": "Es el mismo drop: cancelar",
-      "another": "Es otro drop: enviar igualmente"
+      "same": "Es el mismo: cancelar",
+      "another": "Conseguí otro {{item}}",
+      "confirm": "¿Entonces conseguiste 2 × {{item}}? Los dos van a revisión, y enviar el mismo drop dos veces hace que uno sea rechazado.",
+      "confirmYes": "Sí, conseguí 2: enviar",
+      "confirmBack": "Volver"
     }
   },
   "review": {
@@ -1174,7 +1178,13 @@
       "other": "Otro"
     },
     "droptrackerConfirmed": "DropTracker también envió este drop ({{when}}): confirmado automáticamente.",
-    "droptrackerImage": "Imagen de DropTracker"
+    "droptrackerImage": "Imagen de DropTracker",
+    "alsoOn": {
+      "title": "Este mismo drop también cuenta en otra casilla:",
+      "hint": "Cada casilla lo cuenta por separado, así que no es un duplicado: revisa los dos normalmente.",
+      "badge_one": "También en {{count}} casilla",
+      "badge_other": "También en {{count}} casillas"
+    }
   },
   "score": {
     "tileComplete": "Completa +{{points}}",

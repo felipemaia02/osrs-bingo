@@ -134,6 +134,34 @@ async def test_queue_flags_duplicates_and_shows_accepted_latest_first(
     assert {"player_id": {"$in": [PLAYER_ID]}} in kwargs["extra"]["$or"]
 
 
+async def test_queue_names_the_other_tiles_the_same_droptracker_drop_is_on(
+    deps: dict[str, Any],  # noqa: F811
+) -> None:
+    """104: one drop counts on every card that accepts it; not a duplicate."""
+    here = drop(source="droptracker", droptracker_drop_id=7)
+    there = drop(
+        source="droptracker",
+        droptracker_drop_id=7,
+        position=5,
+        card_name="Dragons",
+        status="accepted",
+    )
+    deps["submissions"].page.return_value = ([here], 1)
+    deps["submissions"].open_drops.return_value = [here, there]
+    deps["submissions"].by_droptracker_drops.return_value = [here, there]
+    deps["submissions"].pending_counts.return_value = {}
+    deps["players"].get_many.return_value = {PLAYER_ID: player()}
+    deps["service"]._teams.list.return_value = []
+
+    [item] = (await deps["service"].queue(str(EVENT_ID), ReviewQueueQuery(), ADMIN)).items
+
+    assert [(ref.card_name, ref.status) for ref in item.also_on] == [
+        ("Dragons", SubmissionStatus.ACCEPTED)
+    ]
+    assert item.duplicates == []
+    deps["submissions"].by_droptracker_drops.assert_awaited_once_with(EVENT_ID, {7})
+
+
 async def test_tile_history_lists_the_teams_other_drops_with_progress(
     deps: dict[str, Any],  # noqa: F811
     monkeypatch: pytest.MonkeyPatch,

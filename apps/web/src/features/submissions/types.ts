@@ -76,6 +76,15 @@ export interface ReviewItem extends Submission {
   drop_removed?: boolean
   /** Pending/accepted submissions that look like the same drop, with why (035, 099). */
   duplicates?: DuplicateRef[]
+  /** The same DropTracker drop on other tiles: each tile counts it, not a duplicate (104). */
+  also_on?: OtherTileRef[]
+}
+
+export interface OtherTileRef {
+  id: string
+  position: number
+  card_name: string
+  status: SubmissionStatus
 }
 
 /** Why two drop submissions look like the same drop (feature 099). */

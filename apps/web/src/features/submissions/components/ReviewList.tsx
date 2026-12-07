@@ -51,6 +51,11 @@ export function ReviewList({ items, selectedId, onSelect }: ReviewListProps) {
               </span>
               <span className="flex flex-wrap gap-1">
                 <DuplicateBadge reason={strongestDuplicate(item.duplicates)} />
+                {item.also_on?.length ? (
+                  <Badge tone="neutral">
+                    {t('review.alsoOn.badge', { count: item.also_on.length })}
+                  </Badge>
+                ) : null}
                 <SourceBadge submission={item} />
                 <Badge tone={preverification ? 'info' : 'gold'}>
                   <Icon sx={{ fontSize: 13 }} aria-hidden="true" />

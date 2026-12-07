@@ -212,6 +212,26 @@ describe('team progress on the board', () => {
     expect(detail).toHaveTextContent('Hydra Head × 6')
   })
 
+  it('shows partial progress on the mobile mini-map too (104)', async () => {
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn().mockReturnValue({
+        matches: false,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      }),
+    )
+    vi.mocked(fetchOwnTeamScore).mockResolvedValue(SCORE)
+    renderApp(<BoardPage />, '/board')
+
+    const map = await screen.findByRole('region', { name: 'Board mini-map' })
+    expect(
+      await within(map).findByRole('button', { name: /^Hydra,.*progress 6 of 8/ }),
+    ).toBeInTheDocument()
+    expect(within(map).getAllByRole('button', { name: /progress \d+ of/ })).toHaveLength(1)
+    vi.unstubAllGlobals()
+  })
+
   it('makes completed tiles stand out and drops their requirement row (063)', async () => {
     vi.mocked(fetchOwnTeamScore).mockResolvedValue(SCORE)
     renderApp(<BoardPage />, '/board')

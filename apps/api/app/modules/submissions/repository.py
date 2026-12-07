@@ -100,6 +100,18 @@ class SubmissionRepository:
         )
         return cast(list[SubmissionDocument], await cursor.to_list(length=None))
 
+    async def by_droptracker_drops(
+        self, event_id: ObjectId, drop_ids: set[int]
+    ) -> list[SubmissionDocument]:
+        """Every submission made from these DropTracker drops, on any tile and in any status: one
+        drop counts on every card that accepts it (feature 104)."""
+        if not drop_ids:
+            return []
+        cursor = self._collection.find(
+            {"event_id": event_id, "droptracker_drop_id": {"$in": list(drop_ids)}}
+        )
+        return cast(list[SubmissionDocument], await cursor.to_list(length=None))
+
     async def tile_drops(
         self, event_id: ObjectId, team_id: ObjectId, position: int
     ) -> list[SubmissionDocument]:

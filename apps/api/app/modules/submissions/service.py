@@ -35,6 +35,7 @@ from app.modules.submissions.repository import (
 from app.modules.submissions.schemas import (
     DuplicateReason,
     DuplicateRef,
+    OtherTileRef,
     OwnSubmissionsResponse,
     ReviewCounts,
     ReviewItem,
@@ -316,6 +317,14 @@ class SubmissionService:
         )
         duplicates = possible_duplicates(documents, candidates)
         by_id = {str(other["_id"]): other for other in candidates}
+        siblings = await self._submissions.by_droptracker_drops(
+            event["_id"],
+            {
+                document["droptracker_drop_id"]
+                for document in documents
+                if document.get("droptracker_drop_id") is not None
+            },
+        )
         board = await self._boards.get_by_event(event_id)
         card_drops = {
             (slot["position"], drop["key"]): float(drop["progress_weight"])
@@ -367,6 +376,7 @@ class SubmissionService:
                         self._duplicate_ref(by_id[other_id], reason, players)
                         for other_id, reason in duplicates.get(document["_id"], {}).items()
                     ],
+                    also_on=self._other_tiles(document, siblings),
                 )
             )
         return ReviewQueueResponse(
@@ -628,6 +638,25 @@ class SubmissionService:
                 }
             },
         )
+
+    @staticmethod
+    def _other_tiles(
+        document: SubmissionDocument, siblings: list[SubmissionDocument]
+    ) -> list[OtherTileRef]:
+        drop_id = document.get("droptracker_drop_id")
+        if drop_id is None:
+            return []
+        return [
+            OtherTileRef(
+                id=str(other["_id"]),
+                position=other["position"],
+                card_name=other["card_name"],
+                status=SubmissionStatus(other["status"]),
+            )
+            for other in sorted(siblings, key=lambda item: item["position"])
+            if other.get("droptracker_drop_id") == drop_id
+            and other["position"] != document["position"]
+        ]
 
     def _duplicate_ref(
         self,

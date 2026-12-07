@@ -115,7 +115,8 @@
       "cell": "{{name}}, row {{row}} column {{column}}, {{tier}}: show details",
       "legend": "★ Bronze = Easy · ★ Silver = Medium · ★ Gold = Hard",
       "bonusCell": "{{name}}, bonus card, {{tier}}: show details",
-      "hint": "Tap a tile on the map to see its details here."
+      "hint": "Tap a tile on the map to see its details here.",
+      "progress": "progress {{value}} of {{requirement}}"
     },
     "bonus": {
       "badge": "Bonus",
@@ -1055,13 +1056,16 @@
     "previousScreenshot": "Previous screenshot",
     "nextScreenshot": "Next screenshot",
     "twin": {
-      "title": "DropTracker already sent a {{item}} for you ({{when}}).",
-      "noImage": "It's waiting for review without a screenshot: add yours to it instead of sending it again.",
-      "pending": "It's already waiting for review.",
-      "accepted": "It was already accepted.",
+      "title": "DropTracker already sent a {{item}} for you at {{when}} ({{ago}}).",
+      "noImage": "If you got only one, add your screenshot to it. No need to send it again.",
+      "pending": "If you got only one, it's already waiting for review. No need to send it again.",
+      "accepted": "If you got only one, it already counts. No need to send it again.",
       "attach": "Add my screenshot to it",
-      "same": "It's the same drop: cancel",
-      "another": "It's another drop: send anyway"
+      "same": "It's the same one: cancel",
+      "another": "I got another {{item}}",
+      "confirm": "So you got 2 × {{item}}? Both go to review, and sending the same drop twice gets one rejected.",
+      "confirmYes": "Yes, I got 2: send it",
+      "confirmBack": "Back"
     }
   },
   "review": {
@@ -1174,7 +1178,13 @@
       "other": "Other"
     },
     "droptrackerConfirmed": "DropTracker also sent this drop ({{when}}): it was confirmed automatically.",
-    "droptrackerImage": "DropTracker image"
+    "droptrackerImage": "DropTracker image",
+    "alsoOn": {
+      "title": "This same drop also counts on another tile:",
+      "hint": "Each tile counts it on its own, so it isn't a duplicate: review both normally.",
+      "badge_one": "Also on {{count}} tile",
+      "badge_other": "Also on {{count}} tiles"
+    }
   },
   "score": {
     "tileComplete": "Complete +{{points}}",

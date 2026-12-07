@@ -191,6 +191,20 @@ export function ReviewDetail({
               }
             />
           )}
+          {item.also_on?.length ? (
+            <div className="m-0 flex flex-col gap-1 rounded-[3px] border border-rs-info bg-rs-info-bg px-3 py-2 text-[13px] text-rs-info-banner-text">
+              <strong>{t('review.alsoOn.title')}</strong>
+              <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+                {item.also_on.map((other) => (
+                  <li key={other.id} className="flex items-center gap-1.5">
+                    <span className="font-semibold">{other.card_name}</span>
+                    <SubmissionStatusBadge status={other.status} />
+                  </li>
+                ))}
+              </ul>
+              <span>{t('review.alsoOn.hint')}</span>
+            </div>
+          ) : null}
           {item.droptracker_confirmed_at && (
             <p className="m-0 rounded-[3px] border border-rs-success bg-rs-success-bg px-3 py-2 text-[13px]">
               {t('review.droptrackerConfirmed', { when: when(item.droptracker_confirmed_at) })}

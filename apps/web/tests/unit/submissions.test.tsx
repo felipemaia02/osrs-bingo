@@ -295,7 +295,7 @@ describe('My submissions', () => {
 
   it.each([
     ['attaches the screenshot to the DropTracker drop', 'Add my screenshot to it'],
-    ['sends it anyway when it is another drop', "It's another drop: send anyway"],
+    ['sends it anyway when it is another drop', 'I got another Vorkath Unique'],
   ])('warns when DropTracker already sent the drop, then %s (099)', async (_case, choice) => {
     vi.mocked(createSubmission)
       .mockReset()
@@ -339,6 +339,10 @@ describe('My submissions', () => {
       })
       expect(createSubmission).toHaveBeenCalledOnce()
     } else {
+      // 104: sending a second one needs an explicit "I got 2".
+      expect(createSubmission).toHaveBeenCalledOnce()
+      expect(prompt).toHaveTextContent('So you got 2 × Vorkath Unique?')
+      await user.click(within(prompt).getByRole('button', { name: 'Yes, I got 2: send it' }))
       await waitFor(() => expect(createSubmission).toHaveBeenCalledTimes(2))
       expect(vi.mocked(createSubmission).mock.calls[1]?.[0].payload).toMatchObject({
         newDropConfirmed: true,
@@ -824,6 +828,30 @@ describe('Drop review', () => {
     expect(within(detail).getByRole('link', { name: 'DropTracker image' })).toHaveAttribute(
       'href',
       'https://video.droptracker.io/claw.png',
+    )
+  })
+
+  it('names the other tiles the same DropTracker drop counts on (104)', async () => {
+    vi.mocked(fetchReviewQueue).mockResolvedValue({
+      items: [
+        reviewItem({
+          id: 'here-1',
+          source: 'droptracker',
+          also_on: [{ id: 'there-1', position: 5, card_name: 'Dragons', status: 'accepted' }],
+        }),
+      ],
+      total: 1,
+      offset: 0,
+      limit: 25,
+      counts: { pending: 1, pending_preverification: 0, pending_drop: 1 },
+    })
+    renderApp(<ReviewPage />, '/admin/review')
+
+    const detail = await screen.findByRole('region', { name: 'Selected submission' })
+    expect(detail).toHaveTextContent('This same drop also counts on another tile:Dragons')
+    expect(detail).toHaveTextContent("isn't a duplicate")
+    expect(screen.getByRole('list', { name: 'Pending submissions' })).toHaveTextContent(
+      'Also on 1 tile',
     )
   })
 

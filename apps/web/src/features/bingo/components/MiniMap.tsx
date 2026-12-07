@@ -46,17 +46,33 @@ export function MiniMap({ tiles, shape, matches, summary, currentId, onSelect }:
     const match = matches?.get(tile.id)
     const hit = match?.matches === true
     const dimmed = match !== undefined && !match.matches
+    const progress = tile.progress
+    // Partial progress at a glance (feature 104); a complete tile is already green.
+    const percent =
+      progress && !progress.complete && progress.value > 0
+        ? Math.min(100, (progress.value / progress.requirement) * 100)
+        : null
     return (
       <button
         key={tile.id}
         type="button"
         onClick={() => onSelect(tile)}
-        aria-label={t('board.miniMap.cell', {
-          name: tile.name,
-          row: tile.row,
-          column: tile.col,
-          tier: t(`tile.tier.${tile.tier}`),
-        })}
+        aria-label={[
+          t('board.miniMap.cell', {
+            name: tile.name,
+            row: tile.row,
+            column: tile.col,
+            tier: t(`tile.tier.${tile.tier}`),
+          }),
+          progress && !progress.complete
+            ? t('board.miniMap.progress', {
+                value: progress.value,
+                requirement: progress.requirement,
+              })
+            : null,
+        ]
+          .filter(Boolean)
+          .join(', ')}
         aria-pressed={tile.id === currentId}
         data-board-tile="compact"
         className={`relative flex min-h-[48px] min-w-0 flex-col items-center justify-center rounded-[3px] border px-0.5 pb-1 pt-2.5 text-[10px] font-bold leading-[1.1] ${
@@ -78,8 +94,19 @@ export function MiniMap({ tiles, shape, matches, summary, currentId, onSelect }:
         {tile.workers && tile.workers.length > 0 && (
           <span
             aria-hidden="true"
-            className="absolute bottom-0.5 left-0.5 size-1.5 rounded-full bg-rs-gold-bright"
+            className="absolute bottom-1.5 left-0.5 size-1.5 rounded-full bg-rs-gold-bright"
           />
+        )}
+        {percent !== null && (
+          <span
+            aria-hidden="true"
+            className="absolute inset-x-0.5 bottom-0.5 h-[3px] overflow-hidden rounded-[2px] bg-rs-inset"
+          >
+            <span
+              className={`block h-full ${hit ? 'bg-rs-canvas' : 'bg-rs-gold'}`}
+              style={{ width: `${percent}%` }}
+            />
+          </span>
         )}
       </button>
     )

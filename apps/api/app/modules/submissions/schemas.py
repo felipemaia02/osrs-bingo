@@ -116,6 +116,16 @@ class DuplicateRef(BaseModel):
     screenshot_count: int
 
 
+class OtherTileRef(BaseModel):
+    """The same DropTracker drop queued on another card (feature 104): each tile counts it on
+    its own, so it is not a duplicate."""
+
+    id: str
+    position: int
+    card_name: str
+    status: SubmissionStatus
+
+
 class ReviewItem(SubmissionResponse):
     player_id: str
     player_name: str
@@ -132,6 +142,8 @@ class ReviewItem(SubmissionResponse):
     drop_removed: bool = False
     # Pending/accepted submissions that look like the same drop, named with why (035, 099).
     duplicates: list[DuplicateRef] = Field(default_factory=list)
+    # The same DropTracker drop on other tiles (104).
+    also_on: list[OtherTileRef] = Field(default_factory=list)
 
 
 class ReviewCounts(BaseModel):

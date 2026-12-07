@@ -1,4 +1,5 @@
 import SyncOutlinedIcon from '@mui/icons-material/SyncOutlined'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../../components/ui/Button'
 import { useSubmissionTime } from '../hooks/useSubmissionTime'
@@ -28,7 +29,11 @@ export function AutomaticTwinPrompt({
   onAnother,
 }: AutomaticTwinPromptProps) {
   const { t } = useTranslation()
-  const { when } = useSubmissionTime()
+  const { when, ago } = useSubmissionTime()
+  // Feature 104: sending a second one takes an explicit "I got 2" confirmation.
+  const [confirming, setConfirming] = useState(false)
+  const state =
+    twin.status === 'accepted' ? 'accepted' : twin.screenshot_count > 0 ? 'pending' : 'noImage'
   return (
     <section
       role="alert"
@@ -38,32 +43,42 @@ export function AutomaticTwinPrompt({
         <SyncOutlinedIcon fontSize="small" aria-hidden="true" />
         <span className="flex flex-col gap-1">
           <strong>
-            {t('submissions.twin.title', { item: itemName, when: when(twin.submitted_at) })}
+            {t('submissions.twin.title', {
+              item: itemName,
+              when: when(twin.submitted_at),
+              ago: ago(twin.submitted_at),
+            })}
           </strong>
-          <span>
-            {t(
-              twin.status === 'accepted'
-                ? 'submissions.twin.accepted'
-                : twin.screenshot_count > 0
-                  ? 'submissions.twin.pending'
-                  : 'submissions.twin.noImage',
-            )}
-          </span>
+          <span>{t(`submissions.twin.${state}`)}</span>
         </span>
       </p>
-      <span className="flex flex-wrap gap-2">
-        {onAttach && (
-          <Button variant="primary" size="sm" disabled={busy} onClick={onAttach}>
-            {t('submissions.twin.attach')}
+      {confirming ? (
+        <div className="flex flex-col gap-2 rounded-[3px] border border-rs-border-strong bg-rs-warning-bg px-3 py-2 text-rs-text">
+          <strong>{t('submissions.twin.confirm', { item: itemName })}</strong>
+          <span className="flex flex-wrap gap-2">
+            <Button size="sm" variant="primary" disabled={busy} onClick={onAnother}>
+              {t('submissions.twin.confirmYes')}
+            </Button>
+            <Button size="sm" disabled={busy} onClick={() => setConfirming(false)}>
+              {t('submissions.twin.confirmBack')}
+            </Button>
+          </span>
+        </div>
+      ) : (
+        <span className="flex flex-wrap gap-2">
+          {onAttach && (
+            <Button variant="primary" disabled={busy} onClick={onAttach}>
+              {t('submissions.twin.attach')}
+            </Button>
+          )}
+          <Button variant={onAttach ? 'default' : 'primary'} disabled={busy} onClick={onSame}>
+            {t('submissions.twin.same')}
           </Button>
-        )}
-        <Button size="sm" disabled={busy} onClick={onSame}>
-          {t('submissions.twin.same')}
-        </Button>
-        <Button size="sm" disabled={busy} onClick={onAnother}>
-          {t('submissions.twin.another')}
-        </Button>
-      </span>
+          <Button size="sm" variant="ghost" disabled={busy} onClick={() => setConfirming(true)}>
+            {t('submissions.twin.another', { item: itemName })}
+          </Button>
+        </span>
+      )}
     </section>
   )
 }

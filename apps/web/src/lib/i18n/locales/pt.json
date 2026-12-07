@@ -115,7 +115,8 @@
       "cell": "{{name}}, linha {{row}} coluna {{column}}, {{tier}}: ver detalhes",
       "legend": "★ Bronze = Fácil · ★ Prata = Médio · ★ Ouro = Difícil",
       "bonusCell": "{{name}}, card bônus, {{tier}}: ver detalhes",
-      "hint": "Toque num card do mapa para ver os detalhes aqui."
+      "hint": "Toque num card do mapa para ver os detalhes aqui.",
+      "progress": "progresso {{value}} de {{requirement}}"
     },
     "bonus": {
       "badge": "Bônus",
@@ -1055,13 +1056,16 @@
     "previousScreenshot": "Screenshot anterior",
     "nextScreenshot": "Próxima screenshot",
     "twin": {
-      "title": "O DropTracker já enviou um {{item}} seu ({{when}}).",
-      "noImage": "Ele está aguardando revisão sem screenshot: adicione a sua nele em vez de enviar de novo.",
-      "pending": "Ele já está aguardando revisão.",
-      "accepted": "Ele já foi aceito.",
+      "title": "O DropTracker já enviou um {{item}} seu às {{when}} ({{ago}}).",
+      "noImage": "Se você pegou só um, adicione sua screenshot nele. Não precisa enviar de novo.",
+      "pending": "Se você pegou só um, ele já está esperando revisão. Não precisa enviar de novo.",
+      "accepted": "Se você pegou só um, ele já conta. Não precisa enviar de novo.",
       "attach": "Adicionar minha screenshot nele",
-      "same": "É o mesmo drop: cancelar",
-      "another": "É outro drop: enviar mesmo assim"
+      "same": "É o mesmo: cancelar",
+      "another": "Peguei outro {{item}}",
+      "confirm": "Então você pegou 2 × {{item}}? Os dois vão para revisão, e enviar o mesmo drop duas vezes faz um ser rejeitado.",
+      "confirmYes": "Sim, peguei 2: enviar",
+      "confirmBack": "Voltar"
     }
   },
   "review": {
@@ -1174,7 +1178,13 @@
       "other": "Outro"
     },
     "droptrackerConfirmed": "O DropTracker também enviou este drop ({{when}}): confirmado automaticamente.",
-    "droptrackerImage": "Imagem do DropTracker"
+    "droptrackerImage": "Imagem do DropTracker",
+    "alsoOn": {
+      "title": "Este mesmo drop também conta em outro tile:",
+      "hint": "Cada tile conta o drop separado, então não é duplicado: revise os dois normalmente.",
+      "badge_one": "Também em {{count}} tile",
+      "badge_other": "Também em {{count}} tiles"
+    }
   },
   "score": {
     "tileComplete": "Completo +{{points}}",
