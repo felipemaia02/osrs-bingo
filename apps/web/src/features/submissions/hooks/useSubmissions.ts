@@ -59,10 +59,10 @@ export function useReviewQueue(
   })
 }
 
-export function useTileHistory(submissionId: string | null) {
+export function useTileHistory(submissionId: string | null, position?: number) {
   return useQuery({
-    queryKey: [...SUBMISSIONS_KEY, 'tile-history', submissionId],
-    queryFn: () => fetchTileHistory(submissionId!),
+    queryKey: [...SUBMISSIONS_KEY, 'tile-history', submissionId, position],
+    queryFn: () => fetchTileHistory(submissionId!, position),
     enabled: Boolean(submissionId),
   })
 }
@@ -81,7 +81,11 @@ export function useReviewActions() {
   const client = useQueryClient()
   const refresh = () => client.invalidateQueries({ queryKey: SUBMISSIONS_KEY })
   return {
-    accept: useMutation({ mutationFn: acceptSubmission, onSuccess: refresh }),
+    accept: useMutation({
+      mutationFn: ({ submissionId, position }: { submissionId: string; position?: number }) =>
+        acceptSubmission(submissionId, position),
+      onSuccess: refresh,
+    }),
     reject: useMutation({ mutationFn: rejectSubmission, onSuccess: refresh }),
     revert: useMutation({ mutationFn: revertSubmission, onSuccess: refresh }),
     revertRejection: useMutation({ mutationFn: revertRejection, onSuccess: refresh }),

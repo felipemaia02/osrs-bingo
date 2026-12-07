@@ -1186,10 +1186,16 @@
     "droptrackerConfirmed": "DropTracker also sent this drop ({{when}}), so it was merged into this submission instead of showing up twice. That only proves the drop happened: you still need to check the screenshot and accept or reject it.",
     "droptrackerImage": "DropTracker image",
     "alsoOn": {
-      "title": "This same drop also counts on another tile:",
-      "hint": "Each tile counts it on its own, so it isn't a duplicate: review both normally.",
+      "title": "This same drop was also sent to another tile:",
+      "hint": "Bonus tiles (like Pet) count it on their own. On the main board a drop counts on one tile only: accept it on just one of them.",
       "badge_one": "Also on {{count}} tile",
       "badge_other": "Also on {{count}} tiles"
+    },
+    "tilePick": {
+      "title": "This drop fits {{count}} tiles on the board",
+      "hint": "A drop only counts on one tile of the main board. Pick the tile it counts on, then accept.",
+      "label": "Counts on",
+      "badge": "Pick a tile"
     }
   },
   "score": {

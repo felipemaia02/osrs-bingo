@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from typing import Any, cast
 
@@ -84,6 +85,13 @@ class SubmissionRepository:
         if player_ids and positions:
             alternatives.append(
                 {"player_id": {"$in": list(player_ids)}, "position": {"$in": list(positions)}}
+            )
+            # A DropTracker drop still waiting for its tile may be on any of them (110).
+            alternatives.append(
+                {
+                    "player_id": {"$in": list(player_ids)},
+                    "tile_options.position": {"$in": list(positions)},
+                }
             )
         if digests:
             alternatives.append({"screenshot_sha256": {"$in": list(digests)}})
@@ -258,10 +266,13 @@ class SubmissionRepository:
         reviewer_name: str,
         reason: str | None = None,
         note: str | None = None,
+        tile: Mapping[str, Any] | None = None,
     ) -> SubmissionDocument | None:
-        """Applies a decision only if the submission is still pending."""
+        """Applies a decision only if the submission is still pending. `tile`: the fields of the
+        tile the reviewer picked for a drop that fit several (feature 110)."""
         update: dict[str, Any] = {
             "$set": {
+                **(tile or {}),
                 "status": decision,
                 "reviewed_at": datetime.now(UTC),
                 "reviewed_by": reviewer_id,
@@ -272,6 +283,9 @@ class SubmissionRepository:
         }
         if decision == SubmissionStatus.REJECTED:
             update["$unset"] = {"preverification_gate": ""}
+        else:
+            # The tile is decided: the drop counts there only (110).
+            update["$unset"] = {"tile_options": ""}
         return cast(
             SubmissionDocument | None,
             await self._collection.find_one_and_update(

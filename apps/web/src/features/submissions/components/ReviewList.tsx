@@ -54,6 +54,9 @@ export function ReviewList({ items, selectedId, onSelect }: ReviewListProps) {
                   reason={strongestDuplicate(item.duplicates)}
                   bothSources={sentByBothSources(item)}
                 />
+                {item.status === 'pending' && (item.tile_options?.length ?? 0) > 1 && (
+                  <Badge tone="info">{t('review.tilePick.badge')}</Badge>
+                )}
                 {item.also_on?.length ? (
                   <Badge tone="neutral">
                     {t('review.alsoOn.badge', { count: item.also_on.length })}

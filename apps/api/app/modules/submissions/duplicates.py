@@ -30,19 +30,37 @@ def _both_from_droptracker(one: Mapping[str, Any], other: Mapping[str, Any]) -> 
     return droptracker_id(one) is not None and droptracker_id(other) is not None
 
 
+def slots(document: Mapping[str, Any]) -> set[tuple[int, str | None]]:
+    """The tiles (and the item on each) a submission may count on: its own, or every tile a
+    DropTracker drop fits while the reviewer hasn't picked one (feature 110)."""
+    options = document.get("tile_options") or []
+    return {(document["position"], document["drop_key"])} | {
+        (option["position"], option["drop_key"]) for option in options
+    }
+
+
+def tiles(document: Mapping[str, Any]) -> set[int]:
+    return {position for position, _ in slots(document)}
+
+
+def _on_one_tile(one: Mapping[str, Any], other: Mapping[str, Any]) -> bool:
+    return bool(tiles(one) & tiles(other))
+
+
+def _sent_close(one: Mapping[str, Any], other: Mapping[str, Any]) -> bool:
+    return abs(_utc(one["submitted_at"]) - _utc(other["submitted_at"])) <= DUPLICATE_WINDOW
+
+
 def _close_on_one_tile(one: Mapping[str, Any], other: Mapping[str, Any]) -> bool:
     """Same tile, sent within the duplicate window. Further apart, the player may simply have
     got the item again: the reviewer judges the screenshot (feature 106)."""
-    return (
-        one["position"] == other["position"]
-        and abs(_utc(one["submitted_at"]) - _utc(other["submitted_at"])) <= DUPLICATE_WINDOW
-    )
+    return _on_one_tile(one, other) and _sent_close(one, other)
 
 
 def _reused_on_one_tile(one: Mapping[str, Any], other: Mapping[str, Any]) -> bool:
     """The same image on the same tile, sent further apart: maybe the same drop sent again,
     maybe the player reused an old screenshot. Worth a look, not a duplicate warning (106)."""
-    return one["position"] == other["position"] and _same_file(one, other)
+    return _on_one_tile(one, other) and _same_file(one, other)
 
 
 def _same_drop(one: Mapping[str, Any], other: Mapping[str, Any]) -> bool:
@@ -50,8 +68,8 @@ def _same_drop(one: Mapping[str, Any], other: Mapping[str, Any]) -> bool:
         return False
     return (
         one["player_id"] == other["player_id"]
-        and one["drop_key"] == other["drop_key"]
-        and _close_on_one_tile(one, other)
+        and bool(slots(one) & slots(other))
+        and _sent_close(one, other)
     )
 
 
@@ -109,8 +127,7 @@ def automatic_twin[Candidate: Mapping[str, Any]](
         for other in candidates
         if other.get("source") == SubmissionSource.DROPTRACKER
         and other["player_id"] == player_id
-        and other["position"] == position
-        and other["drop_key"] == drop_key
+        and (position, drop_key) in slots(other)
         and abs(_utc(other["submitted_at"]) - _utc(at)) <= AUTOMATIC_TWIN_WINDOW
     ]
     return max(twins, key=lambda other: _utc(other["submitted_at"]), default=None)

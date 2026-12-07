@@ -1186,10 +1186,16 @@
     "droptrackerConfirmed": "O DropTracker também enviou este drop ({{when}}), então ele foi juntado a este envio em vez de aparecer duplicado. Isso só comprova que o drop aconteceu: você ainda precisa conferir a screenshot e aceitar ou rejeitar.",
     "droptrackerImage": "Imagem do DropTracker",
     "alsoOn": {
-      "title": "Este mesmo drop também conta em outro tile:",
-      "hint": "Cada tile conta o drop separado, então não é duplicado: revise os dois normalmente.",
+      "title": "Este mesmo drop também foi enviado para outro tile:",
+      "hint": "Tiles bônus (como Pet) contam o drop separado. No board principal um drop conta em um tile só: aceite em apenas um deles.",
       "badge_one": "Também em {{count}} tile",
       "badge_other": "Também em {{count}} tiles"
+    },
+    "tilePick": {
+      "title": "Este drop serve em {{count}} tiles do board",
+      "hint": "Um drop só conta em um tile do board principal. Escolha o tile onde ele conta e depois aceite.",
+      "label": "Conta em",
+      "badge": "Escolher tile"
     }
   },
   "score": {

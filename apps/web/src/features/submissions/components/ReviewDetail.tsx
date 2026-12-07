@@ -6,11 +6,18 @@ import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined'
 import KeyboardArrowDownOutlinedIcon from '@mui/icons-material/KeyboardArrowDownOutlined'
 import KeyboardArrowUpOutlinedIcon from '@mui/icons-material/KeyboardArrowUpOutlined'
 import UndoOutlinedIcon from '@mui/icons-material/UndoOutlined'
+import ExpandMoreOutlinedIcon from '@mui/icons-material/ExpandMoreOutlined'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../../components/ui/Button'
 import { TeamEmblem } from '../../teams/components/TeamEmblem'
 import { useSubmissionTime } from '../hooks/useSubmissionTime'
-import type { RejectPayload, ReviewItem, ReviewStatus } from '../types'
+import {
+  pickedTile,
+  waitsForPreverification,
+  type RejectPayload,
+  type ReviewItem,
+  type ReviewStatus,
+} from '../types'
 import { DuplicatePairs } from './DuplicatePairs'
 import { ReasonPanel } from './ReasonPanel'
 import { Screenshot, SourceBadge, SubmissionStatusBadge } from './SubmissionParts'
@@ -32,6 +39,9 @@ interface ReviewDetailProps {
   mode?: ReviewStatus
   onRevertRejection?: () => void
   onRevert?: (payload: RejectPayload) => void
+  /** Feature 110: the tile picked for a DropTracker drop that fits several. */
+  tilePosition?: number | null
+  onPickTile?: (position: number) => void
 }
 
 /** The selected submission with its screenshot, rules and decision (future-review detail). */
@@ -49,14 +59,17 @@ export function ReviewDetail({
   mode = 'pending',
   onRevertRejection,
   onRevert,
+  tilePosition = null,
+  onPickTile,
 }: ReviewDetailProps) {
   const { t } = useTranslation()
   const { when } = useSubmissionTime()
   // Feature 100: the reasons show up only after Reject (or Revert) is clicked.
   const [picking, setPicking] = useState(false)
   const preverification = item.kind === 'preverification'
-  const waiting =
-    !preverification && item.requires_preverification && item.preverification_status !== 'accepted'
+  const tile = pickedTile(item, tilePosition ?? item.position)
+  const tileOptions = mode === 'pending' ? (item.tile_options ?? []) : []
+  const waiting = !preverification && waitsForPreverification(item, tile)
   const removed = Boolean(item.drop_removed)
   const reverting = mode === 'accepted'
   // Feature 096: a rejected submission is only shown, never decided again here.
@@ -120,18 +133,18 @@ export function ReviewDetail({
             </dd>
             <dt className={label}>{t('review.card')}</dt>
             <dd className="m-0">
-              {item.card_name}{' '}
+              {tile.card_name}{' '}
               <span className={label}>
-                · {t('submissions.form.positionLabel', { row: item.row, column: item.column })}
+                · {t('submissions.form.positionLabel', { row: tile.row, column: tile.column })}
               </span>
             </dd>
             {!preverification && (
               <>
                 <dt className={label}>{t('review.item')}</dt>
                 <dd className="m-0">
-                  {item.drop_name}{' '}
+                  {tile.drop_name}{' '}
                   <span className="font-semibold text-rs-gold-bright">
-                    {t('cards.rules.progress', { count: item.progress_weight ?? 0 })}
+                    {t('cards.rules.progress', { count: tile.progress_weight })}
                   </span>
                 </dd>
               </>
@@ -155,12 +168,12 @@ export function ReviewDetail({
               )}
               {t(item.within_event ? 'review.withinEvent' : 'review.outsideEvent')}
             </dd>
-            {item.requires_preverification && !preverification && (
+            {tile.requires_preverification && !preverification && (
               <>
                 <dt className={label}>{t('review.preverification')}</dt>
                 <dd className="m-0 flex items-center gap-1.5">
-                  {item.preverification_status ? (
-                    <SubmissionStatusBadge status={item.preverification_status} />
+                  {tile.preverification_status ? (
+                    <SubmissionStatusBadge status={tile.preverification_status} />
                   ) : (
                     t('review.preverificationMissing')
                   )}
@@ -180,6 +193,38 @@ export function ReviewDetail({
               </>
             )}
           </dl>
+          {tileOptions.length > 1 && (
+            <div className="m-0 flex flex-col gap-1.5 rounded-[3px] border border-rs-info bg-rs-info-bg px-3 py-2 text-[13px] text-rs-info-banner-text">
+              <strong>{t('review.tilePick.title', { count: tileOptions.length })}</strong>
+              <span>{t('review.tilePick.hint')}</span>
+              <label className="flex flex-wrap items-center gap-2">
+                <span className="font-semibold">{t('review.tilePick.label')}</span>
+                <span className="relative flex min-w-0 flex-1 items-center">
+                  <select
+                    value={tile.position}
+                    disabled={busy || item.own_submission}
+                    onChange={(change) => onPickTile?.(Number(change.target.value))}
+                    className="min-h-10 w-full appearance-none rounded-[3px] border border-rs-border bg-rs-inset pl-3 pr-9 text-sm text-rs-text"
+                  >
+                    {tileOptions.map((option) => (
+                      <option key={option.position} value={option.position}>
+                        {option.card_name} ·{' '}
+                        {t('submissions.form.positionLabel', {
+                          row: option.row,
+                          column: option.column,
+                        })}{' '}
+                        · {t('cards.rules.progress', { count: option.progress_weight })}
+                      </option>
+                    ))}
+                  </select>
+                  <ExpandMoreOutlinedIcon
+                    className="pointer-events-none absolute right-2.5 text-rs-muted"
+                    aria-hidden="true"
+                  />
+                </span>
+              </label>
+            </div>
+          )}
           {mode === 'pending' && (
             <DuplicatePairs
               item={item}
@@ -335,7 +380,10 @@ export function ReviewDetail({
           )}
         </div>
       </div>
-      <TileHistoryPanel item={item} />
+      <TileHistoryPanel
+        item={item}
+        position={tile.position !== item.position ? tile.position : undefined}
+      />
     </section>
   )
 }

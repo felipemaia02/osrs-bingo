@@ -140,15 +140,41 @@ async def test_alts_items_off_the_board_and_late_drops_create_nothing(deps) -> N
     deps["submissions"].insert.assert_not_awaited()
 
 
-async def test_the_card_named_like_the_npc_wins_otherwise_every_card_is_queued(deps) -> None:  # type: ignore[no-untyped-def]
+async def test_the_card_named_like_the_npc_wins_otherwise_the_reviewer_picks_the_tile(deps) -> None:  # type: ignore[no-untyped-def]
     await run(deps, drop(1, "Hydra leather", npc="Alchemical Hydra"))
-    assert [doc["position"] for doc in inserted(deps)] == [1]
+    [document] = inserted(deps)
+    assert document["position"] == 1 and "tile_options" not in document
 
     deps["submissions"].insert.reset_mock()
     await run(deps, drop(2, "Dragon pickaxe", npc="Artio"))
-    documents = inserted(deps)
-    assert [doc["position"] for doc in documents] == [4, 5]
-    assert "Also matches: Wilderness Trio" in documents[0]["note"]
+    [document] = inserted(deps)
+    assert document["position"] == 4
+    assert document["tile_options"] == [
+        {"position": 4, "drop_key": "dragon-pickaxe"},
+        {"position": 5, "drop_key": "dragon-pickaxe"},
+    ]
+
+
+async def test_a_bonus_row_tile_counts_the_drop_on_its_own(deps) -> None:  # type: ignore[no-untyped-def]
+    """110: a drop counts on one main-board tile only; a bonus tile (the pet card) also counts."""
+    pet = card("Pet", ("Dragon pickaxe", 1, []), position=6) | {"bonus": True}
+    deps["boards"].get_by_event.return_value = {**BOARD, "positions": [*BOARD["positions"], pet]}
+
+    assert await run(deps, drop(1, "Dragon pickaxe", npc="Artio")) == {Outcome.CREATED: 1}
+    main, bonus = inserted(deps)
+    assert [option["position"] for option in main["tile_options"]] == [4, 5]
+    assert bonus["position"] == 6 and "tile_options" not in bonus
+    assert "Also matches: Pet" in main["note"]
+
+
+async def test_a_manual_submission_on_any_of_the_tiles_is_confirmed(deps) -> None:  # type: ignore[no-untyped-def]
+    """110: the player already picked the tile by sending it there by hand."""
+    deps["submissions"].unconfirmed_manual_drops.side_effect = [[], manuals(2)]
+    deps["submissions"].confirm_with_droptracker.return_value = True
+
+    assert await run(deps, drop(1, "Dragon pickaxe", npc="Artio")) == {Outcome.CONFIRMED_MANUAL: 1}
+    assert deps["submissions"].unconfirmed_manual_drops.await_args.args[1] == 5
+    deps["submissions"].insert.assert_not_awaited()
 
 
 async def test_manual_submissions_never_cancel_automatic_drops(deps) -> None:  # type: ignore[no-untyped-def]

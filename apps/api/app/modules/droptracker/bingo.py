@@ -212,16 +212,38 @@ class DropTrackerBingo:
         if not matches:
             return Outcome.NO_CARD
         created = confirmed = 0
-        for match in matches:
-            if await self._confirm_manual(drop, player, match, received):
+        for group in self._groups(matches):
+            if await self._confirm_any(drop, player, group, received):
                 confirmed += 1
                 continue
-            others = [item.slot["card"]["name"] for item in matches if item is not match]
-            document = self._submission(drop, event, player, match, others, received)
+            others = [item.slot["card"]["name"] for item in matches if item not in group]
+            document = self._submission(drop, event, player, group, others, received)
             created += int(await self._submissions.insert(document))
         if created:
             return Outcome.CREATED
         return Outcome.CONFIRMED_MANUAL if confirmed else Outcome.ALREADY_IMPORTED
+
+    @staticmethod
+    def _groups(matches: list[CardMatch]) -> list[list[CardMatch]]:
+        """Feature 110: a drop counts on one main-board tile only, so the main-board matches
+        become one submission and the reviewer picks the tile. Each bonus-row tile (the pet card,
+        for one) counts the drop on its own, as before."""
+        main = [match for match in matches if not match.slot.get("bonus")]
+        bonus = [[match] for match in matches if match.slot.get("bonus")]
+        return [main, *bonus] if main else bonus
+
+    async def _confirm_any(
+        self,
+        drop: dict[str, Any],
+        player: PlayerDocument,
+        group: list[CardMatch],
+        received: datetime,
+    ) -> bool:
+        """The player already chose the tile by sending the drop there by hand (102, 110)."""
+        for match in group:
+            if await self._confirm_manual(drop, player, match, received):
+                return True
+        return False
 
     async def _confirm_manual(
         self,
@@ -277,10 +299,12 @@ class DropTrackerBingo:
         drop: dict[str, Any],
         event: EventDocument,
         player: PlayerDocument,
-        match: CardMatch,
+        group: list[CardMatch],
         others: list[str],
         received: datetime,
     ) -> SubmissionDocument:
+        # Queued on the first tile in board order; the reviewer may pick another one (110).
+        match = group[0]
         card = match.slot["card"]
         note = (
             f"Automatic · {drop.get('npc_name') or '?'} · x{drop.get('quantity') or 1}"
@@ -290,7 +314,7 @@ class DropTrackerBingo:
             note += f" · Also matches: {', '.join(others)}"
         team_id = player["team_id"]
         assert team_id is not None
-        return {
+        document: SubmissionDocument = {
             "_id": ObjectId(),
             "event_id": event["_id"],
             "team_id": team_id,
@@ -318,6 +342,11 @@ class DropTrackerBingo:
             # Queued at the DropTracker time, so the review shows when it happened.
             "submitted_at": received,
         }
+        if len(group) > 1:
+            document["tile_options"] = [
+                {"position": item.slot["position"], "drop_key": item.drop["key"]} for item in group
+            ]
+        return document
 
     @staticmethod
     def _utc(moment: datetime) -> datetime:

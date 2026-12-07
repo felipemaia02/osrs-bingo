@@ -1186,10 +1186,16 @@
     "droptrackerConfirmed": "DropTracker también envió este drop ({{when}}), así que se unió a este envío en vez de aparecer duplicado. Eso solo prueba que el drop ocurrió: aún debes revisar la captura y aceptarlo o rechazarlo.",
     "droptrackerImage": "Imagen de DropTracker",
     "alsoOn": {
-      "title": "Este mismo drop también cuenta en otra casilla:",
-      "hint": "Cada casilla lo cuenta por separado, así que no es un duplicado: revisa los dos normalmente.",
+      "title": "Este mismo drop también se envió a otra casilla:",
+      "hint": "Las casillas bonus (como Pet) lo cuentan por separado. En el tablero principal un drop cuenta en una sola casilla: acéptalo solo en una de ellas.",
       "badge_one": "También en {{count}} casilla",
       "badge_other": "También en {{count}} casillas"
+    },
+    "tilePick": {
+      "title": "Este drop sirve en {{count}} casillas del tablero",
+      "hint": "Un drop solo cuenta en una casilla del tablero principal. Elige la casilla donde cuenta y luego acepta.",
+      "label": "Cuenta en",
+      "badge": "Elegir casilla"
     }
   },
   "score": {

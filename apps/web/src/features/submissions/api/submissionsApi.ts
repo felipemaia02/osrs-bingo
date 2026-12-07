@@ -81,8 +81,16 @@ export async function fetchReviewQueue(
 }
 
 /** The team's other drops on the submission's tile, for the review (feature 035). */
-export async function fetchTileHistory(submissionId: string): Promise<TileHistory> {
-  return (await apiClient.get<TileHistory>(`/admin/submissions/${submissionId}/tile-history`)).data
+/** `position`: another tile the drop fits, while the reviewer picks one (feature 110). */
+export async function fetchTileHistory(
+  submissionId: string,
+  position?: number,
+): Promise<TileHistory> {
+  return (
+    await apiClient.get<TileHistory>(`/admin/submissions/${submissionId}/tile-history`, {
+      params: position === undefined ? undefined : { position },
+    })
+  ).data
 }
 
 export async function revertSubmission({
@@ -102,8 +110,14 @@ export async function revertRejection(submissionId: string): Promise<Submission>
     .data
 }
 
-export async function acceptSubmission(submissionId: string): Promise<Submission> {
-  return (await apiClient.post<Submission>(`/admin/submissions/${submissionId}/accept`)).data
+/** `position`: the tile picked for a DropTracker drop that fits several (feature 110). */
+export async function acceptSubmission(
+  submissionId: string,
+  position?: number,
+): Promise<Submission> {
+  const choice = position === undefined ? undefined : { position }
+  return (await apiClient.post<Submission>(`/admin/submissions/${submissionId}/accept`, choice))
+    .data
 }
 
 export async function rejectSubmission({

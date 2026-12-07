@@ -10,6 +10,13 @@ class ScreenshotFile(TypedDict):
     sha256: str
 
 
+class TileOption(TypedDict):
+    """A main-board tile an automatic drop could count on (feature 110)."""
+
+    position: int
+    drop_key: str
+
+
 class SubmissionDocument(TypedDict):
     _id: ObjectId
     event_id: ObjectId
@@ -57,6 +64,9 @@ class SubmissionDocument(TypedDict):
     droptracker_confirms: NotRequired[int]
     droptracker_received_at: NotRequired[datetime]
     droptracker_image_url: NotRequired[str | None]
+    # A DropTracker drop that fits several main-board tiles (feature 110): one submission, and the
+    # reviewer picks the tile it counts on when accepting. Removed once accepted.
+    tile_options: NotRequired[list[TileOption]]
     # Sent through a Discord bot (feature 048): the bot key's name.
     bot_key_name: NotRequired[str]
     # An accepted submission undone by an admin (feature 035).

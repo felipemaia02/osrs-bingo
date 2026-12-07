@@ -11,10 +11,17 @@ import { Screenshot, SourceBadge, SubmissionStatusBadge } from './SubmissionPart
  * What the submission's team already has on this tile (feature 035): progress plus the accepted
  * and pending drops, so reviewers spot repeats. Same item highlighted, likely duplicates flagged.
  */
-export function TileHistoryPanel({ item }: { item: ReviewItem }) {
+export function TileHistoryPanel({
+  item,
+  position,
+}: {
+  item: ReviewItem
+  /** Another tile the drop fits, picked by the reviewer (feature 110). */
+  position?: number
+}) {
   const { t } = useTranslation()
   const { when } = useSubmissionTime()
-  const history = useTileHistory(item.kind === 'drop' ? item.id : null)
+  const history = useTileHistory(item.kind === 'drop' ? item.id : null, position)
   if (item.kind !== 'drop') return null
   const data = history.data
   return (

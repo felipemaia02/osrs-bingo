@@ -12,6 +12,7 @@ from app.modules.submissions.schemas import (
     DuplicateReason,
     RejectionReason,
     ReviewQueueQuery,
+    SubmissionAccept,
     SubmissionKind,
     SubmissionReject,
     SubmissionStatus,
@@ -419,3 +420,85 @@ async def test_a_confirmed_new_drop_or_an_old_twin_is_sent(
     await submit(deps)
 
     assert deps["submissions"].insert.await_count == 2
+
+
+OPTIONS = [
+    {"position": 1, "drop_key": "skeletal-visage"},
+    {"position": 2, "drop_key": "skeletal-visage"},
+]
+
+
+def undecided(**changes: Any) -> dict[str, Any]:
+    """110: a DropTracker drop that fits two main-board tiles, queued on the first one."""
+    fields: dict[str, Any] = {
+        "source": "droptracker",
+        "droptracker_drop_id": 9,
+        "position": 1,
+        "card_name": "Vorkath",
+        "drop_key": "skeletal-visage",
+        "tile_options": OPTIONS,
+    }
+    return drop(**(fields | changes))
+
+
+def test_a_drop_waiting_for_its_tile_is_compared_on_every_tile_it_fits() -> None:
+    automatic = undecided()
+    manual = drop(5, position=2, drop_key="skeletal-visage")
+
+    assert possible_duplicates([manual], [automatic, manual]) == {
+        manual["_id"]: {str(automatic["_id"]): DuplicateReason.SAME_ITEM}
+    }
+
+
+async def test_a_manual_drop_on_any_tile_of_a_waiting_drop_asks_first(
+    deps: dict[str, Any],  # noqa: F811
+) -> None:
+    waiting = undecided(submitted_at=datetime.now(UTC) - timedelta(minutes=10), position=2)
+    deps["submissions"].open_drops.return_value = [waiting]
+
+    with pytest.raises(AppException, match="DropTracker already sent this drop"):
+        await submit(deps, position=1)
+
+
+async def test_queue_lists_the_tiles_a_drop_fits(deps: dict[str, Any]) -> None:  # noqa: F811
+    automatic = undecided()
+    deps["submissions"].page.return_value = ([automatic], 1)
+    deps["submissions"].open_drops.return_value = [automatic]
+    deps["submissions"].pending_counts.return_value = {}
+    deps["submissions"].preverification_statuses.return_value = {(PLAYER_ID, 2): "accepted"}
+    deps["players"].get_many.return_value = {PLAYER_ID: player()}
+    deps["service"]._teams.list.return_value = []
+
+    queue = await deps["service"].queue(str(EVENT_ID), ReviewQueueQuery(), ADMIN)
+
+    options = queue.items[0].tile_options
+    assert [(item.position, item.card_name) for item in options] == [
+        (1, "Vorkath"),
+        (2, "Theatre of Blood"),
+    ]
+    assert options[1].requires_preverification
+    assert options[1].preverification_status == SubmissionStatus.ACCEPTED
+    asked = deps["submissions"].preverification_statuses.await_args.args[1]
+    assert (PLAYER_ID, 2) in asked
+
+
+async def test_accepting_on_the_picked_tile_moves_the_drop_there(
+    deps: dict[str, Any],  # noqa: F811
+) -> None:
+    automatic = undecided(user_id=ObjectId())
+    deps["submissions"].get.return_value = automatic
+    deps["submissions"].review.return_value = {**automatic, "status": "accepted"}
+
+    # Theatre of Blood needs the player's pre-verification first.
+    with pytest.raises(AppException, match="pre-verification"):
+        await deps["service"].accept(str(automatic["_id"]), ADMIN, SubmissionAccept(position=2))
+    deps["submissions"].preverification_statuses.return_value = {(PLAYER_ID, 2): "accepted"}
+
+    await deps["service"].accept(str(automatic["_id"]), ADMIN, SubmissionAccept(position=2))
+
+    tile = deps["submissions"].review.await_args.args[6]
+    assert tile["position"] == 2 and tile["card_name"] == "Theatre of Blood"
+    assert tile["column"] == 2 and tile["requires_preverification"] is True
+
+    with pytest.raises(AppException, match="can't count on that tile"):
+        await deps["service"].accept(str(automatic["_id"]), ADMIN, SubmissionAccept(position=3))

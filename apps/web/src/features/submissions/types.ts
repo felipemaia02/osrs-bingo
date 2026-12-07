@@ -78,6 +78,46 @@ export interface ReviewItem extends Submission {
   duplicates?: DuplicateRef[]
   /** The same DropTracker drop on other tiles: each tile counts it, not a duplicate (104). */
   also_on?: OtherTileRef[]
+  /** A DropTracker drop that fits several main-board tiles: the reviewer picks one (110). */
+  tile_options?: TileOption[]
+}
+
+/** A main-board tile a DropTracker drop fits (feature 110). */
+export interface TileOption {
+  position: number
+  row: number
+  column: number
+  card_name: string
+  drop_name: string
+  progress_weight: number
+  requires_preverification: boolean
+  preverification_status: SubmissionStatus | null
+}
+
+/** The tile the drop counts on: the one the reviewer picked, or where it was queued (110). */
+export function pickedTile(item: ReviewItem, position: number | null): TileOption {
+  const options = item.tile_options ?? []
+  return (
+    options.find((option) => option.position === position) ?? {
+      position: item.position,
+      row: item.row,
+      column: item.column,
+      card_name: item.card_name,
+      drop_name: item.drop_name ?? '',
+      progress_weight: item.progress_weight ?? 0,
+      requires_preverification: item.requires_preverification,
+      preverification_status: item.preverification_status,
+    }
+  )
+}
+
+/** A drop waits for the player's pre-verification on the tile it counts on (008, 110). */
+export function waitsForPreverification(item: ReviewItem, tile: TileOption): boolean {
+  return (
+    item.kind === 'drop' &&
+    tile.requires_preverification &&
+    tile.preverification_status !== 'accepted'
+  )
 }
 
 export interface OtherTileRef {

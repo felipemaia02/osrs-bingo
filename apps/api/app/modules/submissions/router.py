@@ -20,6 +20,7 @@ from app.modules.submissions.schemas import (
     OwnSubmissionsResponse,
     ReviewQueueQuery,
     ReviewQueueResponse,
+    SubmissionAccept,
     SubmissionKind,
     SubmissionReject,
     SubmissionResponse,
@@ -173,9 +174,12 @@ async def review_queue(
 @admin_router.post("/submissions/{submission_id}/accept", response_model=SubmissionResponse)
 @audited("submission.accepted", resource_id="submission_id")
 async def accept(
-    submission_id: str, reviewer: UserDependency, service: SubmissionServiceDependency
+    submission_id: str,
+    reviewer: UserDependency,
+    service: SubmissionServiceDependency,
+    choice: SubmissionAccept | None = None,
 ) -> SubmissionResponse:
-    return await service.accept(submission_id, reviewer)
+    return await service.accept(submission_id, reviewer, choice)
 
 
 @admin_router.post("/submissions/{submission_id}/reject", response_model=SubmissionResponse)
@@ -214,6 +218,9 @@ async def revert_rejection(
 
 @admin_router.get("/submissions/{submission_id}/tile-history", response_model=TileHistoryResponse)
 async def tile_history(
-    submission_id: str, reviewer: UserDependency, service: SubmissionServiceDependency
+    submission_id: str,
+    reviewer: UserDependency,
+    service: SubmissionServiceDependency,
+    position: int | None = None,
 ) -> TileHistoryResponse:
-    return await service.tile_history(submission_id, reviewer)
+    return await service.tile_history(submission_id, reviewer, position)

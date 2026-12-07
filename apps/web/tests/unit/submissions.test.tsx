@@ -788,7 +788,7 @@ describe('Drop review', () => {
     expect(history).toHaveTextContent('Progress 4 / 8')
     expect(history).toHaveTextContent('Vorkath Unique')
     expect(history).toHaveTextContent('DropTracker')
-    expect(fetchTileHistory).toHaveBeenCalledWith('dup-1')
+    expect(fetchTileHistory).toHaveBeenCalledWith('dup-1', undefined)
   })
 
   it('picks the reason with keys: R opens, 1–5 choose, Escape cancels, Enter confirms (100)', async () => {
@@ -855,11 +855,64 @@ describe('Drop review', () => {
     renderApp(<ReviewPage />, '/admin/review')
 
     const detail = await screen.findByRole('region', { name: 'Selected submission' })
-    expect(detail).toHaveTextContent('This same drop also counts on another tile:Dragons')
-    expect(detail).toHaveTextContent("isn't a duplicate")
+    expect(detail).toHaveTextContent('This same drop was also sent to another tile:Dragons')
+    expect(detail).toHaveTextContent('accept it on just one of them')
     expect(screen.getByRole('list', { name: 'Pending submissions' })).toHaveTextContent(
       'Also on 1 tile',
     )
+  })
+
+  it('lets the reviewer pick the tile a DropTracker drop counts on (110)', async () => {
+    const user = userEvent.setup()
+    vi.mocked(fetchReviewQueue).mockResolvedValue({
+      items: [
+        reviewItem({
+          id: 'sheet-1',
+          source: 'droptracker',
+          tile_options: [
+            {
+              position: 1,
+              row: 1,
+              column: 1,
+              card_name: 'Vorkath',
+              drop_name: 'Vorkath Unique',
+              progress_weight: 2,
+              requires_preverification: false,
+              preverification_status: null,
+            },
+            {
+              position: 49,
+              row: 7,
+              column: 7,
+              card_name: 'Sailing Combat',
+              drop_name: 'Dragon metal sheet',
+              progress_weight: 1,
+              requires_preverification: false,
+              preverification_status: null,
+            },
+          ],
+        }),
+      ],
+      total: 1,
+      offset: 0,
+      limit: 25,
+      counts: { pending: 1, pending_preverification: 0, pending_drop: 1 },
+    })
+    vi.mocked(acceptSubmission).mockResolvedValue(submission({ status: 'accepted' }))
+    renderApp(<ReviewPage />, '/admin/review')
+
+    const detail = await screen.findByRole('region', { name: 'Selected submission' })
+    expect(detail).toHaveTextContent('This drop fits 2 tiles on the board')
+    expect(screen.getByRole('list', { name: 'Pending submissions' })).toHaveTextContent(
+      'Pick a tile',
+    )
+    await user.selectOptions(within(detail).getByRole('combobox', { name: 'Counts on' }), '49')
+    expect(detail).toHaveTextContent('Sailing Combat · Row 7 · column 7')
+    expect(detail).toHaveTextContent('Dragon metal sheet +1 progress')
+    await waitFor(() => expect(fetchTileHistory).toHaveBeenLastCalledWith('sheet-1', 49))
+
+    await user.click(within(detail).getByRole('button', { name: /Accept/ }))
+    await waitFor(() => expect(acceptSubmission).toHaveBeenCalledWith('sheet-1', 49))
   })
 
   it('only asks for attention when the same image came more than 30 minutes earlier (106)', async () => {

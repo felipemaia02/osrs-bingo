@@ -2,7 +2,7 @@ import hashlib
 import re
 from collections.abc import Mapping
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, cast
 
 from bson import ObjectId
 
@@ -24,6 +24,7 @@ from app.modules.submissions.duplicates import (
     droptracker_id,
     possible_duplicates,
     screenshot_digests,
+    tiles,
 )
 from app.modules.submissions.images import EXTENSIONS, validate_screenshot, validate_screenshots
 from app.modules.submissions.item_match import match_item
@@ -42,6 +43,7 @@ from app.modules.submissions.schemas import (
     ReviewItem,
     ReviewQueueQuery,
     ReviewQueueResponse,
+    SubmissionAccept,
     SubmissionCounts,
     SubmissionKind,
     SubmissionReject,
@@ -50,6 +52,7 @@ from app.modules.submissions.schemas import (
     SubmissionStatus,
     TileHistoryItem,
     TileHistoryResponse,
+    TileOptionRef,
 )
 from app.modules.teams.repository import TeamRepository
 
@@ -72,6 +75,7 @@ OWN_SUBMISSION_REVIEW = "This is your own submission — another admin reviews i
 REVIEW_CLOSED = "Submissions can only be reviewed for active or finished events"
 NOT_ACCEPTED = "Only accepted submissions can be reverted"
 DROP_REMOVED = "This item is no longer on this card"
+NOT_A_TILE_OPTION = "This drop can't count on that tile"
 REVERT_CLOSED = "Accepted submissions can only be reverted while the event is active"
 PREVERIFICATION_TAKEN = (
     "The player already has another pending or accepted pre-verification for this card"
@@ -313,7 +317,7 @@ class SubmissionService:
         candidates = await self._submissions.open_drops(
             event["_id"],
             {document["player_id"] for document in documents},
-            {document["position"] for document in documents},
+            {position for document in documents for position in tiles(document)},
             {digest for document in documents for digest in screenshot_digests(document)},
         )
         duplicates = possible_duplicates(documents, candidates)
@@ -327,9 +331,10 @@ class SubmissionService:
             },
         )
         board = await self._boards.get_by_event(event_id)
+        slots_by_position = {slot["position"]: slot for slot in (board or {}).get("positions", [])}
         card_drops = {
             (slot["position"], drop["key"]): float(drop["progress_weight"])
-            for slot in (board or {}).get("positions", [])
+            for slot in slots_by_position.values()
             for drop in slot["card"].get("drops", [])
         }
         players = await self._players.get_many(
@@ -340,6 +345,10 @@ class SubmissionService:
             (document["player_id"], document["position"])
             for document in documents
             if document["kind"] == SubmissionKind.DROP and document["requires_preverification"]
+        } | {
+            (document["player_id"], option["position"])
+            for document in documents
+            for option in document.get("tile_options") or []
         }
         gates = await self._submissions.preverification_statuses(event["_id"], gated)
         pending = await self._submissions.pending_counts(event["_id"], exclude_team=own_team)
@@ -378,6 +387,7 @@ class SubmissionService:
                         for other_id, reason in duplicates.get(document["_id"], {}).items()
                     ],
                     also_on=self._other_tiles(document, siblings),
+                    tile_options=self._tile_options(document, slots_by_position, gates),
                 )
             )
         return ReviewQueueResponse(
@@ -392,9 +402,16 @@ class SubmissionService:
             ),
         )
 
-    async def tile_history(self, submission_id: str, reviewer: CurrentUser) -> TileHistoryResponse:
-        """What the submission's team already has on that tile (feature 035)."""
+    async def tile_history(
+        self, submission_id: str, reviewer: CurrentUser, position: int | None = None
+    ) -> TileHistoryResponse:
+        """What the submission's team already has on that tile (feature 035), or on another tile
+        the drop fits, while the reviewer picks one (110)."""
         document = await self._visible_to_reviewer(submission_id, reviewer)
+        if position is not None and position != document["position"]:
+            document = cast(
+                SubmissionDocument, {**document, **await self._picked_tile(document, position)}
+            )
         event_id = str(document["event_id"])
         drops = await self._submissions.tile_drops(
             document["event_id"], document["team_id"], document["position"]
@@ -487,10 +504,78 @@ class SubmissionService:
             raise AppException(409, NOT_REJECTED)
         return self._response(updated)
 
-    async def accept(self, submission_id: str, reviewer: CurrentUser) -> SubmissionResponse:
+    async def accept(
+        self,
+        submission_id: str,
+        reviewer: CurrentUser,
+        choice: SubmissionAccept | None = None,
+    ) -> SubmissionResponse:
         document = await self._require_reviewable(submission_id, reviewer)
+        tile = None
+        if choice and choice.position is not None and choice.position != document["position"]:
+            tile = await self._picked_tile(document, choice.position)
+            document = cast(SubmissionDocument, {**document, **tile})
         await self._require_acceptable(document)
-        return await self._decide(document, SubmissionStatus.ACCEPTED, reviewer)
+        return await self._decide(document, SubmissionStatus.ACCEPTED, reviewer, tile=tile)
+
+    async def _picked_tile(self, document: SubmissionDocument, position: int) -> dict[str, Any]:
+        """The fields of the tile the reviewer picked for a drop that fit several (110)."""
+        option = next(
+            (item for item in document.get("tile_options") or [] if item["position"] == position),
+            None,
+        )
+        if option is None:
+            raise AppException(409, NOT_A_TILE_OPTION)
+        slot = await self._board_position(str(document["event_id"]), position)
+        card = slot["card"]
+        drop = next((item for item in card["drops"] if item["key"] == option["drop_key"]), None)
+        if drop is None:
+            raise AppException(409, DROP_REMOVED)
+        return {
+            "position": position,
+            "row": slot["row"],
+            "column": slot["column"],
+            "card_id": card["card_id"],
+            "card_revision": card["card_revision"],
+            "card_name": card["name"],
+            "requires_preverification": bool(card.get("requires_preverification", False)),
+            "drop_key": drop["key"],
+            "drop_name": drop["name"],
+            "progress_weight": float(drop["progress_weight"]),
+        }
+
+    @staticmethod
+    def _tile_options(
+        document: SubmissionDocument,
+        slots_by_position: Mapping[int, dict[str, Any]],
+        gates: Mapping[tuple[ObjectId, int], str],
+    ) -> list[TileOptionRef]:
+        """The tiles a DropTracker drop fits, as the reviewer picks one (110). Tiles whose card
+        no longer has the item (036) are left out."""
+        options = []
+        for option in document.get("tile_options") or []:
+            slot = slots_by_position.get(option["position"])
+            card = slot["card"] if slot else {}
+            drop = next(
+                (item for item in card.get("drops", []) if item["key"] == option["drop_key"]),
+                None,
+            )
+            if slot is None or drop is None:
+                continue
+            gate = gates.get((document["player_id"], option["position"]))
+            options.append(
+                TileOptionRef(
+                    position=option["position"],
+                    row=slot["row"],
+                    column=slot["column"],
+                    card_name=card["name"],
+                    drop_name=drop["name"],
+                    progress_weight=float(drop["progress_weight"]),
+                    requires_preverification=bool(card.get("requires_preverification", False)),
+                    preverification_status=SubmissionStatus(gate) if gate else None,
+                )
+            )
+        return options if len(options) > 1 else []
 
     async def _require_acceptable(self, document: SubmissionDocument) -> None:
         """A drop needs its card's pre-verification accepted and its item still on the card."""
@@ -593,9 +678,10 @@ class SubmissionService:
         admin: CurrentUser,
         reason: str | None = None,
         note: str | None = None,
+        tile: Mapping[str, Any] | None = None,
     ) -> SubmissionResponse:
         updated = await self._submissions.review(
-            document["_id"], decision, admin.id, admin.username, reason, note
+            document["_id"], decision, admin.id, admin.username, reason, note, tile
         )
         if updated is None:
             raise AppException(409, ALREADY_REVIEWED)

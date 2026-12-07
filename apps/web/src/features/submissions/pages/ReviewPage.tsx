@@ -14,7 +14,13 @@ import { ReviewList } from '../components/ReviewList'
 import { submissionErrorKey } from '../errors'
 import { useReviewAccess } from '../hooks/useReviewAccess'
 import { REVIEW_PAGE_SIZE, useReviewActions, useReviewQueue } from '../hooks/useSubmissions'
-import type { RejectPayload, ReviewStatus, SubmissionKind } from '../types'
+import {
+  pickedTile,
+  waitsForPreverification,
+  type RejectPayload,
+  type ReviewStatus,
+  type SubmissionKind,
+} from '../types'
 
 type KindFilter = SubmissionKind | 'all'
 const TYPING_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT'])
@@ -47,6 +53,8 @@ export function ReviewPage() {
   const pendingCounts = useReviewQueue(eventId, null).data?.counts
   const actions = useReviewActions()
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  // Feature 110: the tile picked for a DropTracker drop that fits several, per submission.
+  const [tileChoice, setTileChoice] = useState<{ id: string; position: number } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<string | null>(null)
   const reasonRef = useRef<HTMLButtonElement>(null)
@@ -64,6 +72,10 @@ export function ReviewPage() {
   const index =
     foundIndex >= 0 ? foundIndex : Math.min(lastIndex.current, Math.max(items.length - 1, 0))
   const selected = items[index] ?? null
+  const choosingTile = Boolean(selected?.tile_options?.length)
+  const tilePosition =
+    selected && tileChoice?.id === selected.id ? tileChoice.position : (selected?.position ?? null)
+  const tile = selected ? pickedTile(selected, tilePosition) : null
   lastIndex.current = index
   const busy =
     actions.accept.isPending ||
@@ -124,7 +136,14 @@ export function ReviewPage() {
 
   const accept = () =>
     selected &&
-    void decide(() => actions.accept.mutateAsync(selected.id), 'review.feedback.accepted')
+    void decide(
+      () =>
+        actions.accept.mutateAsync({
+          submissionId: selected.id,
+          position: choosingTile ? (tilePosition ?? undefined) : undefined,
+        }),
+      'review.feedback.accepted',
+    )
   const reject = (payload: RejectPayload) =>
     selected &&
     void decide(
@@ -158,12 +177,8 @@ export function ReviewPage() {
       const key = event.key.toLowerCase()
       if (key === 'j') select(pageStart + index + 1)
       else if (key === 'k') select(pageStart + index - 1)
-      else if (key === 'a' && selected && !busy && !selected.own_submission && !browsing) {
-        const waiting =
-          (selected.kind === 'drop' &&
-            selected.requires_preverification &&
-            selected.preverification_status !== 'accepted') ||
-          Boolean(selected.drop_removed)
+      else if (key === 'a' && selected && tile && !busy && !selected.own_submission && !browsing) {
+        const waiting = waitsForPreverification(selected, tile) || Boolean(selected.drop_removed)
         if (!waiting) accept()
       } else if (key === 'r' && status !== 'rejected') {
         event.preventDefault()
@@ -394,6 +409,8 @@ export function ReviewPage() {
                       onPrevious={() => select(pageStart + index - 1)}
                       onNext={() => select(pageStart + index + 1)}
                       onAccept={accept}
+                      tilePosition={tilePosition}
+                      onPickTile={(position) => setTileChoice({ id: selected.id, position })}
                       onReject={reject}
                       mode={status}
                       onRevert={revert}

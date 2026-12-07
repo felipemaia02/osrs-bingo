@@ -128,6 +128,27 @@ class OtherTileRef(BaseModel):
     status: SubmissionStatus
 
 
+class SubmissionAccept(BaseModel):
+    """Optional on accept: the tile a DropTracker drop that fit several counts on (110)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    position: int | None = None
+
+
+class TileOptionRef(BaseModel):
+    """A main-board tile a DropTracker drop fits (feature 110), as the reviewer picks it."""
+
+    position: int
+    row: int
+    column: int
+    card_name: str
+    drop_name: str
+    progress_weight: float
+    requires_preverification: bool
+    preverification_status: SubmissionStatus | None
+
+
 class ReviewItem(SubmissionResponse):
     player_id: str
     player_name: str
@@ -146,6 +167,8 @@ class ReviewItem(SubmissionResponse):
     duplicates: list[DuplicateRef] = Field(default_factory=list)
     # The same DropTracker drop on other tiles (104).
     also_on: list[OtherTileRef] = Field(default_factory=list)
+    # A DropTracker drop that fits several main-board tiles: the reviewer picks one (110).
+    tile_options: list[TileOptionRef] = Field(default_factory=list)
 
 
 class ReviewCounts(BaseModel):
