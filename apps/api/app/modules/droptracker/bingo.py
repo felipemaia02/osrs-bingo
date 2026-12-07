@@ -5,7 +5,7 @@ Every automatic drop starts Pending; admins accept or reject it like a manual on
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from bson import ObjectId
@@ -27,6 +27,11 @@ from app.modules.submissions.schemas import SubmissionKind, SubmissionSource, Su
 BATCH_SIZE = 1000
 SCREENSHOT_TYPE = "image/png"
 SUBMISSION_QUANTITY = 1
+# Feature 102: a manual submission sent this long after the drop is the same drop. DropTracker
+# publishes ~1 h late, so players often send by hand first.
+MANUAL_CONFIRM_WINDOW = timedelta(hours=3)
+# Clocks differ a little between DropTracker and us: a manual sent just "before" still counts.
+CLOCK_TOLERANCE = timedelta(minutes=5)
 
 
 class Outcome:
@@ -40,6 +45,8 @@ class Outcome:
     # The same DropTracker drop was already a submission (unique drop ID).
     ALREADY_IMPORTED = "already_imported"
     OUTSIDE_WINDOW = "outside_window"
+    # Confirmed a drop the player had already sent by hand (feature 102).
+    CONFIRMED_MANUAL = "confirmed_manual"
 
 
 # Whether a fetched drop is worth storing (feature 094).
@@ -189,14 +196,37 @@ class DropTrackerBingo:
         matches = self._choose(cards.lookup(drop), drop)
         if not matches:
             return Outcome.NO_CARD
-        # Manual submissions never cancel automatic drops (035): reviewers see likely
-        # duplicates flagged in the review queue instead.
-        created = 0
+        created = confirmed = 0
         for match in matches:
+            if await self._confirm_manual(drop, player, match, received):
+                confirmed += 1
+                continue
             others = [item.slot["card"]["name"] for item in matches if item is not match]
             document = self._submission(drop, event, player, match, others, received)
             created += int(await self._submissions.insert(document))
-        return Outcome.CREATED if created else Outcome.ALREADY_IMPORTED
+        if created:
+            return Outcome.CREATED
+        return Outcome.CONFIRMED_MANUAL if confirmed else Outcome.ALREADY_IMPORTED
+
+    async def _confirm_manual(
+        self, drop: dict[str, Any], player: PlayerDocument, match: CardMatch, received: datetime
+    ) -> bool:
+        """Feature 102: the player already sent this drop by hand after getting it, so the
+        DropTracker drop confirms that submission instead of queuing a duplicate. Only when
+        exactly one manual submission fits: when in doubt, a separate submission is queued and
+        the review flags the pair (099)."""
+        candidates = await self._submissions.unconfirmed_manual_drops(
+            player["_id"],
+            match.slot["position"],
+            match.drop["key"],
+            received - CLOCK_TOLERANCE,
+            received + MANUAL_CONFIRM_WINDOW,
+        )
+        if len(candidates) != 1:
+            return False
+        return await self._submissions.confirm_with_droptracker(
+            candidates[0]["_id"], int(drop["drop_id"]), received, drop.get("image_url")
+        )
 
     @staticmethod
     def _card_index(positions: list[dict[str, Any]]) -> "CardIndex":

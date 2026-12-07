@@ -37,6 +37,14 @@ export function SubmissionStatusBadge({ status }: { status: SubmissionStatus }) 
 /** Marks drops that came from DropTracker instead of a manual screenshot (feature 030). */
 export function SourceBadge({ submission }: { submission: Submission }) {
   const { t } = useTranslation()
+  if (submission.droptracker_confirmed_at) {
+    return (
+      <Badge tone="success">
+        <SyncOutlinedIcon sx={{ fontSize: 13 }} aria-hidden="true" />
+        {t('submissions.source.manualAndDroptracker')}
+      </Badge>
+    )
+  }
   if (submission.source !== 'droptracker') return null
   return (
     <Badge tone="info">

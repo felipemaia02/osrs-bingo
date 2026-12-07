@@ -44,6 +44,9 @@ export interface Submission {
   screenshot_from_player?: boolean
   /** Set when an admin reverted this accepted submission (feature 035). */
   reverted_at?: string | null
+  /** Sent by hand (or bot) and also by DropTracker: when DropTracker saw the drop (102). */
+  droptracker_confirmed_at?: string | null
+  droptracker_image_url?: string | null
 }
 
 export interface SubmissionCounts {
@@ -109,6 +112,7 @@ export interface TileHistoryItem {
   same_item: boolean
   /** This entry looks like the same drop as the one under review (035, 099). */
   duplicate_reason?: DuplicateReason | null
+  droptracker_confirmed_at?: string | null
 }
 
 export interface TileHistory {

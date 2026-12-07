@@ -73,7 +73,13 @@ export function TileHistoryPanel({ item }: { item: ReviewItem }) {
               </span>
               <span className="flex shrink-0 flex-wrap justify-end gap-1">
                 <DuplicateBadge reason={entry.duplicate_reason} />
-                <SourceBadge submission={{ ...item, source: entry.source }} />
+                <SourceBadge
+                  submission={{
+                    ...item,
+                    source: entry.source,
+                    droptracker_confirmed_at: entry.droptracker_confirmed_at,
+                  }}
+                />
                 {entry.status === 'pending' && <SubmissionStatusBadge status="pending" />}
               </span>
             </li>

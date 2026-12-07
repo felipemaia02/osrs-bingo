@@ -88,6 +88,7 @@ def deps() -> dict[str, AsyncMock]:
     boards.get_by_event.return_value = BOARD
     players.approved_with_team.return_value = [PLAYER]
     submissions.insert.return_value = True
+    submissions.unconfirmed_manual_drops.return_value = []
     drops.mark_outside_window.return_value = 0
     return {
         "drops": drops,
@@ -156,6 +157,70 @@ async def test_manual_submissions_never_cancel_automatic_drops(deps) -> None:  #
 
     assert counts == {Outcome.CREATED: 2}
     assert len(inserted(deps)) == 2
+
+
+async def test_a_drop_the_player_already_sent_by_hand_confirms_it_instead_of_queuing(deps) -> None:  # type: ignore[no-untyped-def]
+    """102: DropTracker publishes ~1 h late, so players often send first."""
+    manual = {"_id": ObjectId()}
+    deps["submissions"].unconfirmed_manual_drops.return_value = [manual]
+    deps["submissions"].confirm_with_droptracker.return_value = True
+    received = START + timedelta(days=1)
+
+    counts = await run(deps, drop(1, "Hydra's claw"))
+
+    assert counts == {Outcome.CONFIRMED_MANUAL: 1}
+    deps["submissions"].insert.assert_not_awaited()
+    deps["submissions"].unconfirmed_manual_drops.assert_awaited_once_with(
+        PLAYER["_id"],
+        1,
+        "hydra's-claw",
+        received - timedelta(minutes=5),
+        received + timedelta(hours=3),
+    )
+    deps["submissions"].confirm_with_droptracker.assert_awaited_once_with(
+        manual["_id"], 1, received, "https://video.droptracker.io/claw.png"
+    )
+
+
+@pytest.mark.parametrize("candidates", [0, 2])
+async def test_without_exactly_one_manual_match_the_drop_is_queued(deps, candidates) -> None:  # type: ignore[no-untyped-def]
+    """102: no manual one, or ambiguous (two kills of the same item) → its own submission."""
+    deps["submissions"].unconfirmed_manual_drops.return_value = [
+        {"_id": ObjectId()} for _ in range(candidates)
+    ]
+
+    assert await run(deps, drop(1, "Hydra's claw")) == {Outcome.CREATED: 1}
+    deps["submissions"].confirm_with_droptracker.assert_not_awaited()
+
+
+async def test_a_manual_already_confirmed_meanwhile_lets_the_drop_be_queued(deps) -> None:  # type: ignore[no-untyped-def]
+    deps["submissions"].unconfirmed_manual_drops.return_value = [{"_id": ObjectId()}]
+    deps["submissions"].confirm_with_droptracker.return_value = False
+
+    assert await run(deps, drop(1, "Hydra's claw")) == {Outcome.CREATED: 1}
+
+
+async def test_the_repository_looks_for_unconfirmed_manual_drops_in_the_window() -> None:
+    from app.modules.submissions.repository import SubmissionRepository
+
+    collection = MagicMock()
+    collection.find.return_value.__aiter__.return_value = []
+    collection.update_one = AsyncMock(return_value=MagicMock(modified_count=1))
+    repository = SubmissionRepository({"submissions": collection})
+    player, earliest, latest = ObjectId(), START, START + timedelta(hours=3)
+
+    await repository.unconfirmed_manual_drops(player, 1, "claw", earliest, latest)
+    query = collection.find.call_args.args[0]
+    assert query["source"] == {"$ne": "droptracker"}
+    assert query["droptracker_drop_id"] == {"$exists": False}
+    assert query["status"] == {"$in": ["pending", "accepted"]}
+    assert query["submitted_at"] == {"$gte": earliest, "$lte": latest}
+
+    submission = ObjectId()
+    assert await repository.confirm_with_droptracker(submission, 7, START, None)
+    target, change = collection.update_one.await_args.args
+    assert target == {"_id": submission, "droptracker_drop_id": {"$exists": False}}
+    assert change["$set"]["droptracker_drop_id"] == 7
 
 
 async def test_a_drop_already_imported_is_reported_as_such(deps) -> None:  # type: ignore[no-untyped-def]

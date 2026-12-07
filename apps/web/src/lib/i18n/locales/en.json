@@ -1035,7 +1035,8 @@
       "preverificationTaken": "The player already has another pending or accepted pre-verification for this card."
     },
     "source": {
-      "droptracker": "DropTracker"
+      "droptracker": "DropTracker",
+      "manualAndDroptracker": "Manual + DropTracker"
     },
     "noDropTrackerImage": "No screenshot from DropTracker",
     "reverted": "Reverted by an admin after being accepted.",
@@ -1166,7 +1167,9 @@
       "outside_event_period": "Outside the event",
       "duplicate": "Duplicate",
       "other": "Other"
-    }
+    },
+    "droptrackerConfirmed": "DropTracker also sent this drop ({{when}}): it was confirmed automatically.",
+    "droptrackerImage": "DropTracker image"
   },
   "score": {
     "tileComplete": "Complete +{{points}}",

@@ -86,6 +86,9 @@ class SubmissionResponse(BaseModel):
     screenshot_from_player: bool = False
     # Set when an admin reverted an accepted submission (feature 035).
     reverted_at: datetime | None = None
+    # A manual (or bot) drop DropTracker also sent: when DropTracker saw it (feature 102).
+    droptracker_confirmed_at: datetime | None = None
+    droptracker_image_url: str | None = None
 
 
 class SubmissionCounts(BaseModel):
@@ -170,6 +173,8 @@ class TileHistoryItem(BaseModel):
     same_item: bool
     # Set when this entry looks like the same drop as the one under review (035, 099).
     duplicate_reason: DuplicateReason | None = None
+    # Sent by hand and also by DropTracker (102).
+    droptracker_confirmed_at: datetime | None = None
 
 
 class TileHistoryResponse(BaseModel):

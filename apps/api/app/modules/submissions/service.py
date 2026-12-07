@@ -422,6 +422,7 @@ class SubmissionService:
                     has_screenshot=bool(item.get("screenshot_key") or item.get("screenshot_url")),
                     same_item=item["drop_key"] == document["drop_key"],
                     duplicate_reason=flagged.get(str(item["_id"])),
+                    droptracker_confirmed_at=item.get("droptracker_received_at"),
                 )
                 for item in others
             ],
@@ -769,4 +770,6 @@ class SubmissionService:
             screenshot_from_player=document.get("source") == SubmissionSource.DROPTRACKER
             and bool(document["screenshot_key"]),
             reverted_at=document.get("reverted_at"),
+            droptracker_confirmed_at=document.get("droptracker_received_at"),
+            droptracker_image_url=document.get("droptracker_image_url"),
         )

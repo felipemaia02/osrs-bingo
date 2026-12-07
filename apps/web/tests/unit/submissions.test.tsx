@@ -767,6 +767,31 @@ describe('Drop review', () => {
     })
   })
 
+  it('marks a manual drop DropTracker also sent (102)', async () => {
+    vi.mocked(fetchReviewQueue).mockResolvedValue({
+      items: [
+        reviewItem({
+          id: 'both-1',
+          droptracker_confirmed_at: '2026-10-22T17:58:00Z',
+          droptracker_image_url: 'https://video.droptracker.io/claw.png',
+        }),
+      ],
+      total: 1,
+      offset: 0,
+      limit: 25,
+      counts: { pending: 1, pending_preverification: 0, pending_drop: 1 },
+    })
+    renderApp(<ReviewPage />, '/admin/review')
+
+    const detail = await screen.findByRole('region', { name: 'Selected submission' })
+    expect(within(detail).getByText('Manual + DropTracker')).toBeInTheDocument()
+    expect(within(detail).getByText(/DropTracker also sent this drop/)).toBeInTheDocument()
+    expect(within(detail).getByRole('link', { name: 'DropTracker image' })).toHaveAttribute(
+      'href',
+      'https://video.droptracker.io/claw.png',
+    )
+  })
+
   it('rejects a likely duplicate in one click (099)', async () => {
     vi.mocked(fetchReviewQueue).mockResolvedValue({
       items: [

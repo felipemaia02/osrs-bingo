@@ -191,6 +191,24 @@ export function ReviewDetail({
               }
             />
           )}
+          {item.droptracker_confirmed_at && (
+            <p className="m-0 rounded-[3px] border border-rs-success bg-rs-success-bg px-3 py-2 text-[13px]">
+              {t('review.droptrackerConfirmed', { when: when(item.droptracker_confirmed_at) })}
+              {item.droptracker_image_url && (
+                <>
+                  {' · '}
+                  <a
+                    href={item.droptracker_image_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="font-semibold text-rs-gold-bright underline"
+                  >
+                    {t('review.droptrackerImage')}
+                  </a>
+                </>
+              )}
+            </p>
+          )}
           {reverting && (
             <p className="m-0 rounded-[3px] border border-rs-border-strong bg-rs-warning-bg px-3 py-2 text-[13px]">
               {t('review.revert.hint', { name: item.reviewer_name ?? '—' })}

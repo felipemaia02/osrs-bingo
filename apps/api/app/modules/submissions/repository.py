@@ -289,6 +289,47 @@ class SubmissionRepository:
             ),
         )
 
+    async def unconfirmed_manual_drops(
+        self,
+        player_id: ObjectId,
+        position: int,
+        drop_key: str,
+        sent_from: datetime,
+        sent_until: datetime,
+    ) -> list[SubmissionDocument]:
+        """Pending or accepted drops the player sent by hand (or bot) in the window that no
+        DropTracker drop confirmed yet (feature 102)."""
+        cursor = self._collection.find(
+            {
+                "player_id": player_id,
+                "position": position,
+                "drop_key": drop_key,
+                "kind": SubmissionKind.DROP,
+                "status": {"$in": [SubmissionStatus.PENDING, SubmissionStatus.ACCEPTED]},
+                "source": {"$ne": SubmissionSource.DROPTRACKER},
+                "droptracker_drop_id": {"$exists": False},
+                "submitted_at": {"$gte": sent_from, "$lte": sent_until},
+            }
+        )
+        return [document async for document in cursor]
+
+    async def confirm_with_droptracker(
+        self, submission_id: ObjectId, drop_id: int, received_at: datetime, image_url: str | None
+    ) -> bool:
+        """Marks a manual submission as also sent by DropTracker (102). False when another
+        drop confirmed it in the meantime."""
+        result = await self._collection.update_one(
+            {"_id": submission_id, "droptracker_drop_id": {"$exists": False}},
+            {
+                "$set": {
+                    "droptracker_drop_id": drop_id,
+                    "droptracker_received_at": received_at,
+                    "droptracker_image_url": image_url,
+                }
+            },
+        )
+        return bool(result.modified_count)
+
     async def accepted_drops(self, event_id: ObjectId) -> list[SubmissionDocument]:
         """The verified activity scoring consumes (feature 006)."""
         cursor = self._collection.find(
