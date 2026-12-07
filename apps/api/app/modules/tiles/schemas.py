@@ -57,6 +57,9 @@ class CardSource(StrEnum):
 # One is any single drop; an exact amount starts at two (feature 090).
 MIN_EXACT_QUANTITY = 2
 MAX_EXACT_QUANTITY = 100000
+# Monsters or activities a DropTracker drop must come from (feature 103).
+MAX_SOURCES = 30
+SOURCE_MAX_LENGTH = 120
 
 
 class AcceptedDrop(BaseModel):
@@ -77,6 +80,11 @@ class AcceptedDrop(BaseModel):
     # DropTracker drops only match when they come in exactly this amount, e.g. Tempoross's
     # 25 soaked pages (feature 090); None accepts any amount.
     exact_quantity: int | None = Field(default=None, ge=MIN_EXACT_QUANTITY, le=MAX_EXACT_QUANTITY)
+    # DropTracker drops only match when they come from one of these monsters or activities,
+    # e.g. a Gold ring only from the DT2 bosses (feature 103); empty accepts any source.
+    only_from: list[Annotated[str, Field(max_length=SOURCE_MAX_LENGTH)]] = Field(
+        default_factory=list, max_length=MAX_SOURCES
+    )
 
     @field_validator("item_ids")
     @classmethod
@@ -90,6 +98,16 @@ class AcceptedDrop(BaseModel):
             return None
         normalized = " ".join(value.split())
         return normalized or None
+
+    @field_validator("only_from")
+    @classmethod
+    def normalize_sources(cls, sources: list[str]) -> list[str]:
+        unique: dict[str, str] = {}
+        for source in sources:
+            normalized = " ".join(source.split())
+            if normalized:
+                unique.setdefault(normalized.casefold(), normalized)
+        return list(unique.values())
 
     @field_validator("aliases")
     @classmethod

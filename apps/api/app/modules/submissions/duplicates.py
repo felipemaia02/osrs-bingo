@@ -16,7 +16,16 @@ def _utc(moment: datetime) -> datetime:
     return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
 
 
+def _different_droptracker_drops(one: Mapping[str, Any], other: Mapping[str, Any]) -> bool:
+    """DropTracker gives every drop its own ID: two different IDs are two real drops, e.g.
+    four salvages opened in a row (feature 103)."""
+    first, second = one.get("droptracker_drop_id"), other.get("droptracker_drop_id")
+    return first is not None and second is not None and first != second
+
+
 def _same_drop(one: Mapping[str, Any], other: Mapping[str, Any]) -> bool:
+    if _different_droptracker_drops(one, other):
+        return False
     return (
         one["player_id"] == other["player_id"]
         and one["position"] == other["position"]

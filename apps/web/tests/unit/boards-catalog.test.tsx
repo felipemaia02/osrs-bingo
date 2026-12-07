@@ -874,6 +874,7 @@ it('keeps drop keys and verification metadata and links a new drop picked from O
       match_by_name: true,
       drop_rate: null,
       exact_quantity: null,
+      only_from: [],
     },
     {
       key: 'dragonbone-necklace',
@@ -886,8 +887,21 @@ it('keeps drop keys and verification metadata and links a new drop picked from O
       match_by_name: true,
       drop_rate: null,
       exact_quantity: null,
+      only_from: [],
     },
   ])
+})
+
+it('limits a drop to some monsters for DropTracker (103)', async () => {
+  const { user, dialog } = await openEditor()
+
+  await user.type(
+    within(dialog).getByLabelText('Only from (monsters or activities) for Skeletal Visage'),
+    'Vardorvis,  Duke Sucellus , ',
+  )
+  const payload = await save(user, dialog)
+
+  expect(payload.drops[0].only_from).toEqual(['Vardorvis', 'Duke Sucellus'])
 })
 
 it('links only the IDs of a specific version and typing again unlinks the drop', async () => {

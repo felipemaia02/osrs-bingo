@@ -642,7 +642,8 @@
       "progress_one": "+{{count}} progress",
       "progress_other": "+{{count}} progress",
       "verification": "Verification: {{note}}",
-      "restriction": "Counting limit: {{note}}"
+      "restriction": "Counting limit: {{note}}",
+      "onlyFrom": "Only counts from: {{sources}}"
     },
     "retireShort": "Retire",
     "retireTitle": "Retire card?",
@@ -729,7 +730,11 @@
       "wikiFilled_one": "{{count}} rate filled from the wiki.",
       "wikiFilled_other": "{{count}} rates filled from the wiki.",
       "wikiMissing": "Not found on the wiki: {{names}}.",
-      "wikiPick": "{{name}} has several sources on the wiki:"
+      "wikiPick": "{{name}} has several sources on the wiki:",
+      "onlyFrom": "Only from",
+      "onlyFromAny": "Any monster or activity",
+      "onlyFromFor": "Only from (monsters or activities) for {{name}}",
+      "onlyFromHint": "DropTracker only counts this item when it comes from one of these, separated by commas. Example: Vardorvis, Duke Sucellus, The Leviathan, The Whisperer. Empty: from anywhere."
     },
     "unlinked_one": "{{count}} drop not auto-tracked",
     "unlinked_other": "{{count}} drops not auto-tracked",

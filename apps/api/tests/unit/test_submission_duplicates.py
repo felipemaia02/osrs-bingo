@@ -71,6 +71,16 @@ def test_same_player_item_and_tile_within_an_hour_is_a_possible_duplicate() -> N
     assert found == {manual["_id"]: {str(automatic["_id"]): DuplicateReason.SAME_ITEM}}
 
 
+def test_two_different_droptracker_drops_are_never_duplicates() -> None:
+    """103: four salvages opened in a row are four real drops; the same drop is not."""
+    first, second = drop(droptracker_drop_id=1), drop(2, droptracker_drop_id=2)
+    manual = drop(3)
+
+    found = possible_duplicates([first], [first, second, manual])
+
+    assert found == {first["_id"]: {str(manual["_id"]): DuplicateReason.SAME_ITEM}}
+
+
 def test_the_exact_same_screenshot_is_flagged_whatever_the_time() -> None:
     first = drop(0, screenshot_sha256="abc")
     copy = drop(600, screenshot_sha256="abc", position=7, drop_key="other")

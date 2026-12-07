@@ -23,6 +23,8 @@ export interface DropRow {
   dropRate: string
   /** Whole number ≥ 2 that DropTracker drops must match (feature 090); empty = any amount. */
   exactQuantity: string
+  /** Comma-separated monsters/activities DropTracker drops must come from (103); empty = any. */
+  onlyFrom: string
   // Kept untouched: the form doesn't edit them, saving must not erase them.
   aliases: string[]
   verificationNote: string | null
@@ -71,6 +73,7 @@ export function newDropRow(changes: Partial<DropRow> = {}): DropRow {
     weight: DEFAULT_DROP_WEIGHT,
     dropRate: '',
     exactQuantity: '',
+    onlyFrom: '',
     aliases: [],
     verificationNote: null,
     countingRestriction: null,
@@ -176,6 +179,7 @@ export function cardToForm(card: CardSummary): CardForm {
         weight: String(drop.progress_weight),
         dropRate: drop.drop_rate ?? '',
         exactQuantity: drop.exact_quantity ? String(drop.exact_quantity) : '',
+        onlyFrom: (drop.only_from ?? []).join(', '),
         aliases: drop.aliases,
         verificationNote: drop.verification_note,
         countingRestriction: drop.counting_restriction,
@@ -208,6 +212,14 @@ function uniqueKey(name: string, used: Set<string>): string {
   return key
 }
 
+/** "Vardorvis, Duke Sucellus" → ["Vardorvis", "Duke Sucellus"] (feature 103). */
+function splitSources(text: string): string[] {
+  return text
+    .split(',')
+    .map((source) => source.trim().split(/\s+/).join(' '))
+    .filter(Boolean)
+}
+
 /** The rows that have a name, as the API stores them. */
 export function toAcceptedDrops(rows: DropRow[]): AcceptedDrop[] {
   const named = rows.filter((row) => row.name.trim())
@@ -225,6 +237,7 @@ export function toAcceptedDrops(rows: DropRow[]): AcceptedDrop[] {
       match_by_name: row.matchByName,
       drop_rate: row.dropRate.trim() || null,
       exact_quantity: row.exactQuantity.trim() ? Number(row.exactQuantity) : null,
+      only_from: splitSources(row.onlyFrom),
     }
   })
 }

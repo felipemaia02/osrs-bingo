@@ -93,8 +93,9 @@ class CardIndex:
         ]
         quantity = int(drop.get("quantity") or 1)
         unique: dict[tuple[int, str], CardMatch] = {}
+        npc = drop.get("npc_name")
         for match in found:
-            if not accepts_quantity(match.drop, quantity):
+            if not accepts_quantity(match.drop, quantity) or not comes_from(match.drop, npc):
                 continue
             unique.setdefault((match.slot["position"], match.drop["key"]), match)
         return list(unique.values())
@@ -104,6 +105,19 @@ def accepts_quantity(card_drop: dict[str, Any], quantity: int) -> bool:
     """A card drop with an exact quantity only takes drops of that amount (feature 090)."""
     exact = card_drop.get("exact_quantity")
     return exact is None or exact == quantity
+
+
+def comes_from(card_drop: dict[str, Any], npc_name: str | None) -> bool:
+    """A card drop limited to some sources only takes drops from them (feature 103): a Gold
+    ring counts for the DT2 bosses card only when a DT2 boss dropped it, not from salvage.
+    Names compare ignoring case and accents; "Leviathan" also matches "The Leviathan"."""
+    sources = card_drop.get("only_from") or []
+    if not sources:
+        return True
+    npc = normalize_name(npc_name)
+    return bool(npc) and any(
+        (source := normalize_name(name)) and (source in npc or npc in source) for name in sources
+    )
 
 
 class DropTrackerBingo:

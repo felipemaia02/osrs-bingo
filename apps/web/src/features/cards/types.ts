@@ -30,6 +30,8 @@ export interface AcceptedDrop {
   drop_rate?: string | null
   /** DropTracker drops only match in exactly this amount (feature 090); null = any amount. */
   exact_quantity?: number | null
+  /** DropTracker drops only match from these monsters/activities (feature 103); [] = any. */
+  only_from?: string[]
 }
 
 /** Expected kills and hours, computed by the API (feature 060); null = unknown. */

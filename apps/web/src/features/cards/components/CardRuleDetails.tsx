@@ -34,6 +34,11 @@ export function CardRuleDetails({ card }: { card: RuleFields }) {
                 {t('cards.rules.verification', { note: drop.verification_note })}
               </p>
             )}
+            {drop.only_from?.length ? (
+              <p className="mb-0 mt-1 text-xs text-rs-muted">
+                {t('cards.rules.onlyFrom', { sources: drop.only_from.join(', ') })}
+              </p>
+            ) : null}
             {drop.counting_restriction && (
               <p className="mb-0 mt-1 text-xs text-rs-muted">
                 {t('cards.rules.restriction', { note: drop.counting_restriction })}

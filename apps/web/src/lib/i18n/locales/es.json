@@ -642,7 +642,8 @@
       "progress_one": "+{{count}} de progreso",
       "progress_other": "+{{count}} de progreso",
       "verification": "Verificación: {{note}}",
-      "restriction": "Límite de conteo: {{note}}"
+      "restriction": "Límite de conteo: {{note}}",
+      "onlyFrom": "Solo cuenta si viene de: {{sources}}"
     },
     "retireShort": "Retirar",
     "retireTitle": "¿Retirar carta?",
@@ -729,7 +730,11 @@
       "wikiFilled_one": "{{count}} tasa rellenada desde la wiki.",
       "wikiFilled_other": "{{count}} tasas rellenadas desde la wiki.",
       "wikiMissing": "No encontrado en la wiki: {{names}}.",
-      "wikiPick": "{{name}} tiene varias fuentes en la wiki:"
+      "wikiPick": "{{name}} tiene varias fuentes en la wiki:",
+      "onlyFrom": "Solo de",
+      "onlyFromAny": "Cualquier monstruo o actividad",
+      "onlyFromFor": "Solo de (monstruos o actividades) para {{name}}",
+      "onlyFromHint": "DropTracker solo cuenta este objeto cuando viene de uno de estos, separados por comas. Ejemplo: Vardorvis, Duke Sucellus, The Leviathan, The Whisperer. Vacío: de cualquier lugar."
     },
     "unlinked_one": "{{count}} drop no automático",
     "unlinked_other": "{{count}} drops no automáticos",

@@ -390,3 +390,46 @@ async def test_nothing_is_kept_without_an_active_event_or_published_board(deps) 
     deps["events"].list.return_value = [EVENT]
     deps["boards"].get_by_event.return_value = {**BOARD, "status": "draft"}
     assert not (await relevance(deps))(drop(1, "Hydra's claw"))
+
+
+def restricted(*sources: str) -> dict[str, Any]:
+    board = {**BOARD, "positions": [dict(slot) for slot in BOARD["positions"]]}
+    hydra = board["positions"][0]
+    hydra["card"] = {
+        **hydra["card"],
+        "drops": [{**hydra["card"]["drops"][0], "only_from": list(sources)}],
+    }
+    return board
+
+
+async def test_a_drop_limited_to_some_sources_ignores_other_ones(deps) -> None:  # type: ignore[no-untyped-def]
+    """103: a Gold ring for the DT2 card only counts when a DT2 boss dropped it."""
+    deps["boards"].get_by_event.return_value = restricted("Alchemical Hydra", "Leviathan")
+
+    counts = await run(
+        deps,
+        drop(1, "Hydra's claw"),
+        drop(2, "Hydra's claw", npc="The Leviathan"),
+        drop(3, "Hydra's claw", npc="Large salvage"),
+        drop(4, "Hydra's claw", npc=None),
+    )
+
+    assert counts == {Outcome.CREATED: 2, Outcome.NO_CARD: 2}
+    assert [document["droptracker_drop_id"] for document in inserted(deps)] == [1, 2]
+    keeps = await relevance(deps)
+    assert keeps(drop(5, "Hydra's claw")) and not keeps(
+        drop(6, "Hydra's claw", npc="Large salvage")
+    )
+
+
+def test_card_drop_sources_are_trimmed_and_unique() -> None:
+    from app.modules.tiles.schemas import AcceptedDrop
+
+    accepted = AcceptedDrop(
+        key="gold-ring",
+        name="Gold ring",
+        progress_weight=1,
+        only_from=[" Vardorvis ", "vardorvis", "", "Duke  Sucellus"],
+    )
+
+    assert accepted.only_from == ["Vardorvis", "Duke Sucellus"]

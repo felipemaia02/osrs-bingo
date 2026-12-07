@@ -174,6 +174,7 @@ export function DropListEditor({
             onWeight={(weight) => update(row.uid, { weight })}
             onRate={showRates ? (dropRate) => update(row.uid, { dropRate }) : null}
             onExactQuantity={(exactQuantity) => update(row.uid, { exactQuantity })}
+            onOnlyFrom={(onlyFrom) => update(row.uid, { onlyFrom })}
             onRemove={() => remove(row.uid)}
           />
         ))}
@@ -206,6 +207,7 @@ function DropRowItem({
   onWeight,
   onRate,
   onExactQuantity,
+  onOnlyFrom,
   onRemove,
 }: {
   row: DropRow
@@ -216,6 +218,7 @@ function DropRowItem({
   /** null hides the rate input (card without drop rates, 075). */
   onRate: ((dropRate: string) => void) | null
   onExactQuantity: (exactQuantity: string) => void
+  onOnlyFrom: (onlyFrom: string) => void
   onRemove: () => void
 }) {
   const { t } = useTranslation()
@@ -223,85 +226,102 @@ function DropRowItem({
   const named = row.name.trim()
   const label = named || t('cards.drops.unnamed', { position })
   return (
-    <li className="flex flex-col gap-1.5 rounded-[3px] border border-rs-border/70 bg-rs-surface p-2 md:flex-row md:items-center">
-      <span className="flex min-w-0 flex-1 items-center gap-2">
-        <ItemIcon url={row.iconUrl} name={row.name} />
-        <ItemPicker
-          value={row.name}
-          label={t('cards.drops.item', { position })}
-          onType={onType}
-          onPick={onPick}
-        />
-      </span>
-      <span className="flex items-center gap-2">
-        {named &&
-          (linked ? (
-            <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs text-rs-success-text">
-              <CheckCircleOutlineOutlinedIcon sx={{ fontSize: 15 }} aria-hidden="true" />
-              {t('cards.drops.linked')}
-            </span>
-          ) : (
-            <span
-              title={t('cards.drops.manualHint')}
-              className="inline-flex items-center gap-1 whitespace-nowrap text-xs text-rs-gold-bright"
-            >
-              <WarningAmberOutlinedIcon sx={{ fontSize: 15 }} aria-hidden="true" />
-              {t('cards.drops.manual')}
-            </span>
-          ))}
-        <label className="flex items-center gap-1.5 text-xs text-rs-muted">
-          {t('cards.drops.progress')}
-          <input
-            type="number"
-            min="0.1"
-            step="0.1"
-            required
-            aria-label={t('cards.drops.progressFor', { name: label })}
-            value={row.weight}
-            onChange={(event) => onWeight(event.target.value)}
-            className="min-h-9 w-20 rounded-[3px] border border-rs-border bg-rs-inset px-2 text-sm text-rs-text outline-none focus:border-rs-gold"
+    <li className="flex flex-col gap-1.5 rounded-[3px] border border-rs-border/70 bg-rs-surface p-2">
+      <div className="flex flex-col gap-1.5 md:flex-row md:items-center">
+        <span className="flex min-w-0 flex-1 items-center gap-2">
+          <ItemIcon url={row.iconUrl} name={row.name} />
+          <ItemPicker
+            value={row.name}
+            label={t('cards.drops.item', { position })}
+            onType={onType}
+            onPick={onPick}
           />
-        </label>
-        {onRate && (
-          <label className="flex items-center gap-1 whitespace-nowrap text-xs text-rs-muted">
-            {t('cards.drops.rate')}
+        </span>
+        <span className="flex items-center gap-2">
+          {named &&
+            (linked ? (
+              <span className="inline-flex items-center gap-1 whitespace-nowrap text-xs text-rs-success-text">
+                <CheckCircleOutlineOutlinedIcon sx={{ fontSize: 15 }} aria-hidden="true" />
+                {t('cards.drops.linked')}
+              </span>
+            ) : (
+              <span
+                title={t('cards.drops.manualHint')}
+                className="inline-flex items-center gap-1 whitespace-nowrap text-xs text-rs-gold-bright"
+              >
+                <WarningAmberOutlinedIcon sx={{ fontSize: 15 }} aria-hidden="true" />
+                {t('cards.drops.manual')}
+              </span>
+            ))}
+          <label className="flex items-center gap-1.5 text-xs text-rs-muted">
+            {t('cards.drops.progress')}
             <input
-              type="text"
-              inputMode="text"
-              maxLength={40}
-              placeholder="1/128"
-              aria-label={t('cards.drops.rateFor', { name: label })}
-              value={row.dropRate}
-              onChange={(event) => onRate(event.target.value)}
+              type="number"
+              min="0.1"
+              step="0.1"
+              required
+              aria-label={t('cards.drops.progressFor', { name: label })}
+              value={row.weight}
+              onChange={(event) => onWeight(event.target.value)}
               className="min-h-9 w-20 rounded-[3px] border border-rs-border bg-rs-inset px-2 text-sm text-rs-text outline-none focus:border-rs-gold"
             />
           </label>
-        )}
-        <label
-          title={t('cards.drops.exactHint')}
-          className="flex items-center gap-1 whitespace-nowrap text-xs text-rs-muted"
-        >
-          {t('cards.drops.exact')}
-          <input
-            type="number"
-            min={MIN_EXACT_QUANTITY}
-            step="1"
-            placeholder={t('cards.drops.exactAny')}
-            aria-label={t('cards.drops.exactFor', { name: label })}
-            value={row.exactQuantity}
-            onChange={(event) => onExactQuantity(event.target.value)}
-            className="min-h-9 w-16 rounded-[3px] border border-rs-border bg-rs-inset px-2 text-sm text-rs-text outline-none focus:border-rs-gold"
-          />
-        </label>
-        <button
-          type="button"
-          onClick={onRemove}
-          aria-label={t('cards.drops.remove', { name: label })}
-          className="inline-flex size-9 shrink-0 items-center justify-center rounded-[3px] border border-rs-border text-rs-text hover:bg-rs-raised"
-        >
-          <CloseOutlinedIcon fontSize="small" aria-hidden="true" />
-        </button>
-      </span>
+          {onRate && (
+            <label className="flex items-center gap-1 whitespace-nowrap text-xs text-rs-muted">
+              {t('cards.drops.rate')}
+              <input
+                type="text"
+                inputMode="text"
+                maxLength={40}
+                placeholder="1/128"
+                aria-label={t('cards.drops.rateFor', { name: label })}
+                value={row.dropRate}
+                onChange={(event) => onRate(event.target.value)}
+                className="min-h-9 w-20 rounded-[3px] border border-rs-border bg-rs-inset px-2 text-sm text-rs-text outline-none focus:border-rs-gold"
+              />
+            </label>
+          )}
+          <label
+            title={t('cards.drops.exactHint')}
+            className="flex items-center gap-1 whitespace-nowrap text-xs text-rs-muted"
+          >
+            {t('cards.drops.exact')}
+            <input
+              type="number"
+              min={MIN_EXACT_QUANTITY}
+              step="1"
+              placeholder={t('cards.drops.exactAny')}
+              aria-label={t('cards.drops.exactFor', { name: label })}
+              value={row.exactQuantity}
+              onChange={(event) => onExactQuantity(event.target.value)}
+              className="min-h-9 w-16 rounded-[3px] border border-rs-border bg-rs-inset px-2 text-sm text-rs-text outline-none focus:border-rs-gold"
+            />
+          </label>
+          <button
+            type="button"
+            onClick={onRemove}
+            aria-label={t('cards.drops.remove', { name: label })}
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-[3px] border border-rs-border text-rs-text hover:bg-rs-raised"
+          >
+            <CloseOutlinedIcon fontSize="small" aria-hidden="true" />
+          </button>
+        </span>
+      </div>
+      <label
+        title={t('cards.drops.onlyFromHint')}
+        className="flex items-center gap-2 text-xs text-rs-muted"
+      >
+        <span className="shrink-0">{t('cards.drops.onlyFrom')}</span>
+        <input
+          type="text"
+          maxLength={600}
+          placeholder={t('cards.drops.onlyFromAny')}
+          aria-label={t('cards.drops.onlyFromFor', { name: label })}
+          value={row.onlyFrom}
+          onChange={(event) => onOnlyFrom(event.target.value)}
+          className="min-h-9 min-w-0 flex-1 rounded-[3px] border border-rs-border bg-rs-inset px-2 text-sm text-rs-text outline-none focus:border-rs-gold"
+        />
+      </label>
     </li>
   )
 }
