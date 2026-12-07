@@ -12,6 +12,7 @@ import { usePublicBoard } from '../../boards/hooks/useBoards'
 import { useEvents } from '../../events/hooks/useEvents'
 import { useOwnRegistration, useTeams } from '../../teams/hooks/useTeams'
 import { SubmissionCard } from '../components/SubmissionCard'
+import { PreverificationButton } from '../components/PreverificationButton'
 import { PreverificationCards } from '../components/PreverificationCards'
 import { SubmitModal } from '../components/SubmitModal'
 import { useOwnSubmissions } from '../hooks/useSubmissions'
@@ -102,18 +103,30 @@ export function MySubmissionsPage() {
           </InfoBanner>
         ) : (
           <>
-            <Button
-              variant="primary"
-              className={isDesktop ? 'self-start' : 'w-full'}
-              disabled={!eligible}
-              onClick={() => {
-                setFeedback(null)
-                setSubmitting(null)
-              }}
-            >
-              <AddPhotoAlternateOutlinedIcon fontSize="small" aria-hidden="true" />
-              {t('submissions.submit')}
-            </Button>
+            <div className="flex flex-col gap-2 md:flex-row md:flex-wrap">
+              <Button
+                variant="primary"
+                className={isDesktop ? '' : 'w-full'}
+                disabled={!eligible}
+                onClick={() => {
+                  setFeedback(null)
+                  setSubmitting(null)
+                }}
+              >
+                <AddPhotoAlternateOutlinedIcon fontSize="small" aria-hidden="true" />
+                {t('submissions.submit')}
+              </Button>
+              <PreverificationButton
+                positions={positions}
+                submissions={items}
+                canSend={eligible}
+                className={isDesktop ? '' : 'w-full'}
+                onSend={(position) => {
+                  setFeedback(null)
+                  setSubmitting(position)
+                }}
+              />
+            </div>
             {feedback && (
               <p role="status" className="m-0 text-sm">
                 {feedback}
@@ -141,7 +154,7 @@ export function MySubmissionsPage() {
             {tab === PREVERIFICATION_TAB ? (
               <PreverificationCards
                 positions={positions}
-                gates={gates}
+                submissions={items}
                 canSend={eligible}
                 onSend={(position) => {
                   setFeedback(null)

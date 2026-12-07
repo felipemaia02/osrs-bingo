@@ -1946,7 +1946,20 @@
         "rejected": "Rejected",
         "pending": "Waiting for admin",
         "accepted": "Pre-verified"
+      },
+      "sentTitle": "What you sent",
+      "sentAt": "Sent {{when}}",
+      "nothingSent": "Nothing sent yet for this card.",
+      "attempt": {
+        "accepted": "Accepted by {{name}} ({{when}}): your drops for this card count.",
+        "pending": "Waiting for an admin to check it. You can already send drops.",
+        "rejected": "Rejected by {{name}} ({{when}}): {{reason}}. Send a new one."
       }
+    },
+    "button": {
+      "label": "Pre-verification",
+      "toSend_one": "Pre-verification · {{count}} to send",
+      "toSend_other": "Pre-verification · {{count}} to send"
     }
   },
   "rulesPage": {

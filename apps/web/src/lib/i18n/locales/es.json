@@ -1944,7 +1944,20 @@
         "rejected": "Rechazada",
         "pending": "Esperando admin",
         "accepted": "Preverificada"
+      },
+      "sentTitle": "Lo que enviaste",
+      "sentAt": "Enviado {{when}}",
+      "nothingSent": "Todavía no enviaste nada para esta carta.",
+      "attempt": {
+        "accepted": "Aceptada por {{name}} ({{when}}): tus drops de esta carta cuentan.",
+        "pending": "Esperando que un admin la revise. Ya puedes enviar drops.",
+        "rejected": "Rechazada por {{name}} ({{when}}): {{reason}}. Envía una nueva."
       }
+    },
+    "button": {
+      "label": "Preverificación",
+      "toSend_one": "Preverificación · {{count}} por enviar",
+      "toSend_other": "Preverificación · {{count}} por enviar"
     }
   },
   "rulesPage": {

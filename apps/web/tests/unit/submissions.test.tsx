@@ -196,6 +196,41 @@ describe('My submissions', () => {
     expect(within(dialog).getByText('Theatre needs a pre-verification first')).toBeInTheDocument()
   })
 
+  it('opens every pre-verification beside the submit button, with what was sent (101)', async () => {
+    vi.mocked(fetchOwnSubmissions).mockResolvedValue({
+      items: [
+        submission({
+          id: 'pre-1',
+          kind: 'preverification',
+          position: 2,
+          card_name: 'Theatre',
+          drop_key: null,
+          drop_name: null,
+          status: 'rejected',
+          reviewer_name: 'felps_',
+          reviewed_at: '2026-10-22T18:00:00Z',
+          rejection_reason: 'unreadable_screenshot',
+          rejection_note: 'Codeword missing',
+        }),
+      ],
+      counts: { all: 1, pending: 0, accepted: 0, rejected: 1 },
+    })
+    const user = userEvent.setup()
+    renderApp(<MySubmissionsPage />, '/submissions')
+
+    await user.click(await screen.findByRole('button', { name: /Pre-verification · 1 to send/ }))
+    const dialog = screen.getByRole('dialog', { name: 'Pre-verification' })
+    const theatre = within(dialog).getByRole('listitem', { name: 'Theatre' })
+    expect(theatre).toHaveTextContent('What you sent')
+    expect(theatre).toHaveTextContent(
+      /Rejected by felps_ .*unreadable screenshot \(Codeword missing\)/,
+    )
+    await user.click(within(theatre).getByRole('button', { name: 'Send a new one' }))
+
+    const form = screen.getByRole('dialog', { name: 'Submit with screenshot' })
+    expect(within(form).getByRole('radio', { name: /Theatre/ })).toBeChecked()
+  })
+
   it('asks for the pre-verification first, then sends drops of that card', async () => {
     vi.mocked(createSubmission).mockResolvedValue(submission({}))
     const user = userEvent.setup()
