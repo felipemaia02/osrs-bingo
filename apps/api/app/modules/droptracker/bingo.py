@@ -26,6 +26,8 @@ from app.modules.submissions.schemas import SubmissionKind, SubmissionSource, Su
 
 BATCH_SIZE = 1000
 SCREENSHOT_TYPE = "image/png"
+# Feature 108: one drop counts once, however many items it gave (a set of 2 metal sheets).
+SUBMISSION_QUANTITY = 1
 # Feature 102: a manual submission sent this long after the drop is the same drop. DropTracker
 # publishes ~1 h late, so players often send by hand first.
 MANUAL_CONFIRM_WINDOW = timedelta(hours=3)
@@ -104,13 +106,6 @@ def accepts_quantity(card_drop: dict[str, Any], quantity: int) -> bool:
     """A card drop with an exact quantity only takes drops of that amount (feature 090)."""
     exact = card_drop.get("exact_quantity")
     return exact is None or exact == quantity
-
-
-def drop_units(card_drop: dict[str, Any], quantity: int) -> int:
-    """How many items a DropTracker drop counts for (feature 105): every unit, so two Dragon
-    metal sheets from one kill count twice. A card drop with an exact amount is one bundle
-    (090), e.g. Tempoross's 25 soaked pages count once."""
-    return 1 if card_drop.get("exact_quantity") else max(1, quantity)
 
 
 def comes_from(card_drop: dict[str, Any], npc_name: str | None) -> bool:
@@ -218,15 +213,11 @@ class DropTrackerBingo:
             return Outcome.NO_CARD
         created = confirmed = 0
         for match in matches:
-            units = drop_units(match.drop, int(drop.get("quantity") or 1))
-            confirmed_units = await self._confirm_manual(drop, player, match, received, units)
-            confirmed += confirmed_units
-            if confirmed_units >= units:
+            if await self._confirm_manual(drop, player, match, received):
+                confirmed += 1
                 continue
             others = [item.slot["card"]["name"] for item in matches if item is not match]
-            document = self._submission(
-                drop, event, player, match, others, received, units - confirmed_units
-            )
+            document = self._submission(drop, event, player, match, others, received)
             created += int(await self._submissions.insert(document))
         if created:
             return Outcome.CREATED
@@ -238,12 +229,11 @@ class DropTrackerBingo:
         player: PlayerDocument,
         match: CardMatch,
         received: datetime,
-        units: int,
-    ) -> int:
+    ) -> bool:
         """Feature 102: the player already sent this drop by hand after getting it, so the
-        DropTracker drop confirms those submissions instead of queuing duplicates. A drop of
-        two items confirms up to two manual ones (105), the ones sent closest to the drop.
-        Returns how many items were confirmed."""
+        DropTracker drop confirms that submission instead of queuing a duplicate. With several
+        candidates, the one sent closest to the drop (105). One drop confirms one submission,
+        however many items it gave (108)."""
         candidates = await self._submissions.unconfirmed_manual_drops(
             player["_id"],
             match.slot["position"],
@@ -254,15 +244,12 @@ class DropTrackerBingo:
         nearest = sorted(
             candidates, key=lambda item: abs(self._utc(item["submitted_at"]) - received)
         )
-        confirmed = 0
         for candidate in nearest:
-            if confirmed >= units:
-                break
             if await self._submissions.confirm_with_droptracker(
                 candidate["_id"], int(drop["drop_id"]), received, drop.get("image_url")
             ):
-                confirmed += int(candidate.get("quantity") or 1)
-        return confirmed
+                return True
+        return False
 
     @staticmethod
     def _card_index(positions: list[dict[str, Any]]) -> "CardIndex":
@@ -293,7 +280,6 @@ class DropTrackerBingo:
         match: CardMatch,
         others: list[str],
         received: datetime,
-        quantity: int,
     ) -> SubmissionDocument:
         card = match.slot["card"]
         note = (
@@ -322,7 +308,7 @@ class DropTrackerBingo:
             "drop_key": match.drop["key"],
             "drop_name": match.drop["name"],
             "progress_weight": float(match.drop["progress_weight"]),
-            "quantity": quantity,
+            "quantity": SUBMISSION_QUANTITY,
             "note": note,
             "screenshot_key": "",
             "screenshot_type": SCREENSHOT_TYPE,

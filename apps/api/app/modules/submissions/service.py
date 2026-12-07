@@ -427,7 +427,6 @@ class SubmissionService:
                     ),
                     drop_name=item["drop_name"],
                     progress_weight=item["progress_weight"],
-                    quantity=item["quantity"],
                     status=SubmissionStatus(item["status"]),
                     source=SubmissionSource(item.get("source", SubmissionSource.MANUAL)),
                     submitted_at=item["submitted_at"],

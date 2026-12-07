@@ -19,14 +19,14 @@ def _utc(moment: datetime) -> datetime:
 
 
 def droptracker_id(document: Mapping[str, Any]) -> int | None:
-    """The DropTracker drop a submission came from, or that confirmed it (102, 105)."""
+    """The DropTracker drop a submission came from, or that confirmed it (102)."""
     drop_id = document.get("droptracker_drop_id", document.get("droptracker_confirms"))
     return None if drop_id is None else int(drop_id)
 
 
 def _both_from_droptracker(one: Mapping[str, Any], other: Mapping[str, Any]) -> bool:
     """DropTracker saw both: different IDs are two real drops, e.g. four salvages opened in a
-    row (103); the same ID on one tile is one drop of several items, each counted (105)."""
+    row (103); the same ID is one drop counted on several tiles (104), reviewed there."""
     return droptracker_id(one) is not None and droptracker_id(other) is not None
 
 

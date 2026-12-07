@@ -4,7 +4,7 @@ import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../../components/ui/Button'
 import { useSubmissionTime } from '../hooks/useSubmissionTime'
-import { progressOf, useSubmissionTitle } from '../hooks/useSubmissionTitle'
+import { useSubmissionTitle } from '../hooks/useSubmissionTitle'
 import type { Submission } from '../types'
 import { SourceBadge, SubmissionStatusBadge } from './SubmissionParts'
 import { screenshotUrls } from '../api/submissionsApi'
@@ -47,10 +47,7 @@ export function SubmissionCard({ submission, onScreenshotSent }: SubmissionCardP
         submission.status === 'accepted'
           ? 'submissions.progressAdded'
           : 'submissions.progressOnAccept',
-        {
-          count: progressOf(submission.progress_weight, submission.quantity),
-          card: submission.card_name,
-        },
+        { count: submission.progress_weight, card: submission.card_name },
       )
     : null
 

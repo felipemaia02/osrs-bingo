@@ -10,7 +10,6 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '../../../components/ui/Button'
 import { TeamEmblem } from '../../teams/components/TeamEmblem'
 import { useSubmissionTime } from '../hooks/useSubmissionTime'
-import { progressOf, quantityLabel } from '../hooks/useSubmissionTitle'
 import type { RejectPayload, ReviewItem, ReviewStatus } from '../types'
 import { DuplicatePairs } from './DuplicatePairs'
 import { ReasonPanel } from './ReasonPanel'
@@ -130,12 +129,9 @@ export function ReviewDetail({
               <>
                 <dt className={label}>{t('review.item')}</dt>
                 <dd className="m-0">
-                  {item.drop_name}
-                  {quantityLabel(item.quantity)}{' '}
+                  {item.drop_name}{' '}
                   <span className="font-semibold text-rs-gold-bright">
-                    {t('cards.rules.progress', {
-                      count: progressOf(item.progress_weight, item.quantity),
-                    })}
+                    {t('cards.rules.progress', { count: item.progress_weight ?? 0 })}
                   </span>
                 </dd>
               </>

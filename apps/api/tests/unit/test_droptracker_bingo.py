@@ -205,24 +205,20 @@ async def test_with_several_manual_ones_the_closest_to_the_drop_is_confirmed(dep
     assert deps["submissions"].confirm_with_droptracker.await_args.args[0] == close["_id"]
 
 
-async def test_every_item_of_a_drop_counts(deps) -> None:  # type: ignore[no-untyped-def]
-    """105: two items from one kill confirm two manual submissions, or count as two."""
-    deps["submissions"].unconfirmed_manual_drops.return_value = manuals(1, 2)
+async def test_a_drop_of_several_items_counts_once(deps) -> None:  # type: ignore[no-untyped-def]
+    """108: a set of 2 metal sheets is one drop: it confirms one manual submission, or is
+    queued as one."""
+    first, second = manuals(1, 2)
+    deps["submissions"].unconfirmed_manual_drops.return_value = [second, first]
     deps["submissions"].confirm_with_droptracker.return_value = True
 
     assert await run(deps, drop(1, "Hydra's claw", quantity=2)) == {Outcome.CONFIRMED_MANUAL: 1}
-    assert deps["submissions"].confirm_with_droptracker.await_count == 2
-    deps["submissions"].insert.assert_not_awaited()
+    deps["submissions"].confirm_with_droptracker.assert_awaited_once()
+    assert deps["submissions"].confirm_with_droptracker.await_args.args[0] == first["_id"]
 
-    # Three items, one sent by hand: the other two are queued as one submission of two.
-    deps["submissions"].unconfirmed_manual_drops.return_value = manuals(1)
-    assert await run(deps, drop(2, "Hydra's claw", quantity=3)) == {Outcome.CREATED: 1}
-    assert inserted(deps)[0]["quantity"] == 2
-
-    deps["submissions"].insert.reset_mock()
     deps["submissions"].unconfirmed_manual_drops.return_value = []
-    assert await run(deps, drop(3, "Hydra's claw", quantity=2)) == {Outcome.CREATED: 1}
-    assert inserted(deps)[0]["quantity"] == 2
+    assert await run(deps, drop(2, "Hydra's claw", quantity=3)) == {Outcome.CREATED: 1}
+    assert inserted(deps)[0]["quantity"] == 1
 
 
 async def test_a_bundle_with_an_exact_amount_counts_once(deps) -> None:  # type: ignore[no-untyped-def]

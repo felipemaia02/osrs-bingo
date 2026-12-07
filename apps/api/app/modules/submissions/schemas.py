@@ -179,8 +179,6 @@ class TileHistoryItem(BaseModel):
     player_name: str
     drop_name: str | None
     progress_weight: float | None
-    # Items in the submission: one DropTracker drop can carry several (105).
-    quantity: int = 1
     status: SubmissionStatus
     source: SubmissionSource
     submitted_at: datetime

@@ -831,21 +831,6 @@ describe('Drop review', () => {
     )
   })
 
-  it('shows every item of a drop and the progress they add (105)', async () => {
-    vi.mocked(fetchReviewQueue).mockResolvedValue({
-      items: [reviewItem({ id: 'two-1', source: 'droptracker', quantity: 2, progress_weight: 2 })],
-      total: 1,
-      offset: 0,
-      limit: 25,
-      counts: { pending: 1, pending_preverification: 0, pending_drop: 1 },
-    })
-    renderApp(<ReviewPage />, '/admin/review')
-
-    const detail = await screen.findByRole('region', { name: 'Selected submission' })
-    expect(detail).toHaveTextContent('× 2 +4 progress')
-    expect(screen.getByRole('list', { name: 'Pending submissions' })).toHaveTextContent('× 2')
-  })
-
   it('names the other tiles the same DropTracker drop counts on (104)', async () => {
     vi.mocked(fetchReviewQueue).mockResolvedValue({
       items: [
