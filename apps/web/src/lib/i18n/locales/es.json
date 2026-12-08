@@ -1265,6 +1265,25 @@
       "open": "Ver tablero",
       "openFor": "Ver tablero de {{team}}",
       "column": "Tablero"
+    },
+    "adjust": {
+      "title": "Progreso manual",
+      "hint": "Progreso comprobado fuera del sitio, como raids completadas. Cuenta como un drop aceptado y queda registrado.",
+      "progress": "Progreso",
+      "player": "Acreditar a",
+      "nobody": "Nadie (solo el equipo)",
+      "reason": "Motivo",
+      "reasonPlaceholder": "p. ej.: 3 ToB completadas, comprobadas en DropTracker",
+      "add": "Añadir progreso",
+      "added": "Progreso añadido.",
+      "removed": "Progreso eliminado.",
+      "remove": "Eliminar este progreso",
+      "by": "Añadido por {{name}} · {{when}}",
+      "errors": {
+        "complete": "Este equipo ya completó esta casilla.",
+        "player": "Ese jugador no está en este equipo.",
+        "closed": "El progreso solo se puede cambiar con el evento activo."
+      }
     }
   },
   "profile": {
@@ -1886,7 +1905,9 @@
         "rejected": "Envío rechazado",
         "reverted": "Envío revertido",
         "screenshot_added": "Captura añadida",
-        "rejection_reverted": "Rechazo deshecho"
+        "rejection_reverted": "Rechazo deshecho",
+        "progress_added": "Progreso manual añadido",
+        "progress_removed": "Progreso manual eliminado"
       },
       "admin": {
         "role_changed": "Acceso de admin cambiado"

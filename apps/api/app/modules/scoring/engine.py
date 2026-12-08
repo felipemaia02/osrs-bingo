@@ -262,9 +262,11 @@ def contributions(tiles: Sequence[Tile], drops: Iterable[AcceptedDrop]) -> dict[
     """Exact fractions: summing per-drop shares (1/3 + 1/3 + 1/3) must give exactly 1."""
     scored = {tile.position for tile in tiles if tile.requirement > 0}
     ordered = [drop for drop in drops if drop.position in scored]
+    # Manual progress credited to nobody (114) still uses up the tile, but no player gets it.
     totals: dict[str, Fraction] = defaultdict(Fraction)
     for drop, share in zip(ordered, drop_shares(tiles, ordered), strict=True):
-        totals[drop.player_id] += share
+        if drop.player_id:
+            totals[drop.player_id] += share
     return dict(totals)
 
 

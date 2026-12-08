@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.modules.boards.schemas import BonusScoring
 from app.modules.events.schemas import EventStatus
@@ -174,3 +174,40 @@ class TeamHomeResponse(BaseModel):
     emblem_url: str | None
     members: list[TeamMember]
     recent_drops: list[TeamDrop]
+
+
+ADJUSTMENT_REASON_MAX_LENGTH = 200
+ADJUSTMENT_PROGRESS_MAX = 100_000
+
+
+class ProgressAdjustmentCreate(BaseModel):
+    """Progress an admin adds to a team's tile by hand (feature 114)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    position: int = Field(ge=1)
+    progress: float = Field(gt=0, le=ADJUSTMENT_PROGRESS_MAX)
+    # Credited for individual contribution; None credits nobody.
+    player_id: str | None = None
+    reason: str = Field(min_length=1, max_length=ADJUSTMENT_REASON_MAX_LENGTH)
+
+    @field_validator("reason")
+    @classmethod
+    def reason_says_something(cls, value: str) -> str:
+        cleaned = " ".join(value.split())
+        if not cleaned:
+            raise ValueError("Say why the progress is added")
+        return cleaned
+
+
+class ProgressAdjustmentResponse(BaseModel):
+    id: str
+    team_id: str
+    position: int
+    card_name: str
+    progress: float
+    player_id: str | None
+    player_name: str | None
+    reason: str
+    created_by_name: str
+    created_at: datetime

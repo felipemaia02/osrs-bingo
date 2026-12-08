@@ -5,6 +5,7 @@ from fractions import Fraction
 from typing import Any
 
 from bson import ObjectId
+from bson.errors import InvalidId
 
 from app.core.exceptions import AppException, NotFoundError
 from app.modules.auth.schemas import CurrentUser
@@ -19,6 +20,7 @@ from app.modules.players.models import PlayerDocument
 from app.modules.players.repository import PlayerRepository
 from app.modules.players.roster import to_roster_entry
 from app.modules.players.schemas import RegistrationStatus
+from app.modules.scoring.adjustment_repository import AdjustmentRepository
 from app.modules.scoring.engine import (
     ZERO,
     AcceptedDrop,
@@ -36,12 +38,15 @@ from app.modules.scoring.engine import (
     score_team,
 )
 from app.modules.scoring.estimates import card_estimate
+from app.modules.scoring.models import ProgressAdjustmentDocument
 from app.modules.scoring.schemas import (
     DropProgressResponse,
     LineProgressResponse,
     PlayerContribution,
     PodiumResponse,
     PodiumTeam,
+    ProgressAdjustmentCreate,
+    ProgressAdjustmentResponse,
     RankingResponse,
     RankingTeam,
     TeamDrop,
@@ -64,6 +69,11 @@ VISIBLE_STATUSES = {EventStatus.ACTIVE, EventStatus.FINISHED}
 PODIUM_WINDOW = timedelta(days=7)
 PODIUM_PLACES = 3
 PODIUM_NOT_AVAILABLE = "The podium shows for 7 days after an event finishes"
+ADJUSTMENT_CLOSED = "Progress can only be added or removed while the event is active"
+ADJUSTMENT_TILE_COMPLETE = "This team already completed this tile"
+PLAYER_NOT_ON_TEAM = "That player isn't on this team"
+ADJUSTMENT_KEY = "manual-progress"
+ADJUSTMENT_NAME = "Manual progress"
 
 
 @dataclass(frozen=True)
@@ -84,6 +94,21 @@ class ScoringInputs:
         return sum(1 for tile in self.tiles if not tile.bonus)
 
 
+def adjusted_drop(adjustment: ProgressAdjustmentDocument) -> AcceptedDrop:
+    """Manual progress counts like an accepted drop (feature 114). Credited to nobody, it adds
+    to the team only."""
+    return AcceptedDrop(
+        team_id=str(adjustment["team_id"]),
+        player_id=str(adjustment["player_id"]) if adjustment["player_id"] else "",
+        position=adjustment["position"],
+        drop_key=ADJUSTMENT_KEY,
+        drop_name=ADJUSTMENT_NAME,
+        weight=decimal(adjustment["progress"]),
+        quantity=1,
+        submission_id=str(adjustment["_id"]),
+    )
+
+
 class ScoringService:
     """Loads one event's inputs and delegates every rule to `scoring.engine`."""
 
@@ -94,12 +119,15 @@ class ScoringService:
         teams: TeamRepository,
         players: PlayerRepository,
         submissions: SubmissionRepository,
+        adjustments: AdjustmentRepository | None = None,
     ) -> None:
         self._events = events
         self._boards = boards
         self._teams = teams
         self._players = players
         self._submissions = submissions
+        # Manual progress (feature 114); None where no admin can add any (tests, tools).
+        self._adjustments = adjustments
 
     async def own_team(self, event_id: str, user: CurrentUser) -> TeamScoreResponse:
         inputs = await self._inputs(event_id)
@@ -221,6 +249,118 @@ class ScoringService:
         """(team ID, position) of every tile a team has completed (feature 111)."""
         inputs = await self._inputs(event_id)
         return completed_tiles(inputs.tiles, inputs.drops)
+
+    async def adjustments(self, event_id: str, team_id: str) -> list[ProgressAdjustmentResponse]:
+        """A team's manual progress, newest first (feature 114)."""
+        adjustments = self._require_adjustments()
+        event = await self._require_event(event_id)
+        team = await self._teams.get(event_id, team_id)
+        if team is None:
+            raise NotFoundError("Team")
+        documents = await adjustments.for_team(event["_id"], team["_id"])
+        return await self._adjustment_responses(event_id, documents)
+
+    async def add_adjustment(
+        self, event_id: str, team_id: str, payload: ProgressAdjustmentCreate, admin: CurrentUser
+    ) -> ProgressAdjustmentResponse:
+        """Feature 114: progress checked outside the site (raid completions, for one)."""
+        adjustments = self._require_adjustments()
+        event = await self._require_event(event_id)
+        if event["status"] != EventStatus.ACTIVE:
+            raise AppException(409, ADJUSTMENT_CLOSED)
+        team = await self._teams.get(event_id, team_id)
+        if team is None:
+            raise NotFoundError("Team")
+        inputs = await self._inputs(event_id)
+        if not any(tile.position == payload.position for tile in inputs.tiles):
+            raise NotFoundError("Board position")
+        if (str(team["_id"]), payload.position) in completed_tiles(inputs.tiles, inputs.drops):
+            raise AppException(409, ADJUSTMENT_TILE_COMPLETE)
+        player_id = await self._credited_player(payload.player_id, team["_id"])
+        document: ProgressAdjustmentDocument = {
+            "_id": ObjectId(),
+            "event_id": event["_id"],
+            "team_id": team["_id"],
+            "position": payload.position,
+            "progress": payload.progress,
+            "player_id": player_id,
+            "reason": payload.reason,
+            "created_by": admin.id,
+            "created_by_name": admin.username,
+            "created_at": datetime.now(UTC),
+        }
+        await adjustments.insert(document)
+        [response] = await self._adjustment_responses(event_id, [document])
+        return response
+
+    async def remove_adjustment(
+        self, adjustment_id: str, admin: CurrentUser
+    ) -> ProgressAdjustmentResponse:
+        adjustments = self._require_adjustments()
+        document = await adjustments.get(adjustment_id)
+        if document is None or "removed_at" in document:
+            raise NotFoundError("Adjustment")
+        event_id = str(document["event_id"])
+        event = await self._require_event(event_id)
+        if event["status"] != EventStatus.ACTIVE:
+            raise AppException(409, ADJUSTMENT_CLOSED)
+        removed = await adjustments.remove(document["_id"], admin.id)
+        if removed is None:
+            raise NotFoundError("Adjustment")
+        [response] = await self._adjustment_responses(event_id, [removed])
+        return response
+
+    def _require_adjustments(self) -> AdjustmentRepository:
+        assert self._adjustments is not None, "ScoringService built without adjustments"
+        return self._adjustments
+
+    async def _require_event(self, event_id: str) -> EventDocument:
+        event = await self._events.get(event_id)
+        if event is None:
+            raise NotFoundError("Event")
+        return event
+
+    async def _credited_player(self, player_id: str | None, team_id: ObjectId) -> ObjectId | None:
+        if player_id is None:
+            return None
+        try:
+            object_id = ObjectId(player_id)
+        except InvalidId as error:
+            raise AppException(422, PLAYER_NOT_ON_TEAM) from error
+        player = (await self._players.get_many([object_id])).get(object_id)
+        if player is None or player.get("team_id") != team_id:
+            raise AppException(422, PLAYER_NOT_ON_TEAM)
+        return object_id
+
+    async def _adjustment_responses(
+        self, event_id: str, documents: list[ProgressAdjustmentDocument]
+    ) -> list[ProgressAdjustmentResponse]:
+        board = await self._boards.get_by_event(event_id)
+        cards = {
+            item["position"]: item["card"]["name"] for item in (board or {}).get("positions", [])
+        }
+        players = await self._players.get_many(
+            [document["player_id"] for document in documents if document["player_id"] is not None]
+        )
+        return [
+            ProgressAdjustmentResponse(
+                id=str(document["_id"]),
+                team_id=str(document["team_id"]),
+                position=document["position"],
+                card_name=cards.get(document["position"], "—"),
+                progress=document["progress"],
+                player_id=str(document["player_id"]) if document["player_id"] else None,
+                player_name=(
+                    players[document["player_id"]]["display_name"]
+                    if document["player_id"] in players
+                    else None
+                ),
+                reason=document["reason"],
+                created_by_name=document["created_by_name"],
+                created_at=document["created_at"],
+            )
+            for document in documents
+        ]
 
     async def tile_progress(
         self, event_id: str, team_id: str, position: int
@@ -371,7 +511,8 @@ class ScoringService:
             for item in positions
             if item.get("bonus") and item["card"].get("collects_board_drops")
         ]
-        drops: list[AcceptedDrop] = []
+        # Submission (and adjustment) order decides what fits under a cap (087, 112).
+        entries: list[tuple[ObjectId, list[AcceptedDrop]]] = []
         for document in await self._submissions.accepted_drops(event["_id"]):
             key = (document["position"], document["drop_key"] or "")
             if key not in weights:
@@ -387,7 +528,16 @@ class ScoringService:
                 submission_id=str(document["_id"]),
             )
             # Right after the original, so a bonus cap still follows submission order (087).
-            drops.extend([accepted, *shared_copies(accepted, card_drops[key], collectors)])
+            entries.append(
+                (document["_id"], [accepted, *shared_copies(accepted, card_drops[key], collectors)])
+            )
+        if self._adjustments is not None:
+            entries.extend(
+                (adjustment["_id"], [adjusted_drop(adjustment)])
+                for adjustment in await self._adjustments.active(event["_id"])
+            )
+        entries.sort(key=lambda entry: entry[0])
+        drops = [drop for _, group in entries for drop in group]
         return ScoringInputs(
             event=event,
             tiles=tiles,

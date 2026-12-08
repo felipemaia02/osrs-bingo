@@ -10,6 +10,8 @@ from app.modules.auth.schemas import CurrentUser
 from app.modules.boards.repository import BoardRepository
 from app.modules.events.repository import EventRepository
 from app.modules.players.repository import PlayerRepository
+from app.modules.scoring.adjustment_repository import AdjustmentRepository
+from app.modules.scoring.schemas import ProgressAdjustmentCreate
 from app.modules.scoring.service import ScoringService
 from app.modules.submissions.repository import SubmissionRepository
 from app.modules.teams.repository import TeamRepository
@@ -33,6 +35,7 @@ def board() -> dict[str, Any]:
                 "row": row,
                 "column": column,
                 "card": {
+                    "name": f"Tile {(row - 1) * 3 + column}",
                     "tile_score": 10,
                     "completion_requirement": 2,
                     "drops": [
@@ -102,8 +105,16 @@ def deps() -> dict[str, Any]:
         accepted(GU, GONE, 5, 1),
     ]
     submissions.pending_by_team.return_value = {}
-    service = ScoringService(events, boards, teams, players, submissions)
-    return {"service": service, "events": events, "players": players, "boards": boards}
+    adjustments = AsyncMock(spec=AdjustmentRepository)
+    adjustments.active.return_value = []
+    service = ScoringService(events, boards, teams, players, submissions, adjustments)
+    return {
+        "service": service,
+        "events": events,
+        "players": players,
+        "boards": boards,
+        "adjustments": adjustments,
+    }
 
 
 async def test_player_sees_their_own_team_progress(deps: dict[str, Any]) -> None:
@@ -444,3 +455,91 @@ async def test_a_drop_on_the_collecting_card_itself_counts_once(deps: dict[str, 
     score = await deps["service"].own_team(str(EVENT_ID), USER)
 
     assert (score.bonus_points, score.tile_points) == (3, 0)
+
+
+ADMIN = CurrentUser(id=str(ObjectId()), discord_id="9", username="felps_", is_admin=True)
+
+
+def adjustment(team: ObjectId, position: int, progress: float, credited: ObjectId | None) -> Any:
+    return {
+        "_id": ObjectId(),
+        "event_id": EVENT_ID,
+        "team_id": team,
+        "position": position,
+        "progress": progress,
+        "player_id": credited,
+        "reason": "Raid completions checked on DropTracker",
+        "created_by": ADMIN.id,
+        "created_by_name": "felps_",
+        "created_at": datetime.now(UTC),
+    }
+
+
+async def test_manual_progress_counts_for_the_team_and_the_credited_player(
+    deps: dict[str, Any],
+) -> None:
+    """114: like an accepted drop; credited to nobody it adds to the team only."""
+    deps["adjustments"].active.return_value = [
+        adjustment(SA, 4, 2, HAL),
+        adjustment(SA, 5, 2, None),
+    ]
+
+    score = await deps["service"].own_team(str(EVENT_ID), USER)
+    ranking = await deps["service"].ranking(str(EVENT_ID))
+
+    assert score.completed_tiles == 5
+    fourth = next(tile for tile in score.tiles if tile.position == 4)
+    assert fourth.drops[0].drop_name == "Manual progress" and fourth.drops[0].progress == 2
+    points = {row.display_name: row.contribution for row in ranking.players}
+    assert points["Holy Hal"] == 40.0
+
+
+async def test_admins_add_manual_progress_with_a_reason(deps: dict[str, Any]) -> None:
+    deps["players"].get_many.return_value = {HAL: player(HAL, SA, "Holy Hal")}
+    payload = ProgressAdjustmentCreate(
+        position=4, progress=0.3, player_id=str(HAL), reason="  ToB completion  "
+    )
+
+    added = await deps["service"].add_adjustment(str(EVENT_ID), str(SA), payload, ADMIN)
+
+    stored = deps["adjustments"].insert.await_args.args[0]
+    assert (stored["position"], stored["progress"], stored["player_id"]) == (4, 0.3, HAL)
+    assert stored["reason"] == "ToB completion" and stored["created_by_name"] == "felps_"
+    assert (added.card_name, added.player_name) == ("Tile 4", "Holy Hal")
+
+
+async def test_manual_progress_refuses_completed_tiles_other_teams_and_closed_events(
+    deps: dict[str, Any],
+) -> None:
+    complete = ProgressAdjustmentCreate(position=1, progress=1, reason="x")
+    with pytest.raises(AppException, match="already completed"):
+        await deps["service"].add_adjustment(str(EVENT_ID), str(SA), complete, ADMIN)
+
+    deps["players"].get_many.return_value = {PETE: player(PETE, ZA, "Prayer Pete")}
+    other_team = ProgressAdjustmentCreate(position=4, progress=1, player_id=str(PETE), reason="x")
+    with pytest.raises(AppException, match="isn't on this team"):
+        await deps["service"].add_adjustment(str(EVENT_ID), str(SA), other_team, ADMIN)
+
+    deps["events"].get.return_value = {**deps["events"].get.return_value, "status": "finished"}
+    with pytest.raises(AppException, match="while the event is active"):
+        await deps["service"].add_adjustment(
+            str(EVENT_ID),
+            str(SA),
+            ProgressAdjustmentCreate(position=4, progress=1, reason="x"),
+            ADMIN,
+        )
+    deps["adjustments"].insert.assert_not_awaited()
+
+
+async def test_removing_manual_progress_stops_it_counting(deps: dict[str, Any]) -> None:
+    added = adjustment(SA, 4, 2, None)
+    deps["adjustments"].get.return_value = added
+    deps["adjustments"].remove.return_value = {**added, "removed_at": datetime.now(UTC)}
+
+    removed = await deps["service"].remove_adjustment(str(added["_id"]), ADMIN)
+
+    deps["adjustments"].remove.assert_awaited_once_with(added["_id"], ADMIN.id)
+    assert removed.id == str(added["_id"])
+    deps["adjustments"].get.return_value = {**added, "removed_at": datetime.now(UTC)}
+    with pytest.raises(NotFoundError):
+        await deps["service"].remove_adjustment(str(added["_id"]), ADMIN)

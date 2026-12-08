@@ -2,10 +2,12 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request
 
+from app.modules.audit.decorator import audited
 from app.modules.auth.dependencies import AdminDependency, UserDependency
 from app.modules.boards.repository import BoardRepository
 from app.modules.events.repository import EventRepository
 from app.modules.players.repository import PlayerRepository
+from app.modules.scoring.adjustment_repository import AdjustmentRepository
 from app.modules.scoring.estimate_service import (
     EhbRate,
     EstimatePreview,
@@ -15,6 +17,8 @@ from app.modules.scoring.estimate_service import (
 from app.modules.scoring.estimates import Estimate
 from app.modules.scoring.schemas import (
     PodiumResponse,
+    ProgressAdjustmentCreate,
+    ProgressAdjustmentResponse,
     RankingResponse,
     TeamHomeResponse,
     TeamScoreResponse,
@@ -35,6 +39,7 @@ async def get_scoring_service(request: Request) -> ScoringService:
         TeamRepository(database),
         PlayerRepository(database),
         SubmissionRepository(database),
+        AdjustmentRepository(database),
     )
 
 
@@ -66,6 +71,41 @@ async def team_score(
     event_id: str, team_id: str, admin: AdminDependency, service: ScoringServiceDependency
 ) -> TeamScoreResponse:
     return await service.team_score(event_id, team_id)
+
+
+@admin_router.get(
+    "/events/{event_id}/teams/{team_id}/adjustments",
+    response_model=list[ProgressAdjustmentResponse],
+)
+async def team_adjustments(
+    event_id: str, team_id: str, admin: AdminDependency, service: ScoringServiceDependency
+) -> list[ProgressAdjustmentResponse]:
+    return await service.adjustments(event_id, team_id)
+
+
+@admin_router.post(
+    "/events/{event_id}/teams/{team_id}/adjustments",
+    response_model=ProgressAdjustmentResponse,
+    status_code=201,
+)
+@audited("submission.progress_added")
+async def add_adjustment(
+    event_id: str,
+    team_id: str,
+    payload: ProgressAdjustmentCreate,
+    admin: AdminDependency,
+    service: ScoringServiceDependency,
+) -> ProgressAdjustmentResponse:
+    """Feature 114: progress checked outside the site, e.g. raid completions."""
+    return await service.add_adjustment(event_id, team_id, payload, admin)
+
+
+@admin_router.post("/adjustments/{adjustment_id}/remove", response_model=ProgressAdjustmentResponse)
+@audited("submission.progress_removed", resource_id="adjustment_id")
+async def remove_adjustment(
+    adjustment_id: str, admin: AdminDependency, service: ScoringServiceDependency
+) -> ProgressAdjustmentResponse:
+    return await service.remove_adjustment(adjustment_id, admin)
 
 
 @admin_router.get("/events/{event_id}/ranking", response_model=RankingResponse)

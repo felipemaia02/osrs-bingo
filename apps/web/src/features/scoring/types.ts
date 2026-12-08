@@ -122,3 +122,24 @@ export interface Podium {
   final: boolean
   teams: PodiumTeam[]
 }
+
+/** Progress an admin added to a team's tile by hand (feature 114). */
+export interface ProgressAdjustment {
+  id: string
+  team_id: string
+  position: number
+  card_name: string
+  progress: number
+  player_id: string | null
+  player_name: string | null
+  reason: string
+  created_by_name: string
+  created_at: string
+}
+
+export interface ProgressAdjustmentPayload {
+  position: number
+  progress: number
+  player_id: string | null
+  reason: string
+}

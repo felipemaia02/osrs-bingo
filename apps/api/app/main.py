@@ -50,6 +50,7 @@ from app.modules.players.router import bot_roster_router
 from app.modules.players.router import router as players_router
 from app.modules.profiles.router import router as profile_router
 from app.modules.profiles.wom import WomClient
+from app.modules.scoring.adjustment_repository import AdjustmentRepository
 from app.modules.scoring.router import admin_router as admin_scoring_router
 from app.modules.scoring.router import player_router as scoring_router
 from app.modules.scoring.service import ScoringService
@@ -83,7 +84,14 @@ def start_droptracker(database: Any) -> DropTrackerPoller | None:
     service = DropTrackerService(drops, DropTrackerClient(settings), settings)
     events, players = EventRepository(database), PlayerRepository(database)
     boards, submissions = BoardRepository(database), SubmissionRepository(database)
-    scoring = ScoringService(events, boards, TeamRepository(database), players, submissions)
+    scoring = ScoringService(
+        events,
+        boards,
+        TeamRepository(database),
+        players,
+        submissions,
+        AdjustmentRepository(database),
+    )
     bingo = (
         DropTrackerBingo(drops, events, players, boards, submissions, scoring)
         if settings.droptracker_bingo_enabled

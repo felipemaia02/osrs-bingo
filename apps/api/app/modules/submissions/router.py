@@ -14,6 +14,7 @@ from app.modules.boards.schemas import MAX_BOARD_POSITIONS
 from app.modules.bots.dependencies import BotCallerDependency, RequiredBotDependency
 from app.modules.events.repository import EventRepository
 from app.modules.players.repository import PlayerRepository
+from app.modules.scoring.adjustment_repository import AdjustmentRepository
 from app.modules.submissions.repository import SubmissionRepository
 from app.modules.submissions.schemas import (
     NOTE_MAX_LENGTH,
@@ -54,6 +55,7 @@ async def get_submission_service(request: Request) -> SubmissionService:
         BoardRepository(database),
         storage,
         settings,
+        AdjustmentRepository(database),
     )
 
 

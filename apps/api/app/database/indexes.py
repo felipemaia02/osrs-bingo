@@ -24,6 +24,11 @@ class IndexManager:
         ),
         ("events", [("status", 1), ("created_at", -1)], {"name": "events_status_created_at"}),
         (
+            "progress_adjustments",
+            [("event_id", 1), ("team_id", 1), ("_id", -1)],
+            {"name": "progress_adjustments_event_team"},
+        ),
+        (
             "teams",
             [("event_id", 1), ("normalized_name", 1)],
             {"name": "teams_event_normalized_name_unique", "unique": True},

@@ -1265,6 +1265,25 @@
       "open": "Ver board",
       "openFor": "Ver board do {{team}}",
       "column": "Board"
+    },
+    "adjust": {
+      "title": "Progresso manual",
+      "hint": "Progresso conferido fora do site, como conclusões de raid. Conta como um drop aceito e fica registrado.",
+      "progress": "Progresso",
+      "player": "Creditar a",
+      "nobody": "Ninguém (só o time)",
+      "reason": "Motivo",
+      "reasonPlaceholder": "ex.: 3 conclusões de ToB, conferidas no DropTracker",
+      "add": "Adicionar progresso",
+      "added": "Progresso adicionado.",
+      "removed": "Progresso removido.",
+      "remove": "Remover este progresso",
+      "by": "Adicionado por {{name}} · {{when}}",
+      "errors": {
+        "complete": "Este time já completou este tile.",
+        "player": "Esse jogador não está neste time.",
+        "closed": "O progresso só pode ser alterado com o evento ativo."
+      }
     }
   },
   "profile": {
@@ -1886,7 +1905,9 @@
         "rejected": "Envio recusado",
         "reverted": "Envio revertido",
         "screenshot_added": "Print adicionado",
-        "rejection_reverted": "Rejeição desfeita"
+        "rejection_reverted": "Rejeição desfeita",
+        "progress_added": "Progresso manual adicionado",
+        "progress_removed": "Progresso manual removido"
       },
       "admin": {
         "role_changed": "Acesso de admin alterado"

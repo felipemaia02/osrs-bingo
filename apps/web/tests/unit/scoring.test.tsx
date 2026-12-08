@@ -14,6 +14,7 @@ import {
 import { AdminEventsPage } from '../../src/features/events/pages/AdminEventsPage'
 import type { BingoEvent } from '../../src/features/events/types'
 import {
+  addAdjustment,
   fetchOwnTeamScore,
   fetchRanking,
   fetchTeamScore,
@@ -640,9 +641,34 @@ describe('private ranking', () => {
     expect(await within(dialog).findByText('3/9')).toBeInTheDocument()
     const grid = within(dialog).getByRole('region', { name: '3 by 3 board' })
     await user.click(within(grid).getByRole('button', { name: /^Hydra,/ }))
-    expect(within(dialog).getByRole('complementary', { name: 'Tile detail' })).toHaveTextContent(
-      'Team progress: 6 of 8',
-    )
+    const detail = within(dialog).getByRole('complementary', { name: 'Tile detail' })
+    expect(detail).toHaveTextContent('Team progress: 6 of 8')
+
+    // 114: an admin adds progress checked outside the site, credited to a player.
+    vi.mocked(addAdjustment).mockResolvedValue({
+      id: 'adj-1',
+      team_id: 'sa',
+      position: 4,
+      card_name: 'Hydra',
+      progress: 0.3,
+      player_id: 'p1',
+      player_name: 'felps_',
+      reason: 'ToB completion',
+      created_by_name: 'felps_',
+      created_at: '2026-10-23T12:00:00Z',
+    })
+    const manual = within(detail).getByRole('region', { name: 'Manual progress' })
+    await user.type(within(manual).getByLabelText('Progress'), '0.3')
+    await user.selectOptions(within(manual).getByLabelText('Credit to'), 'p1')
+    await user.type(within(manual).getByLabelText('Reason'), 'ToB completion')
+    await user.click(within(manual).getByRole('button', { name: 'Add progress' }))
+    await waitFor(() => expect(addAdjustment).toHaveBeenCalledOnce())
+    expect(vi.mocked(addAdjustment).mock.calls[0][0]).toEqual({
+      eventId: EVENT.id,
+      teamId: 'sa',
+      payload: { position: 4, progress: 0.3, player_id: 'p1', reason: 'ToB completion' },
+    })
+    expect(await within(manual).findByRole('status')).toHaveTextContent('Progress added.')
 
     await user.click(within(dialog).getByRole('button', { name: 'Zamorak' }))
     expect(await screen.findByRole('dialog', { name: 'Zamorak board' })).toBeInTheDocument()

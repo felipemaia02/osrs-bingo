@@ -124,6 +124,9 @@ vi.mock('../src/features/scoring/api/scoringApi', () => ({
   fetchOwnTeamScore: vi.fn().mockRejectedValue(new Error('Not on a team')),
   fetchRanking: vi.fn(),
   fetchTeamScore: vi.fn(),
+  fetchAdjustments: vi.fn().mockResolvedValue([]),
+  addAdjustment: vi.fn(),
+  removeAdjustment: vi.fn(),
   // Default: no event finished in the last 7 days (071).
   fetchPodium: vi.fn().mockRejectedValue(new Error('No podium')),
 }))

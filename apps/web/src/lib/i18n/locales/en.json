@@ -1267,6 +1267,25 @@
       "open": "View board",
       "openFor": "View {{team}} board",
       "column": "Board"
+    },
+    "adjust": {
+      "title": "Manual progress",
+      "hint": "Progress checked outside the site, like raid completions. It counts like an accepted drop and is logged.",
+      "progress": "Progress",
+      "player": "Credit to",
+      "nobody": "Nobody (team only)",
+      "reason": "Reason",
+      "reasonPlaceholder": "e.g. 3 ToB completions, checked on DropTracker",
+      "add": "Add progress",
+      "added": "Progress added.",
+      "removed": "Progress removed.",
+      "remove": "Remove this progress",
+      "by": "Added by {{name}} · {{when}}",
+      "errors": {
+        "complete": "This team already completed this tile.",
+        "player": "That player isn't on this team.",
+        "closed": "Progress can only be changed while the event is active."
+      }
     }
   },
   "profile": {
@@ -1888,7 +1907,9 @@
         "rejected": "Submission rejected",
         "reverted": "Submission reverted",
         "screenshot_added": "Screenshot added",
-        "rejection_reverted": "Rejection undone"
+        "rejection_reverted": "Rejection undone",
+        "progress_added": "Manual progress added",
+        "progress_removed": "Manual progress removed"
       },
       "admin": {
         "role_changed": "Admin access changed"

@@ -1,5 +1,13 @@
-import { useQueries, useQuery } from '@tanstack/react-query'
-import { fetchOwnTeamScore, fetchPodium, fetchRanking, fetchTeamScore } from '../api/scoringApi'
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  addAdjustment,
+  fetchAdjustments,
+  fetchOwnTeamScore,
+  fetchPodium,
+  fetchRanking,
+  fetchTeamScore,
+  removeAdjustment,
+} from '../api/scoringApi'
 
 const SCORING_KEY = ['scoring'] as const
 
@@ -47,4 +55,22 @@ export function useRanking(eventId: string | null) {
     queryFn: () => fetchRanking(eventId!),
     enabled: Boolean(eventId),
   })
+}
+
+/** A team's manual progress (feature 114). */
+export function useAdjustments(eventId: string, teamId: string) {
+  return useQuery({
+    queryKey: [...SCORING_KEY, 'adjustments', eventId, teamId],
+    queryFn: () => fetchAdjustments(eventId, teamId),
+  })
+}
+
+/** Adding or removing manual progress moves scores, ranking and the list: all refresh. */
+export function useAdjustmentActions() {
+  const client = useQueryClient()
+  const refresh = () => client.invalidateQueries({ queryKey: SCORING_KEY })
+  return {
+    add: useMutation({ mutationFn: addAdjustment, onSuccess: refresh }),
+    remove: useMutation({ mutationFn: removeAdjustment, onSuccess: refresh }),
+  }
 }

@@ -18,6 +18,7 @@ from app.modules.events.schemas import EventStatus
 from app.modules.players.models import PlayerDocument
 from app.modules.players.repository import PlayerRepository
 from app.modules.players.schemas import ParticipantRole, RegistrationStatus
+from app.modules.scoring.adjustment_repository import AdjustmentRepository
 from app.modules.scoring.service import ScoringService
 from app.modules.submissions.duplicates import (
     automatic_twin,
@@ -113,7 +114,9 @@ class SubmissionService:
         boards: BoardRepository,
         storage: ScreenshotStorage,
         settings: Settings,
+        adjustments: AdjustmentRepository | None = None,
     ) -> None:
+        self._adjustments = adjustments
         self._submissions = submissions
         self._events = events
         self._players = players
@@ -823,7 +826,12 @@ class SubmissionService:
 
     def _scoring(self) -> ScoringService:
         return ScoringService(
-            self._events, self._boards, self._teams, self._players, self._submissions
+            self._events,
+            self._boards,
+            self._teams,
+            self._players,
+            self._submissions,
+            self._adjustments,
         )
 
     async def _board_position(self, event_id: str, position: int) -> dict[str, Any]:

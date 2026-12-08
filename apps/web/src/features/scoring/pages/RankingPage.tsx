@@ -239,6 +239,8 @@ export function RankingPage() {
         <TeamBoardModal
           eventId={ranking.data.event_id}
           teams={ranking.data.teams}
+          players={ranking.data.players}
+          active={ranking.data.event_status === 'active'}
           initialTeamId={boardTeamId}
           onClose={() => setBoardTeamId(null)}
         />

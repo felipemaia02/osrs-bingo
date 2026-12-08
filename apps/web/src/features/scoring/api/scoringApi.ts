@@ -1,5 +1,11 @@
 import { apiClient } from '../../../lib/api'
-import type { Podium, Ranking, TeamScore } from '../types'
+import type {
+  Podium,
+  ProgressAdjustment,
+  ProgressAdjustmentPayload,
+  Ranking,
+  TeamScore,
+} from '../types'
 
 export async function fetchOwnTeamScore(eventId: string): Promise<TeamScore> {
   return (await apiClient.get<TeamScore>(`/events/${eventId}/score/me`)).data
@@ -17,4 +23,38 @@ export async function fetchPodium(eventId: string): Promise<Podium> {
 
 export async function fetchRanking(eventId: string): Promise<Ranking> {
   return (await apiClient.get<Ranking>(`/admin/events/${eventId}/ranking`)).data
+}
+
+/** A team's manual progress, newest first (feature 114). */
+export async function fetchAdjustments(
+  eventId: string,
+  teamId: string,
+): Promise<ProgressAdjustment[]> {
+  return (
+    await apiClient.get<ProgressAdjustment[]>(
+      `/admin/events/${eventId}/teams/${teamId}/adjustments`,
+    )
+  ).data
+}
+
+export async function addAdjustment({
+  eventId,
+  teamId,
+  payload,
+}: {
+  eventId: string
+  teamId: string
+  payload: ProgressAdjustmentPayload
+}): Promise<ProgressAdjustment> {
+  return (
+    await apiClient.post<ProgressAdjustment>(
+      `/admin/events/${eventId}/teams/${teamId}/adjustments`,
+      payload,
+    )
+  ).data
+}
+
+export async function removeAdjustment(adjustmentId: string): Promise<ProgressAdjustment> {
+  return (await apiClient.post<ProgressAdjustment>(`/admin/adjustments/${adjustmentId}/remove`))
+    .data
 }
