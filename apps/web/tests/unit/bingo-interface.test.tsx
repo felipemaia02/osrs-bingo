@@ -65,6 +65,7 @@ const SPECIAL: Record<number, Partial<BoardCardSnapshot>> = {
       drop('Jar of Stone', 3),
     ],
     rule_note: 'Any Slayer master task counts.',
+    rules: 'Only kills inside the event.\nOne drop counts once.',
     requires_preverification: true,
   },
   2: {
@@ -364,6 +365,10 @@ describe('Board v2', () => {
       )
       // 096: the description replaces the rule sentence.
       expect(panel).not.toHaveTextContent('Completes when progress reaches 8.')
+      // 113: the rules get their own box.
+      expect(within(panel).getByRole('region', { name: 'Rules' })).toHaveTextContent(
+        'Only kills inside the event.',
+      )
       expect(panel).toHaveTextContent(
         "You're not in this event, so there's no team progress to show.",
       )

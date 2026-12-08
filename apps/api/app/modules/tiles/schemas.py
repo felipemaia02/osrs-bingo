@@ -198,6 +198,8 @@ class CardRevisionFields(BaseModel):
     artwork: CardArtwork | None = None
     fallback_image_accepted: bool = False
     rule_note: str | None = Field(default=None, max_length=2000)
+    # Feature 113: the tile's own rules, shown apart from the description when written.
+    rules: str | None = Field(default=None, max_length=2000)
     # Players must have an accepted pre-verification before drops of this card count.
     requires_preverification: bool = False
     # Feature 088: in the bonus row, drops accepted on other tiles also count here.
@@ -211,6 +213,15 @@ class CardRevisionFields(BaseModel):
     @classmethod
     def unique_categories(cls, values: list[CardCategory]) -> list[CardCategory]:
         return sorted(set(values))
+
+    @field_validator("rules")
+    @classmethod
+    def keep_rule_lines(cls, value: str | None) -> str | None:
+        """Rules read as a list: line breaks stay, extra spaces and blank edges go."""
+        if value is None:
+            return None
+        lines = [" ".join(line.split()) for line in value.splitlines()]
+        return "\n".join(lines).strip() or None
 
     @field_validator("name", "description", "rule_note")
     @classmethod

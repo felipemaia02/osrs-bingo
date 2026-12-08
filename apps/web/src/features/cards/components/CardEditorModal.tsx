@@ -30,14 +30,27 @@ import {
 
 const FIELD = `${FIELD_CLASS} font-normal`
 const TEXTAREA = `${FIELD} resize-y py-2`
+// The API's limit for a tile's rules (feature 113).
+const RULES_MAX_LENGTH = 2000
 
-function Field({ label, wide, children }: { label: string; wide?: boolean; children: ReactNode }) {
+function Field({
+  label,
+  hint,
+  wide,
+  children,
+}: {
+  label: string
+  hint?: string
+  wide?: boolean
+  children: ReactNode
+}) {
   return (
     <label
       className={`flex flex-col gap-1 text-[13px] font-semibold ${wide ? 'md:col-span-2' : ''}`}
     >
       {label}
       {children}
+      {hint && <span className="text-xs font-normal text-rs-muted">{hint}</span>}
     </label>
   )
 }
@@ -174,6 +187,14 @@ export function CardEditorModal({ card, onSaved, onClose }: CardEditorModalProps
             <textarea
               value={form.description}
               onChange={(event) => update('description', event.target.value)}
+              className={TEXTAREA}
+            />
+          </Field>
+          <Field label={t('cards.form.rules')} hint={t('cards.form.rulesHint')} wide>
+            <textarea
+              value={form.rules}
+              maxLength={RULES_MAX_LENGTH}
+              onChange={(event) => update('rules', event.target.value)}
               className={TEXTAREA}
             />
           </Field>

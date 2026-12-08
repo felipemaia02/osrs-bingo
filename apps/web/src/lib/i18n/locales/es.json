@@ -103,7 +103,8 @@
       "previous": "Casilla anterior",
       "next": "Siguiente casilla",
       "closeTile": "Cerrar casilla",
-      "updated": "Actualizada el {{date}}: {{reason}}"
+      "updated": "Actualizada el {{date}}: {{reason}}",
+      "rules": "Reglas"
     },
     "rowSummary": {
       "some": "{{count}} de {{total}} coinciden con la búsqueda",
@@ -617,7 +618,9 @@
       "collectsBoardDropsHint": "Solo en la fila bonus: un drop aceptado en otra casilla también cuenta aquí cuando esta carta tiene el mismo ítem (mascotas, megararos). El jugador lo envía una sola vez.",
       "preverificationNote": "Instrucciones de la preverificación",
       "preverificationNotePlaceholder": "p. ej. Haz una captura de tu KC de Theatre of Blood antes de tu primera raid del evento.",
-      "categories": "Categorías"
+      "categories": "Categorías",
+      "rules": "Reglas (opcional)",
+      "rulesHint": "Se muestra como un recuadro propio en la casilla, solo si está escrito. Una regla por línea se lee mejor."
     },
     "feedback": {
       "created": "Tarjeta creada.",

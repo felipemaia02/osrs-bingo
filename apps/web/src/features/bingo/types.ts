@@ -45,6 +45,8 @@ export interface Tile {
   /** The card's description, shown in the tile panel (feature 096). */
   description: string | null
   ruleNote: string | null
+  /** The tile's own rules box, only when written (feature 113). */
+  rules: string | null
   requiresPreverification: boolean
   /** Only for players who can submit, on tiles that need a pre-verification (062). */
   preverification?: PreverificationState

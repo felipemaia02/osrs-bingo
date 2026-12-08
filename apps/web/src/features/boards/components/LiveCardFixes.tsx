@@ -149,6 +149,7 @@ type ComparedCard = Pick<
   | 'difficulty'
   | 'drops'
   | 'description'
+  | 'rules'
   | 'categories'
   | 'kills_per_hour'
   | 'requires_preverification'
@@ -197,6 +198,7 @@ function comparison(before: ComparedCard, after: ComparedCard, t: TFunction): Ro
       t(card.requires_preverification ? 'boards.live.required' : 'boards.live.notRequired'),
     ),
     row(t('cards.form.description'), (card) => card.description ?? EMPTY),
+    row(t('cards.form.rules'), (card) => card.rules ?? EMPTY),
   ]
 }
 

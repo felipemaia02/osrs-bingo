@@ -103,7 +103,8 @@
       "previous": "Previous tile",
       "next": "Next tile",
       "closeTile": "Close tile",
-      "updated": "Updated {{date}}: {{reason}}"
+      "updated": "Updated {{date}}: {{reason}}",
+      "rules": "Rules"
     },
     "rowSummary": {
       "some": "{{count}} of {{total}} match the search",
@@ -617,7 +618,9 @@
       "collectsBoardDropsHint": "Only in the bonus row: a drop accepted on another tile also counts here when this card lists the same item (pets, megarares). Players submit it once.",
       "preverificationNote": "Pre-verification instructions",
       "preverificationNotePlaceholder": "e.g. Screenshot your Theatre of Blood KC before your first raid of the event.",
-      "categories": "Categories"
+      "categories": "Categories",
+      "rules": "Rules (optional)",
+      "rulesHint": "Shown as its own box on the tile, only when written. One rule per line reads best."
     },
     "feedback": {
       "created": "Card created.",

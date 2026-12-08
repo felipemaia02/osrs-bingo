@@ -37,6 +37,7 @@ export function boardToTiles(
       drops: card.drops,
       description: card.description,
       ruleNote: card.rule_note,
+      rules: card.rules ?? null,
       requiresPreverification: card.requires_preverification ?? false,
       preverification:
         preverifications && card.requires_preverification

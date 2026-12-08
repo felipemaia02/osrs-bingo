@@ -90,6 +90,7 @@ class BoardCardSnapshot(BaseModel):
     artwork: CardArtwork | None = None
     fallback_image_accepted: bool
     rule_note: str | None
+    rules: str | None = None
     provenance: CardProvenance
     requires_preverification: bool = False
     collects_board_drops: bool = False

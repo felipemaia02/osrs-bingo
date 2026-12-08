@@ -43,6 +43,7 @@ export interface CardForm {
   /** Clan artwork (feature 041); shown instead of the Wiki image when set. */
   artwork: CardArtwork | null
   ruleNote: string
+  rules: string
   requiresPreverification: boolean
   /** Feature 088: in the bonus row, drops accepted on other tiles also count here. */
   collectsBoardDrops: boolean
@@ -93,6 +94,7 @@ export function emptyForm(): CardForm {
     wikiImage: null,
     artwork: null,
     ruleNote: '',
+    rules: '',
     requiresPreverification: false,
     collectsBoardDrops: false,
     categories: [],
@@ -189,6 +191,7 @@ export function cardToForm(card: CardSummary): CardForm {
     wikiImage: revision.wiki_image,
     artwork: revision.artwork ?? null,
     ruleNote: revision.rule_note ?? '',
+    rules: revision.rules ?? '',
     requiresPreverification: revision.requires_preverification ?? false,
     collectsBoardDrops: revision.collects_board_drops ?? false,
     categories: revision.categories ?? [],
@@ -284,6 +287,7 @@ export function toRevisionPayload(form: CardForm): CardRevisionPayload | null {
     artwork: form.artwork,
     fallback_image_accepted: !form.wikiImage && !form.artwork,
     rule_note: form.ruleNote || null,
+    rules: form.rules.trim() || null,
     requires_preverification: form.requiresPreverification,
     collects_board_drops: form.collectsBoardDrops,
     categories: form.categories,

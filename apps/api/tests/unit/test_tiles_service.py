@@ -127,6 +127,14 @@ def test_preverification_needs_instructions_in_the_note() -> None:
     assert card.rule_note == "Screenshot your ToB KC"
 
 
+def test_rules_keep_their_lines_and_stay_optional() -> None:
+    """113: the tile's rules, apart from the description; blank means none."""
+    card = card_payload(rules="  Only kills inside the event  \n\n  One drop counts once ")
+    assert card.rules == "Only kills inside the event\n\nOne drop counts once"
+    assert card_payload(rules="   ").rules is None
+    assert card_payload().rules is None
+
+
 def test_stored_revisions_without_instructions_still_load() -> None:
     from app.modules.tiles.schemas import CardRevisionResponse
 

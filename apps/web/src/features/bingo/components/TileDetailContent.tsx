@@ -79,6 +79,15 @@ export function TileDetailContent({
             />
           )}
         </p>
+        {tile.rules && (
+          <section
+            aria-label={t('board.panel.rules')}
+            className="flex flex-col gap-1 rounded-[3px] border border-rs-border/60 bg-rs-inset px-3 py-2.5 text-[13px]"
+          >
+            <strong className="text-rs-gold-bright">{t('board.panel.rules')}</strong>
+            <p className="m-0 whitespace-pre-line">{tile.rules}</p>
+          </section>
+        )}
         {tile.collectsBoardDrops && (
           <p className="m-0 text-[13px] text-rs-muted">{t('board.panel.collectsBoardDrops')}</p>
         )}

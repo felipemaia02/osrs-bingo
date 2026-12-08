@@ -68,6 +68,12 @@ export function CardDetailPanel({ card, onClose }: CardDetailPanelProps) {
             {card.revision.description && (
               <p className="m-0 text-sm text-rs-muted">{card.revision.description}</p>
             )}
+            {card.revision.rules && (
+              <div className="flex flex-col gap-1 text-sm">
+                <strong>{t('board.panel.rules')}</strong>
+                <p className="m-0 whitespace-pre-line">{card.revision.rules}</p>
+              </div>
+            )}
             <CardRuleDetails card={card.revision} />
             <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-t border-rs-border/45 pt-3 text-[13px]">
               <dt className="text-rs-muted">{t('cards.panel.revision')}</dt>

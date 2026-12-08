@@ -103,7 +103,8 @@
       "previous": "Card anterior",
       "next": "Próximo card",
       "closeTile": "Fechar card",
-      "updated": "Atualizado em {{date}}: {{reason}}"
+      "updated": "Atualizado em {{date}}: {{reason}}",
+      "rules": "Regras"
     },
     "rowSummary": {
       "some": "{{count}} de {{total}} correspondem à busca",
@@ -617,7 +618,9 @@
       "collectsBoardDropsHint": "Só na linha bônus: um drop aceito em outro tile também conta aqui quando este card tem o mesmo item (pets, megarares). O jogador envia uma vez só.",
       "preverificationNote": "Instruções da pré-verificação",
       "preverificationNotePlaceholder": "ex.: Tire um print do seu KC de Theatre of Blood antes da primeira raid do evento.",
-      "categories": "Categorias"
+      "categories": "Categorias",
+      "rules": "Regras (opcional)",
+      "rulesHint": "Aparece como um quadro próprio no tile, só quando preenchido. Uma regra por linha fica mais fácil de ler."
     },
     "feedback": {
       "created": "Card criado.",

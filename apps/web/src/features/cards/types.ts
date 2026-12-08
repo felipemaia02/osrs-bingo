@@ -121,6 +121,8 @@ export interface CardRevision {
   artwork?: CardArtwork | null
   fallback_image_accepted: boolean
   rule_note: string | null
+  /** The tile's own rules, shown apart from the description when written (feature 113). */
+  rules?: string | null
   requires_preverification?: boolean
   collects_board_drops?: boolean
   categories?: CardCategory[]
@@ -161,6 +163,8 @@ export interface CardRevisionPayload {
   artwork: CardArtwork | null
   fallback_image_accepted: boolean
   rule_note: string | null
+  /** The tile's own rules, shown apart from the description when written (feature 113). */
+  rules?: string | null
   requires_preverification: boolean
   collects_board_drops: boolean
   categories: CardCategory[]
