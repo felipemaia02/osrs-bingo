@@ -20,6 +20,7 @@ from app.modules.items.names import normalize_name
 from app.modules.players.models import PlayerDocument
 from app.modules.players.repository import PlayerRepository
 from app.modules.profiles.schemas import normalize_rsn
+from app.modules.scoring.service import ScoringService
 from app.modules.submissions.models import SubmissionDocument
 from app.modules.submissions.repository import SubmissionRepository
 from app.modules.submissions.schemas import SubmissionKind, SubmissionSource, SubmissionStatus
@@ -48,6 +49,10 @@ class Outcome:
     OUTSIDE_WINDOW = "outside_window"
     # Confirmed a drop the player had already sent by hand (feature 102).
     CONFIRMED_MANUAL = "confirmed_manual"
+    # Feature 111: the team already completed every tile it fits.
+    TILE_COMPLETE = "tile_complete"
+    # Feature 111: received before the player sent the card's pre-verification.
+    BEFORE_PREVERIFICATION = "before_preverification"
 
 
 # Whether a fetched drop is worth storing (feature 094).
@@ -62,6 +67,30 @@ def keep_nothing(_drop: dict[str, Any]) -> bool:
 class CardMatch:
     slot: dict[str, Any]
     drop: dict[str, Any]
+
+
+def _utc(moment: datetime) -> datetime:
+    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
+
+
+@dataclass(frozen=True)
+class OpenTiles:
+    """What keeps a drop off a tile during one run (feature 111)."""
+
+    # (team ID, position) of the tiles a team has completed.
+    completed: set[tuple[str, int]]
+    # When each (player, position) sent its pre-verification: the starting point.
+    preverified_at: dict[tuple[ObjectId, int], datetime]
+
+    def refusal(self, match: CardMatch, player: PlayerDocument, received: datetime) -> str | None:
+        position = match.slot["position"]
+        if (str(player["team_id"]), position) in self.completed:
+            return Outcome.TILE_COMPLETE
+        if match.slot["card"].get("requires_preverification"):
+            sent = self.preverified_at.get((player["_id"], position))
+            if sent is None or received < _utc(sent):
+                return Outcome.BEFORE_PREVERIFICATION
+        return None
 
 
 class CardIndex:
@@ -129,12 +158,15 @@ class DropTrackerBingo:
         players: PlayerRepository,
         boards: BoardRepository,
         submissions: SubmissionRepository,
+        scoring: ScoringService | None = None,
     ) -> None:
         self._drops = drops
         self._events = events
         self._players = players
         self._boards = boards
         self._submissions = submissions
+        # Feature 111: completed tiles take no more drops.
+        self._scoring = scoring
 
     async def relevance(self) -> DropFilter:
         """The drops worth storing (feature 094): received within the active event, from one of
@@ -143,11 +175,11 @@ class DropTrackerBingo:
         if context is None:
             return keep_nothing
         event, players, cards = context
-        start, end = self._utc(event["start_at"]), self._utc(event["end_at"])
+        start, end = _utc(event["start_at"]), _utc(event["end_at"])
 
         def keeps(drop: dict[str, Any]) -> bool:
             return (
-                start <= self._utc(drop["received_at"]) <= end
+                start <= _utc(drop["received_at"]) <= end
                 and normalize_rsn(drop["player_name"]) in players
                 and bool(cards.lookup(drop))
             )
@@ -186,11 +218,18 @@ class DropTrackerBingo:
         if outside:
             counts[Outcome.OUTSIDE_WINDOW] = outside
         pending = await self._drops.unprocessed(BATCH_SIZE, event["start_at"], event["end_at"])
+        tiles = await self._open_tiles(event) if pending else OpenTiles(set(), {})
         for drop in pending:
-            outcome = await self._process(drop, event, players, cards)
+            outcome = await self._process(drop, event, players, cards, tiles)
             counts[outcome] = counts.get(outcome, 0) + 1
             await self._drops.mark(drop["drop_id"], outcome, event["_id"])
         return counts
+
+    async def _open_tiles(self, event: EventDocument) -> OpenTiles:
+        completed = (
+            await self._scoring.completed_tiles(str(event["_id"])) if self._scoring else set()
+        )
+        return OpenTiles(completed, await self._submissions.preverifications_sent(event["_id"]))
 
     async def _process(
         self,
@@ -198,19 +237,27 @@ class DropTrackerBingo:
         event: EventDocument,
         players: dict[str, PlayerDocument],
         cards: "CardIndex",
+        tiles: OpenTiles,
     ) -> str:
-        received = self._utc(drop["received_at"])
-        if not self._utc(event["start_at"]) <= received <= self._utc(event["end_at"]):
+        received = _utc(drop["received_at"])
+        if not _utc(event["start_at"]) <= received <= _utc(event["end_at"]):
             return Outcome.OUTSIDE_WINDOW
         player = players.get(normalize_rsn(drop["player_name"]))
         if player is None:
             return Outcome.NOT_IN_EVENT
         joined = player.get("team_assigned_at")
-        if joined is not None and received < self._utc(joined):
+        if joined is not None and received < _utc(joined):
             return Outcome.BEFORE_TEAM
-        matches = self._choose(cards.lookup(drop), drop)
-        if not matches:
+        found = cards.lookup(drop)
+        if not found:
             return Outcome.NO_CARD
+        refusals = [tiles.refusal(match, player, received) for match in found]
+        open_matches = [
+            match for match, refusal in zip(found, refusals, strict=True) if not refusal
+        ]
+        if not open_matches:
+            return next(refusal for refusal in refusals if refusal)
+        matches = self._choose(open_matches, drop)
         created = confirmed = 0
         for group in self._groups(matches):
             if await self._confirm_any(drop, player, group, received):
@@ -263,9 +310,7 @@ class DropTrackerBingo:
             received - CLOCK_TOLERANCE,
             received + MANUAL_CONFIRM_WINDOW,
         )
-        nearest = sorted(
-            candidates, key=lambda item: abs(self._utc(item["submitted_at"]) - received)
-        )
+        nearest = sorted(candidates, key=lambda item: abs(_utc(item["submitted_at"]) - received))
         for candidate in nearest:
             if await self._submissions.confirm_with_droptracker(
                 candidate["_id"], int(drop["drop_id"]), received, drop.get("image_url")
@@ -347,7 +392,3 @@ class DropTrackerBingo:
                 {"position": item.slot["position"], "drop_key": item.drop["key"]} for item in group
             ]
         return document
-
-    @staticmethod
-    def _utc(moment: datetime) -> datetime:
-        return moment if moment.tzinfo else moment.replace(tzinfo=UTC)

@@ -8,9 +8,9 @@ from app.modules.scoring.engine import (
     Tile,
     closest_lines,
     competition_positions,
+    completed_tiles,
     contributions,
     decimal,
-    drop_points,
     drop_shares,
     max_total,
     same_item,
@@ -118,15 +118,26 @@ def test_events_without_rules_award_no_line_bonus() -> None:
     assert score.completed_rows == [1] and score.row_points == 0 and score.total == 30
 
 
-def test_contribution_keeps_counting_after_completion_and_stays_exact() -> None:
+def test_contribution_stops_once_the_tile_is_complete_and_stays_exact() -> None:
+    """112: drops after completion add nothing; the shares add up to the tile's points."""
     tiles = grid(3, score=10, requirement=3)
     drops = [drop(1, player="hal"), drop(1, player="hal"), drop(1, player="pete"), drop(1)]
 
     totals = contributions(tiles, drops)
 
-    assert totals["hal"] == Fraction(20, 3) + Fraction(10, 3)
+    assert totals["hal"] == Fraction(20, 3)
     assert totals["pete"] == Fraction(10, 3)
-    assert sum(totals.values()) == Fraction(40, 3)
+    assert sum(totals.values()) == 10
+
+
+def test_a_drop_counts_only_the_progress_still_missing() -> None:
+    """112, the organizer's example: at 8 of 10, a drop worth 5 adds 2 progress, 2 points."""
+    tiles = grid(3, score=10, requirement=10)
+    drops = [drop(1, player="hal", weight=8), drop(1, player="coffee", weight=5)]
+
+    assert drop_shares(tiles, drops) == [8, 2]
+    assert completed_tiles(tiles, drops) == {(SA, 1)}
+    assert completed_tiles(tiles, drops[:1]) == set()
 
 
 def test_ties_share_the_position_and_skip_the_next() -> None:
@@ -162,13 +173,6 @@ def test_bonus_cards_score_on_their_own_and_never_complete_lines() -> None:
     assert (score.completed_tiles, score.tile_points) == (3, 30)
     assert (score.completed_bonus, score.bonus_points) == (3, 60)
     assert score.total == 30 + 25 + 60
-
-
-def test_drop_points_is_the_contribution_share() -> None:
-    tile = Tile(position=1, row=1, column=1, score=Decimal(10), requirement=Decimal(3))
-    assert drop_points(tile, Decimal(1), 1) == Fraction(10, 3)
-    assert drop_points(tile, Decimal(2), 3) == Fraction(20)
-    assert drop_points(None, Decimal(1), 1) == 0
 
 
 def test_max_total_adds_every_tile_row_and_column_bonus() -> None:

@@ -13,6 +13,7 @@ import { FIELD_CLASS } from '../../../components/ui/fieldClass'
 import { FormModal } from '../../../components/ui/FormModal'
 import { normalizeSearch } from '../../../lib/text/search'
 import type { BoardPosition } from '../../boards/types'
+import { useOwnTeamScore } from '../../scoring/hooks/useScoring'
 import { automaticTwinOf, submissionErrorKey } from '../errors'
 import { useAttachScreenshot, useSubmit } from '../hooks/useSubmissions'
 import { canSendDrops } from '../preverification'
@@ -72,6 +73,11 @@ export function SubmitModal({
     list.scrollTop = chosen.offsetTop - (list.clientHeight - chosen.offsetHeight) / 2
   }, [])
 
+  // Feature 111: a tile the team already completed takes nothing more.
+  const score = useOwnTeamScore(eventId, true)
+  const completed = new Set(
+    (score.data?.tiles ?? []).filter((tile) => tile.complete).map((tile) => tile.position),
+  )
   const slot = positions.find((item) => item.position === position) ?? null
   const requires = Boolean(slot?.card.requires_preverification)
   const gate = slot ? preverification.get(slot.position) : undefined
@@ -178,14 +184,16 @@ export function SubmitModal({
           >
             {cards.map((item) => {
               const selected = item.position === position
+              const done = completed.has(item.position)
               return (
                 <button
                   key={item.position}
                   type="button"
                   role="radio"
                   aria-checked={selected}
+                  disabled={done}
                   onClick={() => choose(item.position)}
-                  className={`flex min-h-12 items-center gap-3 border-b border-rs-border/45 px-3 py-1.5 text-left last:border-b-0 ${
+                  className={`flex min-h-12 items-center gap-3 border-b border-rs-border/45 px-3 py-1.5 text-left last:border-b-0 disabled:cursor-not-allowed disabled:opacity-60 ${
                     selected
                       ? 'bg-rs-raised shadow-[inset_4px_0_0_theme(colors.rs.gold-bright),inset_0_0_0_1px_theme(colors.rs.gold)]'
                       : 'bg-rs-inset'
@@ -211,7 +219,11 @@ export function SubmitModal({
                           })}
                     </span>
                   </span>
-                  {gateLabel(item)}
+                  {done ? (
+                    <Badge tone="success">{t('submissions.form.tileComplete')}</Badge>
+                  ) : (
+                    gateLabel(item)
+                  )}
                   {selected && (
                     <CheckCircleIcon
                       fontSize="small"

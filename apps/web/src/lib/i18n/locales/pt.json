@@ -1007,7 +1007,8 @@
       "screenshotsHint": "PNG, JPEG ou WebP, até 5 MB cada e 25 MB no total. Até {{max}} imagens, um item por envio.",
       "screenshotCount": "{{count}} / {{max}}",
       "previewNumber": "Prévia da screenshot {{number}}",
-      "removeScreenshot": "Remover screenshot {{number}}"
+      "removeScreenshot": "Remover screenshot {{number}}",
+      "tileComplete": "Completo"
     },
     "feedback": {
       "sent": "Enviado. Um administrador vai revisar.",
@@ -1038,7 +1039,8 @@
       "screenshotsTooLarge": "As screenshots devem ter até 25 MB no total.",
       "notRejected": "Só envios rejeitados podem ser aceitos novamente.",
       "revertRejectionClosed": "Envios rejeitados só podem ser aceitos novamente enquanto o evento está ativo.",
-      "preverificationTaken": "O jogador já tem outra pré-verificação pendente ou aceita para este card."
+      "preverificationTaken": "O jogador já tem outra pré-verificação pendente ou aceita para este card.",
+      "tileComplete": "Seu time já completou este tile: ele não recebe mais envios."
     },
     "source": {
       "droptracker": "DropTracker",

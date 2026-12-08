@@ -50,6 +50,8 @@ def card(name: str, requires: bool) -> dict[str, Any]:
         "drops": VORKATH_DROPS,
         "requires_preverification": requires,
         "rule_note": "Screenshot your kill count before the event" if requires else None,
+        "tile_score": 10,
+        "completion_requirement": 3,
     }
 
 
@@ -83,6 +85,7 @@ def deps(tmp_path: Path) -> dict[str, Any]:
     submissions = AsyncMock(spec=SubmissionRepository)
     submissions.insert.return_value = True
     submissions.preverification_statuses.return_value = {}
+    submissions.accepted_drops.return_value = []
     events = AsyncMock(spec=EventRepository)
     events.get.return_value = event()
     players = AsyncMock(spec=PlayerRepository)
@@ -676,3 +679,24 @@ async def test_bot_submission_keeps_the_site_rules(deps: dict[str, Any]) -> None
     with pytest.raises(AppException) as error:
         await bot_submit(deps, "Skeletal visage", position=1)
     assert error.value.status_code == 409
+
+
+async def test_a_completed_tile_takes_no_more_submissions(deps: dict[str, Any]) -> None:
+    """111: three accepted Vorkath drops of weight 1 complete it (requirement 3)."""
+    deps["submissions"].accepted_drops.return_value = [
+        {
+            "_id": ObjectId(),
+            "team_id": TEAM_ID,
+            "player_id": PLAYER_ID,
+            "position": 1,
+            "drop_key": "vorkaths-head",
+            "drop_name": "Vorkath's Head",
+            "progress_weight": 1,
+            "quantity": 1,
+        }
+        for _ in range(3)
+    ]
+
+    with pytest.raises(AppException, match="already completed this tile"):
+        await submit(deps)
+    deps["submissions"].insert.assert_not_awaited()

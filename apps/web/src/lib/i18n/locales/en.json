@@ -1007,7 +1007,8 @@
       "screenshotsHint": "PNG, JPEG or WebP, up to 5 MB each and 25 MB together. Up to {{max}} images, one item per submission.",
       "screenshotCount": "{{count}} / {{max}}",
       "previewNumber": "Screenshot {{number}} preview",
-      "removeScreenshot": "Remove screenshot {{number}}"
+      "removeScreenshot": "Remove screenshot {{number}}",
+      "tileComplete": "Completed"
     },
     "feedback": {
       "sent": "Sent. An administrator will review it.",
@@ -1038,7 +1039,8 @@
       "screenshotsTooLarge": "The screenshots must be 25 MB or smaller together.",
       "notRejected": "Only rejected submissions can be accepted again.",
       "revertRejectionClosed": "Rejected submissions can only be accepted again while the event is active.",
-      "preverificationTaken": "The player already has another pending or accepted pre-verification for this card."
+      "preverificationTaken": "The player already has another pending or accepted pre-verification for this card.",
+      "tileComplete": "Your team already completed this tile: it takes no more submissions."
     },
     "source": {
       "droptracker": "DropTracker",

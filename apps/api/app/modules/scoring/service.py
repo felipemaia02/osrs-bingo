@@ -27,6 +27,7 @@ from app.modules.scoring.engine import (
     Tile,
     closest_lines,
     competition_positions,
+    completed_tiles,
     contributions,
     decimal,
     drop_shares,
@@ -215,6 +216,11 @@ class ScoringService:
                 )
             )
         return rows
+
+    async def completed_tiles(self, event_id: str) -> set[tuple[str, int]]:
+        """(team ID, position) of every tile a team has completed (feature 111)."""
+        inputs = await self._inputs(event_id)
+        return completed_tiles(inputs.tiles, inputs.drops)
 
     async def tile_progress(
         self, event_id: str, team_id: str, position: int

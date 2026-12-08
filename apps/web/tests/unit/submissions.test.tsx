@@ -6,6 +6,8 @@ import { fetchSession } from '../../src/features/auth/api/authApi'
 import { fetchPublicBoard } from '../../src/features/boards/api/boardsApi'
 import type { BoardCardSnapshot, EventBoard } from '../../src/features/boards/types'
 import { fetchEvents } from '../../src/features/events/api/eventsApi'
+import { fetchOwnTeamScore } from '../../src/features/scoring/api/scoringApi'
+import type { TeamScore } from '../../src/features/scoring/types'
 import type { BingoEvent } from '../../src/features/events/types'
 import {
   acceptSubmission,
@@ -236,6 +238,20 @@ describe('My submissions', () => {
 
     const form = screen.getByRole('dialog', { name: 'Submit with screenshot' })
     expect(within(form).getByRole('radio', { name: /Theatre/ })).toBeChecked()
+  })
+
+  it("doesn't let the player pick a tile the team already completed (111)", async () => {
+    vi.mocked(fetchOwnTeamScore).mockResolvedValueOnce({
+      tiles: [{ position: 1, complete: true }],
+    } as TeamScore)
+    const user = userEvent.setup()
+    renderApp(<MySubmissionsPage />, '/submissions')
+
+    await user.click(await screen.findByRole('button', { name: 'Submit with screenshot' }))
+    const dialog = screen.getByRole('dialog', { name: 'Submit with screenshot' })
+    const vorkath = await within(dialog).findByRole('radio', { name: /Vorkath.*Completed/ })
+    expect(vorkath).toBeDisabled()
+    expect(within(dialog).getByRole('radio', { name: /Theatre/ })).toBeEnabled()
   })
 
   it('asks for the pre-verification first, then sends drops of that card', async () => {

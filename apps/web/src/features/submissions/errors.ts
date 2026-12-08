@@ -36,6 +36,7 @@ const ERROR_KEYS: Record<string, string> = {
   'The player already has another pending or accepted pre-verification for this card':
     'submissions.errors.preverificationTaken',
   'This item is no longer on this card': 'review.dropRemoved',
+  'Your team already completed this tile': 'submissions.errors.tileComplete',
 }
 
 export function submissionErrorKey(error: unknown): string {

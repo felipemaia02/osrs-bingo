@@ -89,6 +89,7 @@ def deps() -> dict[str, AsyncMock]:
     players.approved_with_team.return_value = [PLAYER]
     submissions.insert.return_value = True
     submissions.unconfirmed_manual_drops.return_value = []
+    submissions.preverifications_sent.return_value = {}
     drops.mark_outside_window.return_value = 0
     return {
         "drops": drops,
@@ -501,3 +502,46 @@ def test_card_drop_sources_are_trimmed_and_unique() -> None:
     )
 
     assert accepted.only_from == ["Vardorvis", "Duke Sucellus"]
+
+
+def bingo_with(deps: dict[str, AsyncMock], completed: set[tuple[str, int]]) -> DropTrackerBingo:
+    scoring = AsyncMock()
+    scoring.completed_tiles.return_value = completed
+    return DropTrackerBingo(
+        deps["drops"], deps["events"], deps["players"], deps["boards"], deps["submissions"], scoring
+    )
+
+
+async def test_a_completed_tile_takes_no_more_drops(deps) -> None:  # type: ignore[no-untyped-def]
+    """111: once the team completes a tile, DropTracker stops sending its drops; another tile
+    the drop fits still gets it."""
+    team = str(PLAYER["team_id"])
+    deps["drops"].unprocessed.return_value = [drop(1, "Hydra's claw")]
+    assert await bingo_with(deps, {(team, 1)}).process() == {Outcome.TILE_COMPLETE: 1}
+    deps["submissions"].insert.assert_not_awaited()
+
+    deps["drops"].unprocessed.return_value = [drop(2, "Dragon pickaxe", npc="Artio")]
+    assert await bingo_with(deps, {(team, 4)}).process() == {Outcome.CREATED: 1}
+    [document] = inserted(deps)
+    assert document["position"] == 5 and "tile_options" not in document
+
+
+async def test_a_drop_before_the_pre_verification_is_not_sent(deps) -> None:  # type: ignore[no-untyped-def]
+    """111: the pre-verification is the starting point; earlier drops never count."""
+    gated = {**BOARD, "positions": [dict(BOARD["positions"][0])]}
+    gated["positions"][0]["card"] = {
+        **gated["positions"][0]["card"],
+        "requires_preverification": True,
+    }
+    deps["boards"].get_by_event.return_value = gated
+    received = START + timedelta(days=1)
+
+    assert await run(deps, drop(1, "Hydra's claw")) == {Outcome.BEFORE_PREVERIFICATION: 1}
+    deps["submissions"].preverifications_sent.return_value = {
+        (PLAYER["_id"], 1): received + timedelta(minutes=5)
+    }
+    assert await run(deps, drop(2, "Hydra's claw")) == {Outcome.BEFORE_PREVERIFICATION: 1}
+    deps["submissions"].preverifications_sent.return_value = {
+        (PLAYER["_id"], 1): received - timedelta(minutes=5)
+    }
+    assert await run(deps, drop(3, "Hydra's claw")) == {Outcome.CREATED: 1}

@@ -5,8 +5,9 @@
 - A row is complete when all of its `columns` tiles are complete; a column when all of its `rows`
   tiles are (feature 089).
 - Team total = tile points + completed rows * row bonus + completed columns * column bonus.
-- Individual contribution = weight * quantity / requirement * tile score per accepted drop
-  (it keeps counting after completion and never adds to the team total).
+- Individual contribution = the progress a drop really added towards the requirement /
+  requirement * tile score, drops in submission order: once the team completes the tile, later
+  drops add nothing (feature 112), so a tile's contributions add up to its points.
 - Per-drop bonus card (feature 087): score = requirement = the board's cap; its points are
   min(progress, cap), and each drop contributes only the points it really added under the cap.
 """
@@ -226,31 +227,35 @@ def same_item(first: dict[str, Any], second: dict[str, Any]) -> bool:
     return by_name and normalize_name(first.get("name")) == normalize_name(second.get("name"))
 
 
-def drop_points(tile: Tile | None, weight: Decimal, quantity: int) -> Fraction:
-    """One accepted drop's share of its tile's points: weight * quantity / requirement * score.
-    Zero when the square is gone or has no requirement. Uncapped: see `drop_shares`."""
-    if tile is None or tile.requirement <= 0:
-        return Fraction(0)
-    share = Fraction(weight) * quantity / Fraction(tile.requirement)
-    return share * Fraction(tile.score)
-
-
 def drop_shares(tiles: Sequence[Tile], drops: Iterable[AcceptedDrop]) -> list[Fraction]:
-    """Each drop's points, in the given order. On a per-drop tile a drop adds only what is left
-    under the cap for its team, so the shares of a team add up to that tile's points."""
+    """Each drop's points, in the given (submission) order. A drop counts only the progress the
+    team still needed on its tile (feature 112; per-drop bonus cards since 087): at 8 of 10, a
+    drop worth 5 adds 2, and drops after completion add nothing. A team's shares on a tile add
+    up to that tile's points."""
     by_position = {tile.position: tile for tile in tiles}
-    left: dict[tuple[str, int], Fraction] = {}
+    missing: dict[tuple[str, int], Fraction] = {}
     shares = []
     for drop in drops:
         tile = by_position.get(drop.position)
-        share = drop_points(tile, drop.weight, drop.quantity)
-        if tile is not None and tile.per_drop:
-            key = (drop.team_id, tile.position)
-            remaining = left.get(key, Fraction(tile.score))
-            share = min(share, remaining)
-            left[key] = remaining - share
-        shares.append(share)
+        if tile is None or tile.requirement <= 0:
+            shares.append(Fraction(0))
+            continue
+        key = (drop.team_id, tile.position)
+        still_missing = missing.get(key, Fraction(tile.requirement))
+        added = min(Fraction(drop.weight) * drop.quantity, still_missing)
+        missing[key] = still_missing - added
+        shares.append(added / Fraction(tile.requirement) * Fraction(tile.score))
     return shares
+
+
+def completed_tiles(tiles: Sequence[Tile], drops: Iterable[AcceptedDrop]) -> set[tuple[str, int]]:
+    """(team, position) of every tile a team has completed (feature 111)."""
+    by_position = {tile.position: tile for tile in tiles if tile.requirement > 0}
+    progress: dict[tuple[str, int], Decimal] = defaultdict(Decimal)
+    for drop in drops:
+        if drop.position in by_position:
+            progress[(drop.team_id, drop.position)] += drop.weight * drop.quantity
+    return {key for key, value in progress.items() if value >= by_position[key[1]].requirement}
 
 
 def contributions(tiles: Sequence[Tile], drops: Iterable[AcceptedDrop]) -> dict[str, Fraction]:

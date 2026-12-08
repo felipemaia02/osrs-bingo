@@ -228,6 +228,26 @@ class SubmissionRepository:
         ]
         return {str(row["_id"]): row["count"] async for row in self._collection.aggregate(pipeline)}
 
+    async def preverifications_sent(
+        self, event_id: ObjectId
+    ) -> dict[tuple[ObjectId, int], datetime]:
+        """When each (player, position) first sent a pre-verification that is pending or accepted:
+        their starting point on that card (feature 111)."""
+        cursor = self._collection.find(
+            {
+                "event_id": event_id,
+                "kind": SubmissionKind.PREVERIFICATION,
+                "status": {"$in": [SubmissionStatus.PENDING, SubmissionStatus.ACCEPTED]},
+            },
+            {"player_id": 1, "position": 1, "submitted_at": 1},
+        )
+        first: dict[tuple[ObjectId, int], datetime] = {}
+        async for row in cursor:
+            key = (row["player_id"], row["position"])
+            if key not in first or row["submitted_at"] < first[key]:
+                first[key] = row["submitted_at"]
+        return first
+
     async def preverification_statuses(
         self, event_id: ObjectId, keys: set[tuple[ObjectId, int]]
     ) -> dict[tuple[ObjectId, int], str]:

@@ -76,6 +76,7 @@ REVIEW_CLOSED = "Submissions can only be reviewed for active or finished events"
 NOT_ACCEPTED = "Only accepted submissions can be reverted"
 DROP_REMOVED = "This item is no longer on this card"
 NOT_A_TILE_OPTION = "This drop can't count on that tile"
+TILE_COMPLETE = "Your team already completed this tile"
 REVERT_CLOSED = "Accepted submissions can only be reverted while the event is active"
 PREVERIFICATION_TAKEN = (
     "The player already has another pending or accepted pre-verification for this card"
@@ -147,6 +148,9 @@ class SubmissionService:
         card: dict[str, Any] = slot["card"]
         requires = bool(card.get("requires_preverification", False))
         drop = self._choose_drop(card, kind, drop_key, requires)
+        # Feature 111: a completed tile takes nothing more.
+        if (str(player["team_id"]), position) in await self._scoring().completed_tiles(event_id):
+            raise AppException(409, TILE_COMPLETE)
 
         gate_status = None
         if requires:
@@ -423,9 +427,9 @@ class SubmissionService:
         players = await self._players.get_many([item["player_id"] for item in others])
         team = await self._teams.get(event_id, str(document["team_id"]))
         progress = (
-            await ScoringService(
-                self._events, self._boards, self._teams, self._players, self._submissions
-            ).tile_progress(event_id, str(document["team_id"]), document["position"])
+            await self._scoring().tile_progress(
+                event_id, str(document["team_id"]), document["position"]
+            )
         ) or (0.0, 0.0, False)
         return TileHistoryResponse(
             team_id=str(document["team_id"]),
@@ -816,6 +820,11 @@ class SubmissionService:
         if event is None:
             raise NotFoundError("Event")
         return event
+
+    def _scoring(self) -> ScoringService:
+        return ScoringService(
+            self._events, self._boards, self._teams, self._players, self._submissions
+        )
 
     async def _board_position(self, event_id: str, position: int) -> dict[str, Any]:
         board = await self._boards.get_by_event(event_id)

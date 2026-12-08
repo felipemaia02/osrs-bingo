@@ -1007,7 +1007,8 @@
       "screenshotsHint": "PNG, JPEG o WebP, hasta 5 MB cada una y 25 MB en total. Hasta {{max}} imágenes, un ítem por envío.",
       "screenshotCount": "{{count}} / {{max}}",
       "previewNumber": "Vista previa de la captura {{number}}",
-      "removeScreenshot": "Quitar captura {{number}}"
+      "removeScreenshot": "Quitar captura {{number}}",
+      "tileComplete": "Completada"
     },
     "feedback": {
       "sent": "Enviado. Un administrador lo revisará.",
@@ -1038,7 +1039,8 @@
       "screenshotsTooLarge": "Las capturas deben sumar 25 MB o menos.",
       "notRejected": "Solo los envíos rechazados se pueden aceptar de nuevo.",
       "revertRejectionClosed": "Los envíos rechazados solo se pueden aceptar de nuevo mientras el evento está activo.",
-      "preverificationTaken": "El jugador ya tiene otra preverificación pendiente o aceptada para esta carta."
+      "preverificationTaken": "El jugador ya tiene otra preverificación pendiente o aceptada para esta carta.",
+      "tileComplete": "Tu equipo ya completó esta casilla: no acepta más envíos."
     },
     "source": {
       "droptracker": "DropTracker",
