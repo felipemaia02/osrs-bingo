@@ -10,7 +10,13 @@ import { useAdjustmentActions, useAdjustments } from '../hooks/useScoring'
 import type { PlayerContribution } from '../types'
 
 const REASON_MAX_LENGTH = 200
-const PROGRESS_STEP = 0.1
+// A decimal amount, written with a dot or a comma: 0.3, 0,3, 2, 1.25.
+const PROGRESS_PATTERN = '[0-9]+([.,][0-9]+)?'
+
+/** "0,3" and "0.3" both mean 0.3. */
+function parseProgress(text: string): number {
+  return Number(text.trim().replace(',', '.'))
+}
 
 interface ManualProgressSectionProps {
   eventId: string
@@ -46,11 +52,13 @@ export function ManualProgressSection({
     event.preventDefault()
     setError(null)
     setFeedback(null)
+    const amount = parseProgress(progress)
+    if (!(amount > 0)) return setError(t('ranking.adjust.errors.progress'))
     try {
       await actions.add.mutateAsync({
         eventId,
         teamId,
-        payload: { position, progress: Number(progress), player_id: playerId || null, reason },
+        payload: { position, progress: amount, player_id: playerId || null, reason },
       })
       setProgress('')
       setReason('')
@@ -118,9 +126,9 @@ export function ManualProgressSection({
               {t('ranking.adjust.progress')}
               <input
                 required
-                type="number"
-                min={PROGRESS_STEP}
-                step="any"
+                inputMode="decimal"
+                pattern={PROGRESS_PATTERN}
+                placeholder="0.3"
                 value={progress}
                 onChange={(change) => setProgress(change.target.value)}
                 className={FIELD_CLASS}

@@ -1282,7 +1282,8 @@
       "errors": {
         "complete": "Este time já completou este tile.",
         "player": "Esse jogador não está neste time.",
-        "closed": "O progresso só pode ser alterado com o evento ativo."
+        "closed": "O progresso só pode ser alterado com o evento ativo.",
+        "progress": "Digite um número maior que 0, como 0,3 ou 2."
       }
     }
   },

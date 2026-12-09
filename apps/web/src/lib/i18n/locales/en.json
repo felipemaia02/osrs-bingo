@@ -1284,7 +1284,8 @@
       "errors": {
         "complete": "This team already completed this tile.",
         "player": "That player isn't on this team.",
-        "closed": "Progress can only be changed while the event is active."
+        "closed": "Progress can only be changed while the event is active.",
+        "progress": "Type a number above 0, like 0.3 or 2."
       }
     }
   },

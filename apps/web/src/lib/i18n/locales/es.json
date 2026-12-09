@@ -1282,7 +1282,8 @@
       "errors": {
         "complete": "Este equipo ya completó esta casilla.",
         "player": "Ese jugador no está en este equipo.",
-        "closed": "El progreso solo se puede cambiar con el evento activo."
+        "closed": "El progreso solo se puede cambiar con el evento activo.",
+        "progress": "Escribe un número mayor que 0, como 0,3 o 2."
       }
     }
   },

@@ -658,7 +658,8 @@ describe('private ranking', () => {
       created_at: '2026-10-23T12:00:00Z',
     })
     const manual = within(detail).getByRole('region', { name: 'Manual progress' })
-    await user.type(within(manual).getByLabelText('Progress'), '0.3')
+    // Written the Portuguese way: a comma works too.
+    await user.type(within(manual).getByLabelText('Progress'), '0,3')
     await user.selectOptions(within(manual).getByLabelText('Credit to'), 'p1')
     await user.type(within(manual).getByLabelText('Reason'), 'ToB completion')
     await user.click(within(manual).getByRole('button', { name: 'Add progress' }))
