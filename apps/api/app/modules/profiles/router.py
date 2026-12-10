@@ -6,6 +6,7 @@ from app.modules.audit.decorator import audited
 from app.modules.auth.dependencies import UserDependency
 from app.modules.balance.repository import BossKcSettingsRepository
 from app.modules.items.quests import QuestPointService
+from app.modules.players.repository import PlayerRepository
 from app.modules.profiles.repository import ProfileRepository
 from app.modules.profiles.schemas import (
     MEMBER_SEARCH_MAX_LENGTH,
@@ -29,6 +30,7 @@ async def get_profile_service(request: Request) -> ProfileService:
         WikiSyncClient(),
         QuestPointService(database).points,
         BossKcSettingsRepository(database).excluded,
+        PlayerRepository(database).rename_account,
     )
 
 
@@ -70,6 +72,14 @@ async def make_main(
     account_id: str, user: UserDependency, service: ProfileServiceDependency
 ) -> ProfileResponse:
     return await service.make_main(user, account_id)
+
+
+@router.post("/me/accounts/{account_id}/rename", response_model=ProfileResponse)
+@audited("profile.account_renamed", resource_id="account_id")
+async def rename_account(
+    account_id: str, payload: AccountAdd, user: UserDependency, service: ProfileServiceDependency
+) -> ProfileResponse:
+    return await service.rename_account(user, account_id, payload)
 
 
 @router.post("/me/accounts/{account_id}/refresh", response_model=ProfileResponse)

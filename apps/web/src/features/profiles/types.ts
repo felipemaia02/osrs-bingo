@@ -64,8 +64,12 @@ export interface Preferences {
 
 export type AccountAction = 'main' | 'refresh' | 'track' | 'remove'
 
-/** Same limit as the API (feature 021). */
+/** Card menu entries: the account actions plus "I changed my name" (feature 115). */
+export type AccountMenuEntry = AccountAction | 'rename'
+
+/** Same limits as the API (feature 021). */
 export const MAX_ACCOUNTS = 10
+export const RSN_MAX_LENGTH = 12
 
 /** A clan member for the preferred-teammates search (feature 022). */
 export interface Member {

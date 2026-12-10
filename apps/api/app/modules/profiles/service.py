@@ -1,4 +1,5 @@
 from collections.abc import Awaitable, Callable
+from contextlib import suppress
 from datetime import UTC, datetime, timedelta
 from urllib.parse import quote
 
@@ -36,6 +37,10 @@ RSN_ALREADY_YOURS = "This account is already on your profile"
 TOO_MANY_ACCOUNTS = "You can link up to 10 accounts"
 MAIN_NEEDS_REPLACEMENT = "Make another account the main before removing this one"
 REFRESHED_RECENTLY = "Updated less than an hour ago"
+SAME_NAME = "This is already the account's name"
+RSN_UNKNOWN = "No OSRS account has this name"
+
+RenameRegistrations = Callable[[str, str, str], Awaitable[None]]
 
 
 def has_wom_stats(account: LinkedAccount) -> bool:
@@ -61,6 +66,7 @@ class ProfileService:
         wikisync: WikiSyncClient | None = None,
         quest_points: Callable[[], Awaitable[dict[str, int]]] | None = None,
         excluded_bosses: Callable[[], Awaitable[list[str]]] | None = None,
+        rename_registrations: RenameRegistrations | None = None,
     ) -> None:
         self._profiles = profiles
         self._wom = wom
@@ -69,6 +75,8 @@ class ProfileService:
         self._quest_points = quest_points
         # Bosses left out of the boss KC total (feature 039).
         self._excluded_bosses = excluded_bosses
+        # Event registrations take an account's new name (feature 115).
+        self._rename_registrations = rename_registrations
 
     async def get(self, user: CurrentUser) -> ProfileResponse:
         return await self._profile(user, await self._profiles.get_or_create(user.id))
@@ -104,8 +112,8 @@ class ProfileService:
             "is_main": not accounts,
             "wom_status": WomStatus.UNAVAILABLE,
         }
-        await self._sync(account, track=False)
-        return await self._save(user, [*accounts, account])
+        accounts.append(account)
+        return await self._sync_and_save(user, accounts, account, track=False)
 
     async def remove_account(self, user: CurrentUser, account_id: str) -> ProfileResponse:
         accounts = await self._accounts(user)
@@ -137,17 +145,60 @@ class ProfileService:
         recent = checked is not None and self._utc(checked) > datetime.now(UTC) - REFRESH_COOLDOWN
         if found and complete and recent:
             raise AppException(429, REFRESHED_RECENTLY)
-        await self._sync(account, track=False)
-        return await self._save(user, accounts)
+        return await self._sync_and_save(user, accounts, account, track=False)
 
     async def track(self, user: CurrentUser, account_id: str) -> ProfileResponse:
         accounts = await self._accounts(user)
-        await self._sync(self._find(accounts, account_id), track=True)
-        return await self._save(user, accounts)
+        account = self._find(accounts, account_id)
+        return await self._sync_and_save(user, accounts, account, track=True)
 
-    async def _sync(self, account: LinkedAccount, track: bool) -> None:
-        await self._sync_wom(account, track)
+    async def rename_account(
+        self, user: CurrentUser, account_id: str, payload: AccountAdd
+    ) -> ProfileResponse:
+        """The owner says the account changed its RSN (feature 115): WOM is told, the new name
+        must exist and the account keeps its stats until the new name is read."""
+        accounts = await self._accounts(user)
+        account = self._find(accounts, account_id)
+        normalized = normalize_rsn(payload.rsn)
+        if normalized == account["normalized"]:
+            raise AppException(409, SAME_NAME)
+        if any(item["normalized"] == normalized for item in accounts):
+            raise AppException(409, RSN_ALREADY_YOURS)
+        with suppress(WomUnavailableError):  # the new name is read on its own below
+            await self._wom.submit_name_change(account["rsn"], payload.rsn)
+        renamed: LinkedAccount = {**account, "rsn": payload.rsn, "normalized": normalized}
+        renamed.pop("wom_id", None)  # the old id still answers with the old name
+        await self._sync(renamed, track=False)
+        if renamed["wom_status"] == WomStatus.NOT_FOUND:
+            raise AppException(422, RSN_UNKNOWN)
+        accounts = [renamed if item["id"] == account_id else item for item in accounts]
+        return await self._save(user, accounts, renamed)
+
+    async def _sync_and_save(
+        self, user: CurrentUser, accounts: list[LinkedAccount], account: LinkedAccount, track: bool
+    ) -> ProfileResponse:
+        """Reads the account and saves it, taking the name WOM now gives its player."""
+        current = await self._sync(account, track)
+        renamed = current is not None and self._take_name(accounts, account, current)
+        return await self._save(user, accounts, account if renamed else None)
+
+    @staticmethod
+    def _take_name(accounts: list[LinkedAccount], account: LinkedAccount, rsn: str) -> bool:
+        """Renames the account unless the name is unchanged or another own account has it."""
+        normalized = normalize_rsn(rsn)
+        if not rsn or normalized == account["normalized"]:
+            return False
+        if any(item["normalized"] == normalized for item in accounts):
+            return False
+        account["rsn"], account["normalized"] = rsn, normalized
+        return True
+
+    async def _sync(self, account: LinkedAccount, track: bool) -> str | None:
+        """Reads WOM and WikiSync; returns the player's current name when WOM found the account
+        by identity (its id or an approved name change), which may differ from the stored one."""
+        current = await self._sync_wom(account, track)
         await self._sync_wikisync(account)
+        return current
 
     async def _sync_wikisync(self, account: LinkedAccount) -> None:
         """Quests and diaries; on failure the last data is kept (never blocks WOM)."""
@@ -166,21 +217,36 @@ class ProfileService:
         points = await self._quest_points() if self._quest_points else {}
         account["wikisync"] = wikisync_document(data, points, now)
 
-    async def _sync_wom(self, account: LinkedAccount, track: bool) -> None:
-        """Reads the RSN on WOM, asking WOM to track it when it isn't tracked yet (players
-        WOM never saw read as not found); on failure the last stats are kept."""
+    async def _sync_wom(self, account: LinkedAccount, track: bool) -> str | None:
+        """Reads the account on WOM; on failure the last stats are kept. Returns WOM's name for
+        the player when it was found by identity."""
         try:
-            stats = None if track else await self._wom.player(account["rsn"])
-            if stats is None:
-                stats = await self._wom.track(account["rsn"])
+            stats, by_identity = await self._read_wom(account, track)
         except WomUnavailableError:
             account["wom_status"] = WomStatus.UNAVAILABLE
-            return
+            return None
         account["checked_at"] = datetime.now(UTC)
         if stats is None:
             account["wom_status"] = WomStatus.NOT_FOUND
-            return
+            return None
         self._apply(account, stats)
+        return stats.display_name if by_identity else None
+
+    async def _read_wom(self, account: LinkedAccount, track: bool) -> tuple[WomStats | None, bool]:
+        """By WOM id first (it survives name changes, feature 115), then by name, asking WOM to
+        track names it doesn't know (players WOM never saw read as not found), and last
+        following an approved WOM name change away from the stored name."""
+        wom_id = account.get("wom_id")
+        if wom_id is not None and not track:
+            stats = await self._wom.player_by_id(wom_id)
+            if stats is not None:
+                return stats, True
+        stats = None if track else await self._wom.player(account["rsn"])
+        if stats is None:
+            stats = await self._wom.track(account["rsn"])
+        if stats is not None:
+            return stats, False
+        return await self._wom.renamed(account["rsn"]), True
 
     @staticmethod
     def _apply(account: LinkedAccount, stats: WomStats) -> None:
@@ -193,15 +259,24 @@ class ProfileService:
         account["skills"] = stats.skills
         account["bosses"] = stats.bosses
         account["wom_updated_at"] = stats.updated_at
+        if stats.wom_id is not None:
+            account["wom_id"] = stats.wom_id
 
     async def _accounts(self, user: CurrentUser) -> list[LinkedAccount]:
         return list((await self._profiles.get_or_create(user.id))["accounts"])
 
-    async def _save(self, user: CurrentUser, accounts: list[LinkedAccount]) -> ProfileResponse:
+    async def _save(
+        self,
+        user: CurrentUser,
+        accounts: list[LinkedAccount],
+        renamed: LinkedAccount | None = None,
+    ) -> ProfileResponse:
         try:
             document = await self._profiles.save_accounts(user.id, accounts)
         except RsnTakenError as exc:
             raise AppException(409, RSN_TAKEN) from exc
+        if renamed is not None and self._rename_registrations is not None:
+            await self._rename_registrations(user.id, renamed["id"], renamed["rsn"])
         return await self._profile(user, document)
 
     @staticmethod

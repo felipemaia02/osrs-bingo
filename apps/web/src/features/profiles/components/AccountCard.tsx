@@ -11,7 +11,7 @@ import { Button } from '../../../components/ui/Button'
 import { ThemedMenu, ThemedMenuItem } from '../../../components/ui/ThemedMenu'
 import { useSubmissionTime } from '../../submissions/hooks/useSubmissionTime'
 import { useStatFormat } from '../hooks/useStatFormat'
-import type { AccountAction, LinkedAccount } from '../types'
+import type { AccountAction, AccountMenuEntry, LinkedAccount } from '../types'
 import { AccountBosses } from './AccountExtras'
 import { CombatLevels } from './CombatLevels'
 import { Quests } from './Quests'
@@ -23,10 +23,19 @@ interface AccountCardProps {
   busy: boolean
   error: string | null
   onAction: (action: AccountAction) => void
+  /** Opens "I changed my name" (feature 115). */
+  onRename: () => void
 }
 
 /** One linked OSRS account with its Wise Old Man stats and actions (FR-003, FR-004). */
-export function AccountCard({ account, removable, busy, error, onAction }: AccountCardProps) {
+export function AccountCard({
+  account,
+  removable,
+  busy,
+  error,
+  onAction,
+  onRename,
+}: AccountCardProps) {
   const { t } = useTranslation()
   const format = useStatFormat()
   const time = useSubmissionTime()
@@ -34,16 +43,17 @@ export function AccountCard({ account, removable, busy, error, onAction }: Accou
   const notFound = account.wom_status === 'not_found'
   const hasStats = account.boss_kc !== null
   const primary: AccountAction = notFound ? 'track' : account.is_main ? 'refresh' : 'main'
-  const menu: AccountAction[] = (['refresh', 'main', 'remove'] as const).filter(
+  const menu: AccountMenuEntry[] = (['refresh', 'main', 'rename', 'remove'] as const).filter(
     (action) =>
       action !== primary &&
       !(action === 'main' && account.is_main) &&
       !(action === 'remove' && (!removable || notFound)),
   )
   const menuId = `account-menu-${account.id}`
-  const run = (action: AccountAction) => {
+  const run = (action: AccountMenuEntry) => {
     setAnchor(null)
-    onAction(action)
+    if (action === 'rename') onRename()
+    else onAction(action)
   }
 
   return (

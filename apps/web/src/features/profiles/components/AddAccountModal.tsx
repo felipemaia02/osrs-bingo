@@ -5,8 +5,7 @@ import { FormModal } from '../../../components/ui/FormModal'
 import { FIELD_CLASS } from '../../../components/ui/fieldClass'
 import { profileErrorKey } from '../errors'
 import { useAddAccount } from '../hooks/useProfile'
-
-const RSN_MAX_LENGTH = 12
+import { RSN_MAX_LENGTH } from '../types'
 
 /** Links an RSN; the first account becomes the main (FR-003). */
 export function AddAccountModal({

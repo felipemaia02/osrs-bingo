@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   addAccount,
   fetchProfile,
+  renameAccount,
   runAccountAction,
   savePreferences,
   searchMembers,
@@ -29,6 +30,10 @@ export function useAddAccount() {
 
 export function useAccountAction() {
   return useProfileMutation(runAccountAction)
+}
+
+export function useRenameAccount() {
+  return useProfileMutation(renameAccount)
 }
 
 export function useSavePreferences() {

@@ -8,12 +8,13 @@ from typing import Any
 import httpx
 
 from app.core.config import Settings
-from app.modules.profiles.schemas import COMBAT_SKILLS
+from app.modules.profiles.schemas import COMBAT_SKILLS, normalize_rsn
 
 NOT_FOUND_STATUS = 404
 BAD_REQUEST_STATUS = 400
 # WOM answers 400 with these codes when tracking an RSN that doesn't exist in OSRS.
 NOT_FOUND_CODES = {"HISCORES_USERNAME_NOT_FOUND", "INVALID_USERNAME"}
+APPROVED_NAME_CHANGE = "approved"
 UNRANKED_KILLS = -1
 EHB_RATES_TTL_SECONDS = 24 * 60 * 60
 OVERALL_SKILL = "overall"
@@ -36,6 +37,8 @@ class WomStats:
     # Kill count per boss with at least one kill (feature 039), keyed by WOM's boss name.
     bosses: dict[str, int]
     updated_at: datetime | None
+    # WOM's player id, kept across approved name changes (feature 115).
+    wom_id: int | None = None
 
 
 def parse_player(data: dict[str, Any]) -> WomStats:
@@ -59,6 +62,7 @@ def parse_player(data: dict[str, Any]) -> WomStats:
             if int(boss.get("kills", UNRANKED_KILLS)) > 0
         },
         updated_at=datetime.fromisoformat(updated.replace("Z", "+00:00")) if updated else None,
+        wom_id=int(data["id"]) if data.get("id") is not None else None,
     )
 
 
@@ -87,6 +91,38 @@ class WomClient:
         """Asks WOM to track/update the RSN; None when the RSN doesn't exist in OSRS."""
         return await self._request("POST", rsn)
 
+    async def player_by_id(self, wom_id: int) -> WomStats | None:
+        """Stats of the WOM player with this id under its current name (feature 115)."""
+        return await self._read("GET", f"/players/id/{wom_id}")
+
+    async def renamed(self, rsn: str) -> WomStats | None:
+        """Stats of the player whose newest approved WOM name change left `rsn`; None without
+        one (feature 115)."""
+        query = {"username": rsn, "status": APPROVED_NAME_CHANGE}
+        changes = await self._json("GET", "/names", query)
+        wanted = normalize_rsn(rsn)
+        player_id = next(
+            (
+                change["playerId"]
+                for change in changes or []
+                if normalize_rsn(str(change.get("oldName") or "")) == wanted
+            ),
+            None,
+        )
+        return await self.player_by_id(int(player_id)) if player_id is not None else None
+
+    async def submit_name_change(self, old_rsn: str, new_rsn: str) -> None:
+        """Tells WOM about a name change (feature 115); WOM refusing it (not tracked, duplicate,
+        already pending) is fine because the new name is read on its own."""
+        try:
+            response = await self._client.post(
+                "/names", json={"oldName": old_rsn, "newName": new_rsn}
+            )
+        except httpx.HTTPError as exc:
+            raise WomUnavailableError(str(exc)) from exc
+        if response.status_code >= 400 and response.status_code != BAD_REQUEST_STATUS:
+            raise WomUnavailableError(f"WOM answered {response.status_code}")
+
     async def ironman_ehb_rates(self) -> list[tuple[str, float]]:
         """(boss metric, ironman kills per hour) from WOM's EHB rates (feature 060), cached for a
         day because they change only with WOM releases."""
@@ -113,8 +149,16 @@ class WomClient:
         await self._client.aclose()
 
     async def _request(self, method: str, rsn: str) -> WomStats | None:
+        return await self._read(method, f"/players/{rsn}")
+
+    async def _read(self, method: str, path: str) -> WomStats | None:
+        data = await self._json(method, path)
+        return parse_player(data) if data is not None else None
+
+    async def _json(self, method: str, path: str, params: dict[str, str] | None = None) -> Any:
+        """WOM's JSON answer; None when WOM doesn't know the player."""
         try:
-            response = await self._client.request(method, f"/players/{rsn}")
+            response = await self._client.request(method, path, params=params)
         except httpx.HTTPError as exc:
             raise WomUnavailableError(str(exc)) from exc
         if response.status_code == NOT_FOUND_STATUS:
@@ -123,7 +167,7 @@ class WomClient:
             return None
         if response.status_code >= 400:
             raise WomUnavailableError(f"WOM answered {response.status_code}")
-        return parse_player(response.json())
+        return response.json()
 
 
 def _error_code(response: httpx.Response) -> str | None:

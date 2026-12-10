@@ -116,6 +116,7 @@ async def test_client_errors_mean_wikisync_is_unavailable() -> None:
 def service(profiles: FakeProfiles, wikisync: AsyncMock) -> ProfileService:
     wom = AsyncMock()
     wom.player.return_value = wom.track.return_value = stats()
+    wom.renamed.return_value = None
 
     async def points() -> dict[str, int]:
         return {"cook's assistant": 1}

@@ -106,3 +106,61 @@ def test_new_accounts_without_a_snapshot_have_zero_levels() -> None:
     assert stats.total_level == 0 and stats.boss_kc == 0
     assert set(stats.combat.values()) == {0}
     assert stats.skills == {}
+
+
+def test_keeps_the_wom_player_id() -> None:
+    assert parse_player({**PLAYER, "id": 42}).wom_id == 42
+    assert parse_player(PLAYER).wom_id is None
+
+
+async def test_reads_a_player_by_its_wom_id() -> None:
+    seen: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request)
+        return httpx.Response(200, json={**PLAYER, "id": 42, "displayName": "New Name"})
+
+    stats = await client_for(handler).player_by_id(42)
+
+    assert stats is not None and stats.display_name == "New Name"
+    assert seen[0].url.path.endswith("/players/id/42")
+
+
+async def test_follows_the_newest_approved_name_change_away_from_a_name() -> None:
+    changes = [
+        {"playerId": 7, "oldName": "Old Namer", "newName": "Other", "status": "approved"},
+        {"playerId": 42, "oldName": "old_name", "newName": "New Name", "status": "approved"},
+    ]
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/names"):
+            assert request.url.params["username"] == "Old Name"
+            assert request.url.params["status"] == "approved"
+            return httpx.Response(200, json=changes)
+        assert request.url.path.endswith("/players/id/42")
+        return httpx.Response(200, json={**PLAYER, "id": 42, "displayName": "New Name"})
+
+    stats = await client_for(handler).renamed("Old Name")
+
+    assert stats is not None and stats.display_name == "New Name"
+
+
+async def test_no_approved_name_change_means_not_renamed() -> None:
+    assert await client_for(lambda _: httpx.Response(200, json=[])).renamed("Old Name") is None
+
+
+async def test_submits_a_name_change_and_ignores_wom_refusing_it() -> None:
+    bodies: list[bytes] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        bodies.append(request.content)
+        return httpx.Response(400, json={"message": "Player 'Old' is not tracked yet."})
+
+    await client_for(handler).submit_name_change("Old", "New")
+
+    assert json.loads(bodies[0]) == {"oldName": "Old", "newName": "New"}
+
+
+async def test_submitting_a_name_change_while_wom_is_down_is_unavailable() -> None:
+    with pytest.raises(WomUnavailableError):
+        await client_for(lambda _: httpx.Response(503)).submit_name_change("Old", "New")

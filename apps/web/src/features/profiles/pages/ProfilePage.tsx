@@ -8,12 +8,13 @@ import { InfoBanner } from '../../../components/ui/InfoBanner'
 import { useSession } from '../../auth/hooks/useSession'
 import { AccountCard } from '../components/AccountCard'
 import { AddAccountModal } from '../components/AddAccountModal'
+import { RenameAccountModal } from '../components/RenameAccountModal'
 import { BalanceTotals } from '../components/BalanceTotals'
 import { ClanPreferences } from '../components/ClanPreferences'
 import { DiscordIdentity } from '../components/DiscordIdentity'
 import { profileErrorKey } from '../errors'
 import { useAccountAction, useProfile } from '../hooks/useProfile'
-import { MAX_ACCOUNTS, type AccountAction } from '../types'
+import { MAX_ACCOUNTS, type AccountAction, type LinkedAccount } from '../types'
 import { TierBadge } from '../components/TierBadge'
 import { WelcomeBanner } from '../components/WelcomeBanner'
 
@@ -28,6 +29,7 @@ export function ProfilePage() {
   const profile = useProfile(Boolean(session.data))
   const action = useAccountAction()
   const [adding, setAdding] = useState(false)
+  const [renaming, setRenaming] = useState<LinkedAccount | null>(null)
   const [feedback, setFeedback] = useState<string | null>(null)
   const [failed, setFailed] = useState<{ id: string; key: string } | null>(null)
 
@@ -123,6 +125,10 @@ export function ProfilePage() {
                       busy={pendingId === account.id}
                       error={failed?.id === account.id ? failed.key : null}
                       onAction={(kind) => runAction(account.id, kind)}
+                      onRename={() => {
+                        setFeedback(null)
+                        setRenaming(account)
+                      }}
                     />
                   ))
                 ) : (
@@ -149,6 +155,16 @@ export function ProfilePage() {
             setFeedback(t('profile.add.added', { rsn }))
           }}
           onClose={() => setAdding(false)}
+        />
+      )}
+      {renaming && (
+        <RenameAccountModal
+          account={renaming}
+          onRenamed={(rsn) => {
+            setRenaming(null)
+            setFeedback(t('profile.rename.renamed', { old: renaming.rsn, rsn }))
+          }}
+          onClose={() => setRenaming(null)}
         />
       )}
     </AppShell>

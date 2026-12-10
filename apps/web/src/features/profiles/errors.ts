@@ -7,6 +7,8 @@ const ERROR_KEYS: Record<string, string> = {
   'Make another account the main before removing this one': 'profile.errors.mainNeeded',
   'Updated less than an hour ago': 'profile.errors.cooldown',
   'Account not found': 'profile.errors.accountMissing',
+  "This is already the account's name": 'profile.errors.sameName',
+  'No OSRS account has this name': 'profile.errors.rsnUnknown',
 }
 
 export function profileErrorKey(error: unknown): string {

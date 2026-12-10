@@ -14,6 +14,8 @@ from pymongo.errors import DuplicateKeyError
 
 from app.modules.balance.kc import kc_expression
 from app.modules.balance.repository import BossKcSettingsRepository
+from app.modules.events.repository import EVENTS_COLLECTION
+from app.modules.events.schemas import EventStatus
 from app.modules.players.models import (
     NewRegistration,
     PlayerDocument,
@@ -131,6 +133,7 @@ def _clear_captain(team: Any) -> dict[str, Any]:
 class PlayerRepository:
     def __init__(self, database: AsyncIOMotorDatabase) -> None:  # type: ignore[type-arg]
         self._collection = database[PLAYERS_COLLECTION]
+        self._events = database[EVENTS_COLLECTION]
         self._kc_settings = BossKcSettingsRepository(database)
 
     async def create(
@@ -609,6 +612,29 @@ class PlayerRepository:
             return_document=ReturnDocument.AFTER,
         )
         return cast(PlayerDocument | None, document)
+
+    async def rename_account(self, user_id: str, account_id: str, rsn: str) -> None:
+        """The account's registrations (pending or approved) in events not finished take its new
+        RSN (feature 115); finished events keep the name they were played with."""
+        user_object_id = self._object_id(user_id)
+        if user_object_id is None:
+            return
+        open_events = await self._events.distinct("_id", {"status": {"$ne": EventStatus.FINISHED}})
+        await self._collection.update_many(
+            {
+                "user_id": user_object_id,
+                "account_id": account_id,
+                "event_id": {"$in": open_events},
+                "status": {"$in": [RegistrationStatus.PENDING, RegistrationStatus.APPROVED]},
+            },
+            {
+                "$set": {
+                    "display_name": rsn,
+                    "normalized_display_name": self._normalize(rsn),
+                    "updated_at": datetime.now(UTC),
+                }
+            },
+        )
 
     async def get_many(self, player_ids: builtin_list[ObjectId]) -> dict[ObjectId, PlayerDocument]:
         if not player_ids:

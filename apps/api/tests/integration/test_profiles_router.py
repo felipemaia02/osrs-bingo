@@ -28,7 +28,15 @@ def profiles() -> Iterator[AsyncMock]:
     auth.current_user.return_value = CurrentUser(
         id="66d000000000000000000002", discord_id="1", username="Hal", is_admin=False
     )
-    for method in ("get", "set_preferences", "add_account", "remove_account", "make_main"):
+    methods = (
+        "get",
+        "set_preferences",
+        "add_account",
+        "remove_account",
+        "make_main",
+        "rename_account",
+    )
+    for method in methods:
         getattr(service, method).return_value = EMPTY
 
     async def auth_override() -> AsyncMock:
@@ -92,3 +100,14 @@ async def test_member_search_needs_two_characters(client: AsyncClient, profiles:
 
     assert found.status_code == 200 and found.json() == []
     assert profiles.members.await_args.args[1] == "mo"
+
+
+async def test_renames_an_account(client: AsyncClient, profiles: AsyncMock) -> None:
+    url = "/profile/me/accounts/abc/rename"
+    renamed = await client.post(url, json={"rsn": " New  Name "}, headers=ORIGIN)
+    invalid = await client.post(url, json={"rsn": "no!"}, headers=ORIGIN)
+
+    assert renamed.status_code == 200 and invalid.status_code == 422
+    args = profiles.rename_account.await_args.args
+    assert args[1] == "abc" and args[2].rsn == "New Name"
+    profiles.rename_account.assert_awaited_once()

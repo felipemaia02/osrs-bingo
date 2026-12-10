@@ -268,3 +268,25 @@ async def test_draft_move_applies_only_to_an_approved_non_captain_on_the_expecte
 
     collection.update_one.return_value = MagicMock(modified_count=0)
     assert not await PlayerRepository(database).apply_draft_move(event_id, player_id, team_id, None)
+
+
+async def test_rename_account_updates_its_registrations_in_events_not_finished() -> None:
+    database = MagicMock()
+    collection = database.__getitem__.return_value
+    open_event = ObjectId()
+    collection.distinct = AsyncMock(return_value=[open_event])
+    collection.update_many = AsyncMock()
+    user_id, account_id = str(ObjectId()), str(ObjectId())
+
+    await PlayerRepository(database).rename_account(user_id, account_id, "New  Name")
+
+    assert collection.distinct.await_args.args == ("_id", {"status": {"$ne": "finished"}})
+    query, update = collection.update_many.await_args.args
+    assert query == {
+        "user_id": ObjectId(user_id),
+        "account_id": account_id,
+        "event_id": {"$in": [open_event]},
+        "status": {"$in": [RegistrationStatus.PENDING, RegistrationStatus.APPROVED]},
+    }
+    assert update["$set"]["display_name"] == "New  Name"
+    assert update["$set"]["normalized_display_name"] == "new name"

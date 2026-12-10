@@ -1328,7 +1328,8 @@
       "main": "Tornar main",
       "track": "Rastrear no WOM",
       "remove": "Remover",
-      "more": "Mais opções para {{rsn}}"
+      "more": "Mais opções para {{rsn}}",
+      "rename": "Mudei de nome"
     },
     "add": {
       "title": "Adicionar conta",
@@ -1370,7 +1371,9 @@
       "tooMany": "Você pode ligar até 10 contas.",
       "mainNeeded": "Torne outra conta a main antes de remover esta.",
       "cooldown": "Atualizado há menos de uma hora. Tente mais tarde.",
-      "accountMissing": "Esta conta não está mais no seu perfil. Recarregue a página."
+      "accountMissing": "Esta conta não está mais no seu perfil. Recarregue a página.",
+      "sameName": "Este já é o nome da conta.",
+      "rsnUnknown": "Nenhuma conta de OSRS tem este nome. Confira a grafia."
     },
     "combat": {
       "title": "Níveis de combate",
@@ -1445,6 +1448,13 @@
         "activity": "Diga quanto pretende jogar."
       },
       "done": "Pronto — ir para o bingo"
+    },
+    "rename": {
+      "title": "Novo nome de {{rsn}}",
+      "rsn": "Novo nome no RuneScape (RSN)",
+      "hint": "Use depois de trocar de nome no jogo. O Wise Old Man é avisado da troca e suas inscrições nos eventos em andamento passam a usar o novo nome.",
+      "submit": "Salvar novo nome",
+      "renamed": "{{old}} agora é {{rsn}}."
     }
   },
   "join": {
@@ -1917,7 +1927,8 @@
         "preferences_updated": "Preferências alteradas",
         "account_added": "Conta vinculada",
         "account_removed": "Conta desvinculada",
-        "main_changed": "Conta principal alterada"
+        "main_changed": "Conta principal alterada",
+        "account_renamed": "Conta renomeada"
       },
       "activity": {
         "started": "Começou a atuar num tile",

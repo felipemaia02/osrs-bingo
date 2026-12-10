@@ -27,6 +27,18 @@ export async function runAccountAction({
   return (await apiClient.post<Profile>(`${url}/${action}`)).data
 }
 
+/** The account changed its RSN in game (feature 115). */
+export async function renameAccount({
+  accountId,
+  rsn,
+}: {
+  accountId: string
+  rsn: string
+}): Promise<Profile> {
+  return (await apiClient.post<Profile>(`${PROFILE_URL}/accounts/${accountId}/rename`, { rsn }))
+    .data
+}
+
 export async function searchMembers(search: string): Promise<Member[]> {
   return (await apiClient.get<Member[]>('/profile/members', { params: { search } })).data
 }

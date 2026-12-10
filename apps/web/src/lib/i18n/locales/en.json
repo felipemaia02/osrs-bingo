@@ -1330,7 +1330,8 @@
       "main": "Make main",
       "track": "Track on WOM",
       "remove": "Remove",
-      "more": "More options for {{rsn}}"
+      "more": "More options for {{rsn}}",
+      "rename": "I changed my name"
     },
     "add": {
       "title": "Add account",
@@ -1372,7 +1373,9 @@
       "tooMany": "You can link up to 10 accounts.",
       "mainNeeded": "Make another account the main before removing this one.",
       "cooldown": "Updated less than an hour ago. Try again later.",
-      "accountMissing": "This account is no longer on your profile. Reload the page."
+      "accountMissing": "This account is no longer on your profile. Reload the page.",
+      "sameName": "This is already the account's name.",
+      "rsnUnknown": "No OSRS account has this name. Check the spelling."
     },
     "combat": {
       "title": "Combat levels",
@@ -1447,6 +1450,13 @@
         "activity": "Say how much you expect to play."
       },
       "done": "Done — go to the bingo"
+    },
+    "rename": {
+      "title": "New name for {{rsn}}",
+      "rsn": "New RuneScape name (RSN)",
+      "hint": "Use this after changing your name in game. Wise Old Man is told about the change and your registrations in current events take the new name.",
+      "submit": "Save new name",
+      "renamed": "{{old}} is now {{rsn}}."
     }
   },
   "join": {
@@ -1919,7 +1929,8 @@
         "preferences_updated": "Preferences changed",
         "account_added": "Account linked",
         "account_removed": "Account unlinked",
-        "main_changed": "Main account changed"
+        "main_changed": "Main account changed",
+        "account_renamed": "Account renamed"
       },
       "activity": {
         "started": "Started working on a tile",

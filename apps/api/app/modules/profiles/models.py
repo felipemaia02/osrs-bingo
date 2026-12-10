@@ -22,6 +22,8 @@ class LinkedAccount(TypedDict):
     wikisync: NotRequired[dict[str, Any] | None]
     wom_updated_at: NotRequired[datetime | None]
     checked_at: NotRequired[datetime | None]
+    # WOM's player id, kept across name changes (feature 115).
+    wom_id: NotRequired[int | None]
 
 
 class TierOverride(TypedDict):

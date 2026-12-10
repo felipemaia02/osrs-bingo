@@ -6,6 +6,7 @@ import { fetchSession } from '../../src/features/auth/api/authApi'
 import {
   addAccount,
   fetchProfile,
+  renameAccount,
   runAccountAction,
   savePreferences,
 } from '../../src/features/profiles/api/profileApi'
@@ -239,7 +240,9 @@ describe('My profile', () => {
     renderApp(<ProfilePage />, '/profile')
 
     const main = await screen.findByRole('article', { name: 'Main account felps' })
-    expect(within(main).queryByRole('button', { name: 'More options for felps' })).toBeNull()
+    await user.click(within(main).getByRole('button', { name: 'More options for felps' }))
+    expect(screen.queryByRole('menuitem', { name: 'Remove' })).toBeNull()
+    await user.keyboard('{Escape}')
 
     const alt = screen.getByRole('article', { name: 'Alt account felps iron' })
     await user.click(within(alt).getByRole('button', { name: 'More options for felps iron' }))
@@ -251,6 +254,38 @@ describe('My profile', () => {
     expect(vi.mocked(runAccountAction).mock.calls[0][0]).toEqual({
       accountId: 'alt',
       action: 'remove',
+    })
+  })
+
+  it('renames an account after a name change in game (115)', async () => {
+    vi.mocked(fetchProfile).mockResolvedValue(profile([MAIN, GHOST]))
+    vi.mocked(renameAccount)
+      .mockRejectedValueOnce(apiError(422, 'No OSRS account has this name'))
+      .mockResolvedValueOnce(profile([MAIN, { ...ALT, id: 'ghost', rsn: 'felps new' }]))
+    const user = userEvent.setup()
+    renderApp(<ProfilePage />, '/profile')
+
+    const ghost = await screen.findByRole('article', { name: 'Alt account felps skiller' })
+    await user.click(within(ghost).getByRole('button', { name: 'More options for felps skiller' }))
+    await user.click(screen.getByRole('menuitem', { name: 'I changed my name' }))
+    const dialog = screen.getByRole('dialog', { name: 'New name for felps skiller' })
+    await user.type(within(dialog).getByLabelText('New RuneScape name (RSN)'), 'felps nwe')
+    await user.click(within(dialog).getByRole('button', { name: 'Save new name' }))
+
+    expect(
+      await within(dialog).findByText('No OSRS account has this name. Check the spelling.'),
+    ).toBeInTheDocument()
+    const field = within(dialog).getByLabelText('New RuneScape name (RSN)')
+    await user.clear(field)
+    await user.type(field, 'felps new')
+    await user.click(within(dialog).getByRole('button', { name: 'Save new name' }))
+
+    expect(await screen.findByText('felps skiller is now felps new.')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.getByRole('article', { name: 'Alt account felps new' })).toBeInTheDocument()
+    expect(vi.mocked(renameAccount).mock.calls[1][0]).toEqual({
+      accountId: 'ghost',
+      rsn: 'felps new',
     })
   })
 
