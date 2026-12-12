@@ -87,7 +87,9 @@ export function SubmitModal({
   const requires = Boolean(slot?.card.requires_preverification)
   const gate = slot ? preverification.get(slot.position) : undefined
   const sendsPreverification = slot !== null && !canSendDrops(requires, gate)
-  const asksProof = slot !== null && !sendsPreverification
+  const chosenDrop = slot?.card.drops.find((drop) => drop.key === dropKey)
+  // Only drops marked "Manual submission" (116) ask what the screenshot shows.
+  const asksProof = !sendsPreverification && Boolean(chosenDrop?.manual_submission)
   const proof = proofState(answers, note)
   const cards = positions.filter((item) =>
     normalizeSearch(item.card.name).includes(normalizeSearch(query)),

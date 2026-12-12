@@ -42,13 +42,6 @@ const EVENT: BingoEvent = {
 }
 const PLAYER_USER = { id: 'user-1', discord_id: '1', username: 'Holy Hal', is_admin: false }
 
-/** Feature 120: answers "Check your screenshot" the usual way. */
-async function answerProof(user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement) {
-  await user.click(within(dialog).getByRole('radio', { name: 'Desktop (RuneLite)' }))
-  await user.click(within(dialog).getByRole('checkbox', { name: /Red game message/ }))
-  await user.click(within(dialog).getByRole('checkbox', { name: /Character Summary/ }))
-}
-
 function snapshot(name: string, requires: boolean): BoardCardSnapshot {
   return {
     card_id: `card-${name}`,
@@ -67,6 +60,15 @@ function snapshot(name: string, requires: boolean): BoardCardSnapshot {
         aliases: [],
         verification_note: null,
         counting_restriction: null,
+      },
+      {
+        key: `${name}-pet`,
+        name: `${name} Pet`,
+        progress_weight: 4,
+        aliases: [],
+        verification_note: null,
+        counting_restriction: null,
+        manual_submission: true,
       },
     ],
     wiki_image: null,
@@ -332,7 +334,6 @@ describe('My submissions', () => {
     await user.click(within(dialog).getByRole('radio', { name: /Vorkath Unique/ }))
     const file = new File([new Uint8Array([255, 216, 255])], 'drop.jpg', { type: 'image/jpeg' })
     await user.upload(within(dialog).getByLabelText('Choose screenshots'), file)
-    await answerProof(user, dialog)
     await user.click(within(dialog).getByRole('button', { name: 'Send' }))
 
     await waitFor(() => expect(createSubmission).toHaveBeenCalledOnce())
@@ -374,7 +375,6 @@ describe('My submissions', () => {
     await user.click(within(dialog).getByRole('radio', { name: /Vorkath Unique/ }))
     const file = new File([new Uint8Array([255, 216, 255])], 'drop.jpg', { type: 'image/jpeg' })
     await user.upload(within(dialog).getByLabelText('Choose screenshots'), file)
-    await answerProof(user, dialog)
     await user.click(within(dialog).getByRole('button', { name: 'Send' }))
 
     const prompt = await within(dialog).findByRole('alert')
@@ -551,7 +551,13 @@ describe('Submit from the board (044)', () => {
     await user.click(await screen.findByRole('button', { name: 'Submit with screenshot' }))
     const dialog = screen.getByRole('dialog', { name: 'Submit with screenshot' })
     await user.click(within(dialog).getByRole('radio', { name: /Vorkath/ }))
+    // A drop DropTracker tracks asks nothing (116 marks the manual ones).
     await user.click(within(dialog).getByRole('radio', { name: /Vorkath Unique/ }))
+    expect(within(dialog).queryByRole('heading', { name: 'Check your screenshot' })).toBeNull()
+    await user.click(within(dialog).getByRole('radio', { name: /Vorkath Pet/ }))
+    expect(
+      within(dialog).getByRole('heading', { name: 'Check your screenshot' }),
+    ).toBeInTheDocument()
     const file = new File([new Uint8Array([255, 216, 255])], 'drop.jpg', { type: 'image/jpeg' })
     await user.upload(within(dialog).getByLabelText('Choose screenshots'), file)
     const send = within(dialog).getByRole('button', { name: 'Send' })
@@ -598,7 +604,6 @@ describe('Submit from the board (044)', () => {
     await user.click(within(dialog).getByRole('radio', { name: /Vorkath Unique/ }))
     const file = new File([new Uint8Array([255, 216, 255])], 'drop.jpg', { type: 'image/jpeg' })
     await user.upload(within(dialog).getByLabelText('Choose screenshots'), file)
-    await answerProof(user, dialog)
     await user.click(within(dialog).getByRole('button', { name: 'Send' }))
 
     await waitFor(() => expect(createSubmission).toHaveBeenCalledOnce())
