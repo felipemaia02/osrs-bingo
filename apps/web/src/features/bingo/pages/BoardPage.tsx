@@ -23,6 +23,12 @@ import { MobileTileDetail } from '../components/MobileTileDetail'
 import { TileList } from '../components/TileList'
 import { TileWorkersSection } from '../components/TileWorkersSection'
 import { useBoardView } from '../hooks/useBoardView'
+import { useHideCompleted } from '../hooks/useHideCompleted'
+import {
+  HiddenCompletedNote,
+  HideCompletedToggle,
+  type HideCompletedControl,
+} from '../components/HideCompleted'
 import { useTeamActivity } from '../hooks/useTileActivity'
 import { useProgressReason } from '../hooks/useProgressReason'
 import { useFilterSummary, type FilterSummary } from '../hooks/useFilterSummary'
@@ -53,6 +59,11 @@ interface BoardState {
   setTier: (tier: TierFilter) => void
   selected: Tile | null
   setSelectedId: (id: string | null) => void
+  /** Tiles the player sees: completed ones leave when hidden (feature 118). */
+  visibleTiles: Tile[]
+  hiddenIds: ReadonlySet<string>
+  /** null without a team score: nothing is known to be completed. */
+  hideCompleted: HideCompletedControl | null
 }
 
 /** Layout v2 board (docs/design/mockups/board-a-desktop and board-b-mobile). */
@@ -68,6 +79,7 @@ export function BoardPage() {
   const [search, setSearch] = useState('')
   const [tier, setTier] = useState<TierFilter>('all')
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [hideCompleted, setHideCompleted] = useHideCompleted()
   const registration = useOwnRegistration(event?.id ?? '', event ? session.data?.id : undefined)
   // Events are listed on the home page now; the board only shows the active event (068).
   const playing =
@@ -94,6 +106,19 @@ export function BoardPage() {
     if (!isFiltering(search, tier)) return null
     return new Map<string, TileMatch>(tiles.map((tile) => [tile.id, matchTile(tile, search, tier)]))
   }, [tiles, search, tier])
+  const hiddenIds = useMemo(
+    () =>
+      new Set(
+        score && hideCompleted
+          ? tiles.filter((tile) => tile.progress?.complete).map((tile) => tile.id)
+          : [],
+      ),
+    [tiles, score, hideCompleted],
+  )
+  const visibleTiles = useMemo(
+    () => tiles.filter((tile) => !hiddenIds.has(tile.id)),
+    [tiles, hiddenIds],
+  )
   const matchCount = matches ? [...matches.values()].filter((match) => match.matches).length : null
   const summary = useFilterSummary(matchCount, tiles.length, search, tier)
   const state: BoardState = {
@@ -109,8 +134,14 @@ export function BoardPage() {
     setSearch,
     tier,
     setTier,
-    selected: tiles.find((tile) => tile.id === selectedId) ?? null,
+    // A completed tile that gets hidden closes its detail.
+    selected: visibleTiles.find((tile) => tile.id === selectedId) ?? null,
     setSelectedId,
+    visibleTiles,
+    hiddenIds,
+    hideCompleted: score
+      ? { hide: hideCompleted, onChange: setHideCompleted, hiddenCount: hiddenIds.size }
+      : null,
   }
 
   const boardView =
@@ -196,6 +227,7 @@ function DesktopBoard({ event, state }: { event: BingoEvent; state: BoardState }
         onViewChange={setView}
         onHelp={() => setHelpOpen(true)}
         summary={state.summary}
+        hideCompleted={state.hideCompleted}
       />
       <div className="flex items-start gap-6">
         {view === 'grid' ? (
@@ -207,11 +239,12 @@ function DesktopBoard({ event, state }: { event: BingoEvent; state: BoardState }
             onSelect={select}
             completedRows={state.score?.completed_rows}
             completedColumns={state.score?.completed_columns}
+            hiddenIds={state.hiddenIds}
           />
         ) : (
           <div className="min-w-0 flex-1">
             <TileList
-              tiles={state.tiles}
+              tiles={state.visibleTiles}
               matches={state.matches}
               selectedId={state.selected?.id ?? null}
               onSelect={select}
@@ -249,9 +282,10 @@ function MobileBoard({ event, state }: { event: BingoEvent; state: BoardState })
   const reason = useProgressReason(event.id)
   // Nothing is shown until a tile is tapped; tapping it again closes it (feature 025).
   const tile = state.selected
-  const index = tile ? state.tiles.indexOf(tile) : -1
+  // Previous/next skip hidden tiles (feature 118).
+  const index = tile ? state.visibleTiles.indexOf(tile) : -1
   const step = (offset: number) => {
-    const next = state.tiles[index + offset]
+    const next = state.visibleTiles[index + offset]
     return next ? () => state.setSelectedId(next.id) : null
   }
 
@@ -272,6 +306,12 @@ function MobileBoard({ event, state }: { event: BingoEvent; state: BoardState })
         onChange={state.setTier}
         variant="chip"
       />
+      {state.hideCompleted && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <HideCompletedToggle control={state.hideCompleted} />
+          <HiddenCompletedNote control={state.hideCompleted} />
+        </div>
+      )}
       <p role="status" className="sr-only">
         {state.summary ? `${state.summary.matched} ${state.summary.rest}` : ''}
       </p>
@@ -281,6 +321,7 @@ function MobileBoard({ event, state }: { event: BingoEvent; state: BoardState })
         matches={state.matches}
         summary={state.summary}
         currentId={tile?.id ?? null}
+        hiddenIds={state.hiddenIds}
         onSelect={(selected) => state.setSelectedId(selected.id === tile?.id ? null : selected.id)}
       />
       {tile ? (

@@ -213,6 +213,44 @@ describe('team progress on the board', () => {
     expect(detail).toHaveTextContent('Hydra Head × 6')
   })
 
+  it('hides completed tiles as blank spaces when asked, and remembers it (118)', async () => {
+    localStorage.clear()
+    vi.mocked(fetchOwnTeamScore).mockResolvedValue(SCORE)
+    const user = userEvent.setup()
+    const { unmount } = renderApp(<BoardPage />, '/board')
+
+    const grid = await screen.findByRole('region', { name: '3 by 3 board' })
+    await within(grid).findAllByText('Complete +10')
+    await user.click(within(grid).getByRole('button', { name: /^Vorkath,/ }))
+    const toggle = screen.getByRole('checkbox', { name: 'Hide completed' })
+    expect(toggle).not.toBeChecked()
+
+    await user.click(toggle)
+    // Row 1 is complete: its three tiles leave, the others keep their places.
+    expect(within(grid).queryByRole('button', { name: /^Vorkath,/ })).toBeNull()
+    expect(within(grid).getAllByRole('button')).toHaveLength(6)
+    expect(screen.getByText('3 completed tiles hidden')).toBeInTheDocument()
+    // The open detail of a hidden tile closes.
+    expect(screen.getByRole('complementary', { name: 'Tile detail' })).toHaveTextContent(
+      'Select a tile',
+    )
+
+    await user.click(screen.getByRole('button', { name: 'List view' }))
+    expect(screen.queryByRole('heading', { name: 'Row 1', level: 2 })).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Row 2', level: 2 })).toBeInTheDocument()
+    unmount()
+
+    renderApp(<BoardPage />, '/board')
+    expect(await screen.findByRole('checkbox', { name: 'Hide completed' })).toBeChecked()
+    localStorage.clear()
+  })
+
+  it('offers no hide toggle without a team score (118)', async () => {
+    renderApp(<BoardPage />, '/board')
+    await screen.findByRole('region', { name: '3 by 3 board' })
+    expect(screen.queryByRole('checkbox', { name: 'Hide completed' })).toBeNull()
+  })
+
   it('shows partial progress on the mobile mini-map too (104)', async () => {
     vi.stubGlobal(
       'matchMedia',

@@ -37,7 +37,8 @@ export function TileList({ tiles, matches, selectedId = null, onSelect }: TileLi
           },
         ]
       : []),
-  ]
+    // A row whose tiles are all hidden (feature 118) leaves no empty heading.
+  ].filter((group) => group.tiles.length > 0)
   return (
     <div className="flex flex-col gap-3">
       {groups.map(({ key, title, tiles: group }) => {

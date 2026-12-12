@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { axisOf, type BoardShape } from '../../boards/draft'
 import { gridColumns, sameCellWidth } from '../../boards/gridStyle'
 import type { Tile, TileMatch } from '../types'
+import { HiddenTileSpace } from './HideCompleted'
 import { TileCard } from './TileCard'
 
 const WIKI_URL = 'https://oldschool.runescape.wiki/'
@@ -19,6 +20,8 @@ interface BingoBoardProps {
   /** Own team's rows and columns with the bonus earned (feature 070). */
   completedRows?: number[]
   completedColumns?: number[]
+  /** Completed tiles shown as blank spaces (feature 118). */
+  hiddenIds?: ReadonlySet<string>
 }
 
 /** Axis label; a check replaces the number once that line's bonus is earned (070 FR-005). */
@@ -39,6 +42,7 @@ export function BingoBoard({
   onSelect,
   completedRows = [],
   completedColumns = [],
+  hiddenIds,
 }: BingoBoardProps) {
   const { t } = useTranslation()
   const axis = 'text-center text-xs font-semibold text-rs-muted'
@@ -75,6 +79,7 @@ export function BingoBoard({
             {columns.map((col) => {
               const tile = tiles.find((item) => !item.bonus && item.row === row && item.col === col)
               if (!tile) return <span key={col} aria-hidden="true" />
+              if (hiddenIds?.has(tile.id)) return <HiddenTileSpace key={tile.id} />
               return (
                 <TileCard
                   key={tile.id}
@@ -104,15 +109,19 @@ export function BingoBoard({
               <span className="self-center text-center text-sm text-rs-gold" aria-hidden="true">
                 ★
               </span>
-              {bonusTiles.map((tile) => (
-                <TileCard
-                  key={tile.id}
-                  tile={tile}
-                  match={matches?.get(tile.id)}
-                  selected={tile.id === selectedId}
-                  onSelect={onSelect}
-                />
-              ))}
+              {bonusTiles.map((tile) =>
+                hiddenIds?.has(tile.id) ? (
+                  <HiddenTileSpace key={tile.id} />
+                ) : (
+                  <TileCard
+                    key={tile.id}
+                    tile={tile}
+                    match={matches?.get(tile.id)}
+                    selected={tile.id === selectedId}
+                    onSelect={onSelect}
+                  />
+                ),
+              )}
             </div>
           </>
         )}

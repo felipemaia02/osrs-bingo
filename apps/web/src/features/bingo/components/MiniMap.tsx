@@ -4,6 +4,7 @@ import { shortNameOf } from '../../../lib/text/shortName'
 import { axisOf, type BoardShape } from '../../boards/draft'
 import { gridColumns } from '../../boards/gridStyle'
 import type { FilterSummary } from '../hooks/useFilterSummary'
+import { HiddenTileSpace } from './HideCompleted'
 import type { Tile, TileMatch, TileTier } from '../types'
 
 const AXIS_PX = 14
@@ -23,6 +24,8 @@ interface MiniMapProps {
   summary: FilterSummary | null
   currentId: string | null
   onSelect: (tile: Tile) => void
+  /** Completed tiles shown as blank spaces (feature 118). */
+  hiddenIds?: ReadonlySet<string>
 }
 
 const LONG_WORD = 8
@@ -35,7 +38,15 @@ function shortNameClass(name: string): string {
 }
 
 /** Mobile rows × columns overview: short name and a difficulty star per cell; tap to show it (025). */
-export function MiniMap({ tiles, shape, matches, summary, currentId, onSelect }: MiniMapProps) {
+export function MiniMap({
+  tiles,
+  shape,
+  matches,
+  summary,
+  currentId,
+  onSelect,
+  hiddenIds,
+}: MiniMapProps) {
   const { t } = useTranslation()
   const rows = axisOf(shape.rows)
   const columns = axisOf(shape.columns)
@@ -43,6 +54,7 @@ export function MiniMap({ tiles, shape, matches, summary, currentId, onSelect }:
   const axis = 'text-center text-[11px] font-semibold text-rs-muted'
 
   function renderCell(tile: Tile) {
+    if (hiddenIds?.has(tile.id)) return <HiddenTileSpace key={tile.id} compact />
     const match = matches?.get(tile.id)
     const hit = match?.matches === true
     const dimmed = match !== undefined && !match.matches

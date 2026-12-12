@@ -139,6 +139,11 @@
     "droptrackerNotice": {
       "title": "Configura DropTracker",
       "dismiss": "Ocultar este aviso"
+    },
+    "hideCompleted": {
+      "label": "Ocultar completados",
+      "hidden_one": "{{count}} casilla completada oculta",
+      "hidden_other": "{{count}} casillas completadas ocultas"
     }
   },
   "tile": {

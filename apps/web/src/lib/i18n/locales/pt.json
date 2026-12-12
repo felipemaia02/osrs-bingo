@@ -139,6 +139,11 @@
     "droptrackerNotice": {
       "title": "Configure o DropTracker",
       "dismiss": "Esconder este aviso"
+    },
+    "hideCompleted": {
+      "label": "Ocultar concluídos",
+      "hidden_one": "{{count}} tile concluído oculto",
+      "hidden_other": "{{count}} tiles concluídos ocultos"
     }
   },
   "tile": {

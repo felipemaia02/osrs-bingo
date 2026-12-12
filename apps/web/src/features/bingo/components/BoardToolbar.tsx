@@ -11,6 +11,11 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '../../../components/ui/Button'
 import { SegmentedControl } from '../../../components/ui/SegmentedControl'
 import type { FilterSummary } from '../hooks/useFilterSummary'
+import {
+  HiddenCompletedNote,
+  HideCompletedToggle,
+  type HideCompletedControl,
+} from './HideCompleted'
 import { useTierOptions } from '../hooks/useTierOptions'
 import type { BoardView, TierFilter } from '../types'
 
@@ -57,6 +62,8 @@ interface BoardToolbarProps {
   onViewChange: (view: BoardView) => void
   onHelp: () => void
   summary: FilterSummary | null
+  /** Only for players with a team score (feature 118). */
+  hideCompleted?: HideCompletedControl | null
 }
 
 /** Desktop toolbar (board-a-desktop): search, difficulty, view, help and the result line. */
@@ -69,6 +76,7 @@ export function BoardToolbar({
   onViewChange,
   onHelp,
   summary,
+  hideCompleted = null,
 }: BoardToolbarProps) {
   const { t } = useTranslation()
   const tierOptions = useTierOptions()
@@ -81,6 +89,7 @@ export function BoardToolbar({
         value={tier}
         onChange={onTierChange}
       />
+      {hideCompleted && <HideCompletedToggle control={hideCompleted} />}
       <SegmentedControl
         label={t('board.view.label')}
         value={view}
@@ -128,6 +137,11 @@ export function BoardToolbar({
             {summary.rest && ' '}
             {summary.rest && <span className="text-rs-muted">{summary.rest}</span>}
           </>
+        )}
+        {hideCompleted && (
+          <span className="ml-auto">
+            <HiddenCompletedNote control={hideCompleted} />
+          </span>
         )}
       </div>
     </div>
