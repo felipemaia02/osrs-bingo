@@ -62,7 +62,7 @@ const SPECIAL: Record<number, Partial<BoardCardSnapshot>> = {
     completion_requirement: 8,
     drops: [
       { ...drop('Granite Maul', 1), verification_note: 'Screenshot required' },
-      drop('Jar of Stone', 3),
+      { ...drop('Jar of Stone', 3), manual_submission: true },
     ],
     rule_note: 'Any Slayer master task counts.',
     rules: 'Only kills inside the event.\nOne drop counts once.',
@@ -375,6 +375,10 @@ describe('Board v2', () => {
       const maul = within(panel).getByText('Granite Maul').closest('li')!
       expect(within(maul).getByText('+1 progress')).toBeInTheDocument()
       expect(within(maul).getByText('Verification: Screenshot required')).toBeInTheDocument()
+      expect(within(maul).queryByText('Manual')).not.toBeInTheDocument()
+      // 116: drops players must send themselves are marked.
+      const jar = within(panel).getByText('Jar of Stone').closest('li')!
+      expect(within(jar).getByText('Manual')).toBeInTheDocument()
       expect(within(panel).getByText(/Any Slayer master task counts\./)).toBeInTheDocument()
       expect(tileButton('Grotesque Guardians')).toHaveAttribute('aria-pressed', 'true')
       expect(screen.getByRole('region', { name: '6 by 6 board' })).toBeInTheDocument()

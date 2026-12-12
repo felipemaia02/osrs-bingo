@@ -25,6 +25,8 @@ export interface DropRow {
   exactQuantity: string
   /** Comma-separated monsters/activities DropTracker drops must come from (103); empty = any. */
   onlyFrom: string
+  /** Marked "Manual submission" (feature 116). */
+  manualSubmission: boolean
   // Kept untouched: the form doesn't edit them, saving must not erase them.
   aliases: string[]
   verificationNote: string | null
@@ -75,6 +77,7 @@ export function newDropRow(changes: Partial<DropRow> = {}): DropRow {
     dropRate: '',
     exactQuantity: '',
     onlyFrom: '',
+    manualSubmission: false,
     aliases: [],
     verificationNote: null,
     countingRestriction: null,
@@ -182,6 +185,7 @@ export function cardToForm(card: CardSummary): CardForm {
         dropRate: drop.drop_rate ?? '',
         exactQuantity: drop.exact_quantity ? String(drop.exact_quantity) : '',
         onlyFrom: (drop.only_from ?? []).join(', '),
+        manualSubmission: drop.manual_submission ?? false,
         aliases: drop.aliases,
         verificationNote: drop.verification_note,
         countingRestriction: drop.counting_restriction,
@@ -241,6 +245,7 @@ export function toAcceptedDrops(rows: DropRow[]): AcceptedDrop[] {
       drop_rate: row.dropRate.trim() || null,
       exact_quantity: row.exactQuantity.trim() ? Number(row.exactQuantity) : null,
       only_from: splitSources(row.onlyFrom),
+      manual_submission: row.manualSubmission,
     }
   })
 }

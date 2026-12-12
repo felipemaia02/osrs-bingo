@@ -20,6 +20,7 @@ import { canSendDrops } from '../preverification'
 import type { AutomaticTwin, SubmissionStatus } from '../types'
 import { MAX_SCREENSHOTS, screenshotFileError, screenshotsError } from '../screenshotFile'
 import { PreverificationSteps } from '../../bingo/components/PreverificationSteps'
+import { ManualDropBadge } from '../../cards/components/ManualDropBadge'
 import { AutomaticTwinPrompt } from './AutomaticTwinPrompt'
 import { ScreenshotsPicker } from './ScreenshotsPicker'
 
@@ -296,7 +297,10 @@ export function SubmitModal({
                   }}
                   className="accent-rs-gold"
                 />
-                <span className="flex-1">{dropLabel(drop)}</span>
+                <span className="flex flex-1 flex-wrap items-center gap-1.5">
+                  {dropLabel(drop)}
+                  {drop.manual_submission && <ManualDropBadge />}
+                </span>
                 <span className="text-[13px] font-semibold text-rs-gold-bright">
                   {t('cards.rules.progress', { count: drop.progress_weight })}
                 </span>

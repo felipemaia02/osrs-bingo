@@ -8,6 +8,7 @@ import { Badge } from '../../../components/ui/Badge'
 import { TIER_TONE } from '../tierTone'
 import type { Tile, TileMatch } from '../types'
 import { CardImage } from '../../../components/ui/CardImage'
+import { ManualDropBadge } from '../../cards/components/ManualDropBadge'
 import { EstimateText } from '../../scoring/components/EstimateText'
 import { PreverificationSteps } from './PreverificationSteps'
 import { TileProgressLine } from './TileProgressLine'
@@ -162,6 +163,7 @@ export function TileDetailContent({
                         />
                       )}
                       {matched ? <strong>{dropLabel(drop)}</strong> : dropLabel(drop)}
+                      {drop.manual_submission && <ManualDropBadge />}
                     </span>
                     <span className="flex items-baseline gap-2 whitespace-nowrap text-xs">
                       {drop.drop_rate && <span className="text-rs-muted">{drop.drop_rate}</span>}

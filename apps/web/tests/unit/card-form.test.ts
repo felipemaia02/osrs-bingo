@@ -70,3 +70,26 @@ describe('exact quantity (090)', () => {
     expect(loaded.drops[0].exactQuantity).toBe('25')
   })
 })
+
+describe('manual submission mark (116)', () => {
+  const form = (manualSubmission: boolean) => ({
+    ...emptyForm(),
+    name: 'Araxxor',
+    drops: [newDropRow({ name: 'Nid', manualSubmission })],
+  })
+
+  it('is off by default and saved when ticked', () => {
+    expect(newDropRow().manualSubmission).toBe(false)
+    expect(toRevisionPayload(form(true))?.drops[0].manual_submission).toBe(true)
+    expect(toRevisionPayload(form(false))?.drops[0].manual_submission).toBe(false)
+  })
+
+  it('loads the stored mark back into the form, off for older drops', () => {
+    const payload = toRevisionPayload(form(true))!
+    expect(cardToForm({ revision: payload } as never).drops[0].manualSubmission).toBe(true)
+    const older = { ...payload.drops[0], manual_submission: undefined }
+    expect(
+      cardToForm({ revision: { ...payload, drops: [older] } } as never).drops[0].manualSubmission,
+    ).toBe(false)
+  })
+})

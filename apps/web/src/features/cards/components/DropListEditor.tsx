@@ -175,6 +175,7 @@ export function DropListEditor({
             onRate={showRates ? (dropRate) => update(row.uid, { dropRate }) : null}
             onExactQuantity={(exactQuantity) => update(row.uid, { exactQuantity })}
             onOnlyFrom={(onlyFrom) => update(row.uid, { onlyFrom })}
+            onManualSubmission={(manualSubmission) => update(row.uid, { manualSubmission })}
             onRemove={() => remove(row.uid)}
           />
         ))}
@@ -208,6 +209,7 @@ function DropRowItem({
   onRate,
   onExactQuantity,
   onOnlyFrom,
+  onManualSubmission,
   onRemove,
 }: {
   row: DropRow
@@ -219,6 +221,7 @@ function DropRowItem({
   onRate: ((dropRate: string) => void) | null
   onExactQuantity: (exactQuantity: string) => void
   onOnlyFrom: (onlyFrom: string) => void
+  onManualSubmission: (manualSubmission: boolean) => void
   onRemove: () => void
 }) {
   const { t } = useTranslation()
@@ -307,21 +310,36 @@ function DropRowItem({
           </button>
         </span>
       </div>
-      <label
-        title={t('cards.drops.onlyFromHint')}
-        className="flex items-center gap-2 text-xs text-rs-muted"
-      >
-        <span className="shrink-0">{t('cards.drops.onlyFrom')}</span>
-        <input
-          type="text"
-          maxLength={600}
-          placeholder={t('cards.drops.onlyFromAny')}
-          aria-label={t('cards.drops.onlyFromFor', { name: label })}
-          value={row.onlyFrom}
-          onChange={(event) => onOnlyFrom(event.target.value)}
-          className="min-h-9 min-w-0 flex-1 rounded-[3px] border border-rs-border bg-rs-inset px-2 text-sm text-rs-text outline-none focus:border-rs-gold"
-        />
-      </label>
+      <div className="flex flex-col gap-1.5 md:flex-row md:items-center md:gap-3">
+        <label
+          title={t('cards.drops.onlyFromHint')}
+          className="flex min-w-0 flex-1 items-center gap-2 text-xs text-rs-muted"
+        >
+          <span className="shrink-0">{t('cards.drops.onlyFrom')}</span>
+          <input
+            type="text"
+            maxLength={600}
+            placeholder={t('cards.drops.onlyFromAny')}
+            aria-label={t('cards.drops.onlyFromFor', { name: label })}
+            value={row.onlyFrom}
+            onChange={(event) => onOnlyFrom(event.target.value)}
+            className="min-h-9 min-w-0 flex-1 rounded-[3px] border border-rs-border bg-rs-inset px-2 text-sm text-rs-text outline-none focus:border-rs-gold"
+          />
+        </label>
+        <label
+          title={t('cards.drops.manualSubmissionHint')}
+          className="flex min-h-9 shrink-0 items-center gap-2 text-xs text-rs-muted"
+        >
+          <input
+            type="checkbox"
+            checked={row.manualSubmission}
+            onChange={(event) => onManualSubmission(event.target.checked)}
+            aria-label={t('cards.drops.manualSubmissionFor', { name: label })}
+            className="size-4 accent-rs-gold"
+          />
+          {t('cards.drops.manualSubmission')}
+        </label>
+      </div>
     </li>
   )
 }

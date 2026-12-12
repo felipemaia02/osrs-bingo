@@ -32,6 +32,8 @@ export interface AcceptedDrop {
   exact_quantity?: number | null
   /** DropTracker drops only match from these monsters/activities (feature 103); [] = any. */
   only_from?: string[]
+  /** Players must send it themselves: DropTracker doesn't pick it up (feature 116). */
+  manual_submission?: boolean
 }
 
 /** Expected kills and hours, computed by the API (feature 060); null = unknown. */

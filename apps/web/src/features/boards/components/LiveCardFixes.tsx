@@ -171,7 +171,7 @@ function comparison(before: ComparedCard, after: ComparedCard, t: TFunction): Ro
     card.drops
       .map(
         (drop) =>
-          `${drop.name} (+${drop.progress_weight}${drop.drop_rate ? ` · ${drop.drop_rate}` : ''})`,
+          `${drop.name}${drop.manual_submission ? ` ${t('cards.drops.manualMark')}` : ''} (+${drop.progress_weight}${drop.drop_rate ? ` · ${drop.drop_rate}` : ''})`,
       )
       .join(', ')
   const categories = (card: ComparedCard) =>

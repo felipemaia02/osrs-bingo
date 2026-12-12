@@ -738,7 +738,12 @@
       "onlyFrom": "Só de",
       "onlyFromAny": "Qualquer monstro ou atividade",
       "onlyFromFor": "Só de (monstros ou atividades) para {{name}}",
-      "onlyFromHint": "O DropTracker só conta este item quando ele vem de um destes, separados por vírgula. Exemplo: Vardorvis, Duke Sucellus, The Leviathan, The Whisperer. Vazio: de qualquer lugar."
+      "onlyFromHint": "O DropTracker só conta este item quando ele vem de um destes, separados por vírgula. Exemplo: Vardorvis, Duke Sucellus, The Leviathan, The Whisperer. Vazio: de qualquer lugar.",
+      "manualSubmission": "Envio manual",
+      "manualSubmissionFor": "{{name}} precisa de envio manual",
+      "manualSubmissionHint": "Os jogadores precisam enviar este drop por conta própria: o DropTracker não o captura.",
+      "manualBadge": "Manual",
+      "manualMark": "(M)"
     },
     "unlinked_one": "{{count}} drop não automático",
     "unlinked_other": "{{count}} drops não automáticos",

@@ -147,6 +147,16 @@ def test_description_and_instructions_keep_their_paragraphs() -> None:
     assert card_payload(description=" \n \n ").description is None
 
 
+def test_drops_can_be_marked_for_manual_submission() -> None:
+    """116: a mark only, off unless set."""
+    drops = [
+        {"key": "nid", "name": "Nid", "progress_weight": 4, "manual_submission": True},
+        {"key": "jar", "name": "Jar of venom", "progress_weight": 4},
+    ]
+    card = card_payload(drops=drops)
+    assert [drop.manual_submission for drop in card.drops] == [True, False]
+
+
 def test_stored_revisions_without_instructions_still_load() -> None:
     from app.modules.tiles.schemas import CardRevisionResponse
 

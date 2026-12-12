@@ -85,6 +85,9 @@ class AcceptedDrop(BaseModel):
     only_from: list[Annotated[str, Field(max_length=SOURCE_MAX_LENGTH)]] = Field(
         default_factory=list, max_length=MAX_SOURCES
     )
+    # Players must send this drop themselves: DropTracker doesn't pick it up (feature 116).
+    # Only a mark for now; matching, review and scoring ignore it.
+    manual_submission: bool = False
 
     @field_validator("item_ids")
     @classmethod
