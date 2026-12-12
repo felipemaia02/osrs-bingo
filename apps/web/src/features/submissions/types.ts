@@ -1,3 +1,4 @@
+import type { ProofChecklistPayload } from './proofChecklist'
 export type SubmissionKind = 'drop' | 'preverification'
 export type SubmissionStatus = 'pending' | 'accepted' | 'rejected'
 export type RejectionReason =
@@ -47,6 +48,8 @@ export interface Submission {
   /** Sent by hand (or bot) and also by DropTracker: when DropTracker saw the drop (102). */
   droptracker_confirmed_at?: string | null
   droptracker_image_url?: string | null
+  /** The player's "Check your screenshot" answers (feature 120). */
+  proof_checklist?: ProofChecklistPayload | null
   /** A pending submission a reviewer put on hold (feature 119): when, who and why. */
   held_at?: string | null
   held_by_name?: string | null
@@ -210,6 +213,8 @@ export interface SubmitPayload {
   screenshots: File[]
   /** The player says it isn't the drop DropTracker already sent (feature 099). */
   newDropConfirmed?: boolean
+  /** "Check your screenshot" answers, for drops (feature 120). */
+  proof?: ProofChecklistPayload | null
 }
 
 /** The DropTracker submission a manual drop would repeat (feature 099). */

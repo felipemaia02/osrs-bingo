@@ -42,6 +42,7 @@ from app.modules.submissions.schemas import (
     DuplicateRef,
     OtherTileRef,
     OwnSubmissionsResponse,
+    ProofChecklist,
     ReviewCounts,
     ReviewItem,
     ReviewQueueQuery,
@@ -89,6 +90,8 @@ NOT_REJECTED = "Only rejected submissions can be accepted again"
 REVERT_REJECTION_CLOSED = (
     "Rejected submissions can only be accepted again while the event is active"
 )
+NOTE_REQUIRED_WITHOUT_DROP_MESSAGE = "Explain in the note why there's no drop message"
+PROOF_ONLY_FOR_DROPS = "Only drops answer the screenshot questions"
 ALREADY_ON_HOLD = "This submission is already on hold"
 NOT_ON_HOLD_MESSAGE = "This submission isn't on hold"
 NOT_DECIDED = "Only accepted or rejected submissions can be put back on hold"
@@ -143,7 +146,9 @@ class SubmissionService:
         screenshots: list[bytes],
         bot_key_name: str | None = None,
         new_drop_confirmed: bool = False,
+        proof: ProofChecklist | None = None,
     ) -> SubmissionResponse:
+        self._require_proof_fits(kind, proof, note)
         event = await self._require_event(event_id)
         if event["status"] != EventStatus.ACTIVE:
             raise AppException(409, EVENT_NOT_ACTIVE)
@@ -214,6 +219,8 @@ class SubmissionService:
         }
         if len(files) > 1:
             document["more_screenshots"] = files[1:]
+        if proof is not None:
+            document["proof_checklist"] = proof.model_dump(mode="json")
         if bot_key_name is not None:
             document["source"] = SubmissionSource.BOT
             document["bot_key_name"] = bot_key_name
@@ -225,6 +232,18 @@ class SubmissionService:
         if not await self._submissions.insert(document):
             raise AppException(409, PREVERIFICATION_EXISTS)
         return self._response(document)
+
+    def _require_proof_fits(
+        self, kind: SubmissionKind, proof: ProofChecklist | None, note: str | None
+    ) -> None:
+        """Feature 120: the screenshot answers belong to drops; without a drop message the
+        player explains why in the note."""
+        if proof is None:
+            return
+        if kind != SubmissionKind.DROP:
+            raise AppException(422, PROOF_ONLY_FOR_DROPS)
+        if proof.without_drop_message and not self._clean_note(note):
+            raise AppException(422, NOTE_REQUIRED_WITHOUT_DROP_MESSAGE)
 
     async def _store_screenshots(
         self,
@@ -978,6 +997,11 @@ class SubmissionService:
             reverted_at=document.get("reverted_at"),
             droptracker_confirmed_at=document.get("droptracker_received_at"),
             droptracker_image_url=document.get("droptracker_image_url"),
+            proof_checklist=(
+                ProofChecklist.model_validate(document["proof_checklist"])
+                if document.get("proof_checklist")
+                else None
+            ),
             held_at=document.get("held_at"),
             held_by_name=document.get("held_by_name"),
             hold_note=document.get("hold_note"),

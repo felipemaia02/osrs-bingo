@@ -23,6 +23,8 @@ import { PreverificationSteps } from '../../bingo/components/PreverificationStep
 import { ManualDropBadge } from '../../cards/components/ManualDropBadge'
 import { AutomaticTwinPrompt } from './AutomaticTwinPrompt'
 import { ScreenshotsPicker } from './ScreenshotsPicker'
+import { ProofChecklist } from './ProofChecklist'
+import { NO_ANSWERS, proofState, toProofPayload, type ProofAnswers } from '../proofChecklist'
 
 const NOTE_MAX_LENGTH = 280
 
@@ -65,6 +67,8 @@ export function SubmitModal({
   const [dropKey, setDropKey] = useState<string | null>(null)
   const [files, setFiles] = useState<File[]>([])
   const [note, setNote] = useState('')
+  // Feature 120: what the screenshot shows, for drops sent by hand.
+  const [answers, setAnswers] = useState<ProofAnswers>(NO_ANSWERS)
   const [errorKey, setErrorKey] = useState<string | null>(null)
   // Feature 109: a card chosen elsewhere (the pre-verification list) is scrolled into view
   // when the list appears, so the player sees which one they picked.
@@ -83,6 +87,8 @@ export function SubmitModal({
   const requires = Boolean(slot?.card.requires_preverification)
   const gate = slot ? preverification.get(slot.position) : undefined
   const sendsPreverification = slot !== null && !canSendDrops(requires, gate)
+  const asksProof = slot !== null && !sendsPreverification
+  const proof = proofState(answers, note)
   const cards = positions.filter((item) =>
     normalizeSearch(item.card.name).includes(normalizeSearch(query)),
   )
@@ -115,6 +121,7 @@ export function SubmitModal({
     if (!slot) return setErrorKey('submissions.errors.cardRequired')
     if (!sendsPreverification && !dropKey) return setErrorKey('submissions.errors.dropRequired')
     if (!files.length) return setErrorKey('submissions.errors.screenshotRequired')
+    if (asksProof && proof.missingKey) return setErrorKey(proof.missingKey)
     try {
       await submit.mutateAsync({
         eventId,
@@ -125,6 +132,7 @@ export function SubmitModal({
           note,
           screenshots: files,
           ...(newDropConfirmed && { newDropConfirmed }),
+          proof: asksProof ? toProofPayload(answers) : null,
         },
       })
       onSent(
@@ -309,16 +317,28 @@ export function SubmitModal({
           </fieldset>
         )}
 
+        {asksProof && <ProofChecklist answers={answers} state={proof} onChange={setAnswers} />}
+
         <ScreenshotsPicker files={files} onAdd={addFiles} onRemove={removeFile} />
 
         <label className="flex flex-col gap-1 text-[13px] font-semibold">
-          {t('submissions.form.note')}
+          {t(
+            asksProof && proof.needsNote
+              ? 'submissions.proof.noteRequired'
+              : 'submissions.form.note',
+          )}
           <textarea
             rows={2}
             maxLength={NOTE_MAX_LENGTH}
             value={note}
+            required={asksProof && proof.needsNote}
+            placeholder={
+              asksProof && proof.needsNote ? t('submissions.proof.notePlaceholder') : undefined
+            }
             onChange={(change) => setNote(change.target.value)}
-            className={`${FIELD_CLASS} resize-y py-2 font-normal`}
+            className={`${FIELD_CLASS} resize-y py-2 font-normal ${
+              asksProof && proof.needsNote && !note.trim() ? 'border-rs-megarare' : ''
+            }`}
           />
         </label>
 
@@ -344,11 +364,18 @@ export function SubmitModal({
             {t(errorKey, { max: MAX_SCREENSHOTS })}
           </p>
         )}
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {asksProof && proof.missingKey && (
+            <span className="mr-auto text-[13px] text-rs-megarare-text">{t(proof.missingKey)}</span>
+          )}
           <Button onClick={onClose} disabled={busy}>
             {t('common.cancel')}
           </Button>
-          <Button type="submit" variant="primary" disabled={busy || twin !== null}>
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={busy || twin !== null || (asksProof && !proof.ready)}
+          >
             <SendOutlinedIcon fontSize="small" aria-hidden="true" />
             {t(
               submit.isPending

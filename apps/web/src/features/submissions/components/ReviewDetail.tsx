@@ -200,6 +200,31 @@ export function ReviewDetail({
                 <dd className="m-0 whitespace-pre-line">{item.preverification_note}</dd>
               </>
             )}
+            {item.proof_checklist && (
+              <>
+                <dt className={label}>{t('review.proof.label')}</dt>
+                <dd className="m-0 flex flex-col gap-0.5">
+                  <span>
+                    {t(`submissions.proof.platform.${item.proof_checklist.platform}`)}
+                    {' · '}
+                    {t('review.proof.drop', {
+                      answers: item.proof_checklist.drop_proof
+                        .map((proof) => t(`review.proof.short.${proof}`))
+                        .join(', '),
+                    })}
+                    {' · '}
+                    {t('review.proof.bingo', {
+                      answers: item.proof_checklist.bingo_proof
+                        .map((proof) => t(`review.proof.short.${proof}`))
+                        .join(', '),
+                    })}
+                  </span>
+                  {item.proof_checklist.drop_proof.includes('none') && (
+                    <span className="text-rs-megarare-text">{t('review.proof.noMessage')}</span>
+                  )}
+                </dd>
+              </>
+            )}
             {item.note && (
               <>
                 <dt className={label}>{t('review.note')}</dt>

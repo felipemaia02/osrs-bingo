@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import NotRequired, TypedDict
+from typing import Any, NotRequired, TypedDict
 
 from bson import ObjectId
 
@@ -69,6 +69,8 @@ class SubmissionDocument(TypedDict):
     tile_options: NotRequired[list[TileOption]]
     # Sent through a Discord bot (feature 048): the bot key's name.
     bot_key_name: NotRequired[str]
+    # "Check your screenshot" answers of a drop sent from the site (feature 120).
+    proof_checklist: NotRequired[dict[str, Any]]
     # A pending submission put on hold by a reviewer (feature 119); still pending everywhere
     # else, only the review queue tells them apart. Removed when decided or released.
     held_at: NotRequired[datetime]

@@ -191,3 +191,29 @@ async def test_reviewers_hold_and_release_but_putting_back_on_hold_is_admin_only
     back = await client.post("/admin/submissions/x/revert-to-hold", headers=ORIGIN)
     assert back.status_code == 403
     services[1].revert_to_hold.assert_not_awaited()
+
+
+async def test_submit_route_reads_the_screenshot_answers(
+    client: AsyncClient, services: tuple[AsyncMock, AsyncMock]
+) -> None:
+    """120: answers come as one JSON form field; bad answers are a 422."""
+    answers = '{"platform": "mobile", "drop_proof": ["none"], "bingo_proof": ["character_summary"]}'
+    form = {"kind": "drop", "position": "1", "drop_key": "x", "note": "no message"}
+    image = ("screenshot", ("a.png", b"\x89PNG\r\n\x1a\n", "image/png"))
+    sent = await client.post(
+        f"/events/{EVENT_ID}/submissions",
+        data={**form, "proof": answers},
+        files=[image],
+        headers=ORIGIN,
+    )
+    assert sent.status_code == 201
+    assert services[1].submit.await_args.kwargs["proof"].without_drop_message
+
+    for bad in ('{"platform": "mobile"}', "not json"):
+        refused = await client.post(
+            f"/events/{EVENT_ID}/submissions",
+            data={**form, "proof": bad},
+            files=[image],
+            headers=ORIGIN,
+        )
+        assert refused.status_code == 422

@@ -30,6 +30,7 @@ export async function createSubmission({
   // The field repeats once per image, in order (feature 093).
   payload.screenshots.forEach((file) => form.append('screenshot', file))
   if (payload.newDropConfirmed) form.append('new_drop_confirmed', 'true')
+  if (payload.proof) form.append('proof', JSON.stringify(payload.proof))
   // The client defaults to JSON; multipart lets the browser set the boundary.
   return (
     await apiClient.post<Submission>(`/events/${eventId}/submissions`, form, {

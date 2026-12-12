@@ -1083,7 +1083,55 @@
       "confirmYes": "Yes, I got 2: send it",
       "confirmBack": "Back"
     },
-    "onHoldHint": "Reviewers put it on hold: it will be decided later."
+    "onHoldHint": "Reviewers put it on hold: it will be decided later.",
+    "proof": {
+      "title": "Check your screenshot",
+      "count": "3 quick questions",
+      "done": "Done",
+      "check": "Check your screenshot",
+      "platform": {
+        "title": "Where did you get the drop?",
+        "desktop": "Desktop (RuneLite)",
+        "mobile": "Mobile"
+      },
+      "drop": {
+        "title": "Proof of the drop: what does your screenshot show?",
+        "game_message": "Red game message in the chatbox",
+        "clan_broadcast": "Clan chat drop broadcast",
+        "collection_log": "Collection log message or pop-up",
+        "loot_tracker_per_kill": "Loot tracker showing each kill separately",
+        "none": "None of these",
+        "hints": {
+          "game_message": "“Valuable drop” or “Untradeable drop”",
+          "loot_tracker_per_kill": "Per-kill view, not the grouped summary"
+        }
+      },
+      "noMessage": {
+        "title": "No drop message? It's usually one of these:",
+        "filtered": "<strong>Your game messages are filtered.</strong> Some drops, like the Imcando hammer, only show a message when the <strong>Game</strong> chat tab is set to <strong>On</strong> instead of <strong>Filtered</strong>. Turn it on before your next drop.",
+        "noMessage": "<strong>This drop doesn't give a message.</strong> Open the <strong>Loot Tracker</strong> and switch to the per-kill view so each drop shows separately, then screenshot that instead.",
+        "byHand": "Already had the drop and can't show either? Explain in the note below and staff will review it by hand."
+      },
+      "bingo": {
+        "title": "Proof it happened during the bingo: what does it show?",
+        "character_summary": "Character Summary tab showing your Total XP",
+        "xp_tracker": "XP tracker showing your Total XP",
+        "wom_plugin": "Wise Old Man plugin showing your account",
+        "xpHint": {
+          "desktop": "The XP counter by the minimap, set to Total XP",
+          "mobile": "Tap the XP button to show it"
+        },
+        "womMobile": "The Wise Old Man plugin is RuneLite only, so it isn't an option on mobile."
+      },
+      "noteRequired": "Note (required)",
+      "notePlaceholder": "Explain why there's no drop message…",
+      "missing": {
+        "platform": "Say where you got the drop to send",
+        "drop": "Say what proves the drop to send",
+        "bingo": "Say what shows it was during the bingo to send",
+        "note": "Add a note to send without a drop message"
+      }
+    }
   },
   "review": {
     "title": "Drop review",
@@ -1227,6 +1275,22 @@
       "notePlaceholder": "e.g. waiting for the gold ring ruling",
       "hint": "It stays pending and counts nothing until someone accepts it. Reviewers find it in the On hold tab; the player sees it's on hold, with this note.",
       "heldBy": "On hold by {{name}} · {{when}}"
+    },
+    "proof": {
+      "label": "Proof",
+      "drop": "Drop: {{answers}}",
+      "bingo": "Bingo: {{answers}}",
+      "noMessage": "No drop message: read the player's note.",
+      "short": {
+        "game_message": "game message",
+        "clan_broadcast": "clan broadcast",
+        "collection_log": "collection log",
+        "loot_tracker_per_kill": "loot tracker per kill",
+        "none": "none",
+        "character_summary": "Character Summary",
+        "xp_tracker": "XP tracker",
+        "wom_plugin": "Wise Old Man plugin"
+      }
     }
   },
   "score": {

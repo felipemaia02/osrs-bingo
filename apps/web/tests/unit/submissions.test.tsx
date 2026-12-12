@@ -42,6 +42,13 @@ const EVENT: BingoEvent = {
 }
 const PLAYER_USER = { id: 'user-1', discord_id: '1', username: 'Holy Hal', is_admin: false }
 
+/** Feature 120: answers "Check your screenshot" the usual way. */
+async function answerProof(user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement) {
+  await user.click(within(dialog).getByRole('radio', { name: 'Desktop (RuneLite)' }))
+  await user.click(within(dialog).getByRole('checkbox', { name: /Red game message/ }))
+  await user.click(within(dialog).getByRole('checkbox', { name: /Character Summary/ }))
+}
+
 function snapshot(name: string, requires: boolean): BoardCardSnapshot {
   return {
     card_id: `card-${name}`,
@@ -304,6 +311,7 @@ describe('My submissions', () => {
         dropKey: null,
         note: '',
         screenshots: [file],
+        proof: null,
       },
     })
     expect(
@@ -324,6 +332,7 @@ describe('My submissions', () => {
     await user.click(within(dialog).getByRole('radio', { name: /Vorkath Unique/ }))
     const file = new File([new Uint8Array([255, 216, 255])], 'drop.jpg', { type: 'image/jpeg' })
     await user.upload(within(dialog).getByLabelText('Choose screenshots'), file)
+    await answerProof(user, dialog)
     await user.click(within(dialog).getByRole('button', { name: 'Send' }))
 
     await waitFor(() => expect(createSubmission).toHaveBeenCalledOnce())
@@ -365,6 +374,7 @@ describe('My submissions', () => {
     await user.click(within(dialog).getByRole('radio', { name: /Vorkath Unique/ }))
     const file = new File([new Uint8Array([255, 216, 255])], 'drop.jpg', { type: 'image/jpeg' })
     await user.upload(within(dialog).getByLabelText('Choose screenshots'), file)
+    await answerProof(user, dialog)
     await user.click(within(dialog).getByRole('button', { name: 'Send' }))
 
     const prompt = await within(dialog).findByRole('alert')
@@ -533,6 +543,50 @@ describe('My submissions', () => {
 })
 
 describe('Submit from the board (044)', () => {
+  it('asks what the screenshot shows and needs a note without a drop message (120)', async () => {
+    vi.mocked(createSubmission).mockResolvedValue(submission({}))
+    const user = userEvent.setup()
+    renderApp(<MySubmissionsPage />, '/submissions')
+
+    await user.click(await screen.findByRole('button', { name: 'Submit with screenshot' }))
+    const dialog = screen.getByRole('dialog', { name: 'Submit with screenshot' })
+    await user.click(within(dialog).getByRole('radio', { name: /Vorkath/ }))
+    await user.click(within(dialog).getByRole('radio', { name: /Vorkath Unique/ }))
+    const file = new File([new Uint8Array([255, 216, 255])], 'drop.jpg', { type: 'image/jpeg' })
+    await user.upload(within(dialog).getByLabelText('Choose screenshots'), file)
+    const send = within(dialog).getByRole('button', { name: 'Send' })
+    expect(send).toBeDisabled()
+    expect(within(dialog).getByText('Say where you got the drop to send')).toBeInTheDocument()
+
+    await user.click(within(dialog).getByRole('radio', { name: 'Desktop (RuneLite)' }))
+    await user.click(within(dialog).getByRole('checkbox', { name: /Wise Old Man plugin/ }))
+    // The plugin is RuneLite only: switching to mobile drops it.
+    await user.click(within(dialog).getByRole('radio', { name: 'Mobile' }))
+    expect(within(dialog).queryByRole('checkbox', { name: /Wise Old Man plugin/ })).toBeNull()
+    expect(within(dialog).getByText(/RuneLite only, so it isn't an option/)).toBeInTheDocument()
+    await user.click(within(dialog).getByRole('checkbox', { name: /XP tracker/ }))
+
+    await user.click(within(dialog).getByRole('checkbox', { name: /Clan chat drop broadcast/ }))
+    await user.click(within(dialog).getByRole('checkbox', { name: 'None of these' }))
+    expect(within(dialog).getByRole('checkbox', { name: /Clan chat/ })).not.toBeChecked()
+    expect(within(dialog).getByRole('note')).toHaveTextContent('No drop message?')
+    expect(
+      within(dialog).getByText('Add a note to send without a drop message'),
+    ).toBeInTheDocument()
+    expect(send).toBeDisabled()
+
+    await user.type(within(dialog).getByRole('textbox', { name: 'Note (required)' }), 'No message')
+    expect(send).toBeEnabled()
+    await user.click(send)
+
+    await waitFor(() => expect(createSubmission).toHaveBeenCalledOnce())
+    expect(vi.mocked(createSubmission).mock.calls[0][0].payload.proof).toEqual({
+      platform: 'mobile',
+      drop_proof: ['none'],
+      bingo_proof: ['xp_tracker'],
+    })
+  })
+
   it('sends a drop from the board page', async () => {
     vi.mocked(createSubmission).mockResolvedValue(submission({}))
     const user = userEvent.setup()
@@ -544,6 +598,7 @@ describe('Submit from the board (044)', () => {
     await user.click(within(dialog).getByRole('radio', { name: /Vorkath Unique/ }))
     const file = new File([new Uint8Array([255, 216, 255])], 'drop.jpg', { type: 'image/jpeg' })
     await user.upload(within(dialog).getByLabelText('Choose screenshots'), file)
+    await answerProof(user, dialog)
     await user.click(within(dialog).getByRole('button', { name: 'Send' }))
 
     await waitFor(() => expect(createSubmission).toHaveBeenCalledOnce())
@@ -1145,6 +1200,33 @@ describe('Drop review', () => {
     expect(
       await screen.findByText('Rejection undone. The submission is accepted and counts again.'),
     ).toBeInTheDocument()
+  })
+
+  it("shows the player's screenshot answers to the reviewer (120)", async () => {
+    vi.mocked(fetchReviewQueue).mockResolvedValue({
+      items: [
+        reviewItem({
+          id: 'drop-9',
+          note: 'Crystal seed, no message on mobile',
+          proof_checklist: {
+            platform: 'mobile',
+            drop_proof: ['none'],
+            bingo_proof: ['character_summary'],
+          },
+        }),
+      ],
+      total: 1,
+      offset: 0,
+      limit: 25,
+      counts: { pending: 1, pending_preverification: 0, pending_drop: 1 },
+    })
+    renderApp(<ReviewPage />, '/admin/review')
+
+    const detail = await screen.findByRole('region', { name: 'Selected submission' })
+    expect(
+      within(detail).getByText('Mobile · Drop: none · Bingo: Character Summary'),
+    ).toBeInTheDocument()
+    expect(within(detail).getByText("No drop message: read the player's note.")).toBeInTheDocument()
   })
 
   it('puts a pending submission on hold with a note (119)', async () => {

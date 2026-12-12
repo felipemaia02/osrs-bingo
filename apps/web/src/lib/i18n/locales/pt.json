@@ -1083,7 +1083,55 @@
       "confirmYes": "Sim, peguei 2: enviar",
       "confirmBack": "Voltar"
     },
-    "onHoldHint": "Os revisores colocaram em espera: será decidido depois."
+    "onHoldHint": "Os revisores colocaram em espera: será decidido depois.",
+    "proof": {
+      "title": "Confira seu screenshot",
+      "count": "3 perguntas rápidas",
+      "done": "Feito",
+      "check": "Confira seu screenshot",
+      "platform": {
+        "title": "Onde você pegou o drop?",
+        "desktop": "Desktop (RuneLite)",
+        "mobile": "Celular"
+      },
+      "drop": {
+        "title": "Prova do drop: o que seu screenshot mostra?",
+        "game_message": "Mensagem vermelha do jogo no chat",
+        "clan_broadcast": "Anúncio do drop no chat do clã",
+        "collection_log": "Mensagem ou pop-up do Collection log",
+        "loot_tracker_per_kill": "Loot tracker mostrando cada kill separado",
+        "none": "Nenhum destes",
+        "hints": {
+          "game_message": "“Valuable drop” ou “Untradeable drop”",
+          "loot_tracker_per_kill": "Visão por kill, não o resumo agrupado"
+        }
+      },
+      "noMessage": {
+        "title": "Sem mensagem de drop? Normalmente é um destes:",
+        "filtered": "<strong>Suas mensagens do jogo estão filtradas.</strong> Alguns drops, como o Imcando hammer, só mostram mensagem quando a aba <strong>Game</strong> do chat está em <strong>On</strong> em vez de <strong>Filtered</strong>. Ative antes do próximo drop.",
+        "noMessage": "<strong>Este drop não dá mensagem.</strong> Abra o <strong>Loot Tracker</strong> e mude para a visão por kill para cada drop aparecer separado, e tire o screenshot disso.",
+        "byHand": "Já pegou o drop e não consegue mostrar nenhum dos dois? Explique na nota abaixo e a staff vai revisar manualmente."
+      },
+      "bingo": {
+        "title": "Prova de que foi durante o bingo: o que ele mostra?",
+        "character_summary": "Aba Character Summary mostrando seu Total XP",
+        "xp_tracker": "XP tracker mostrando seu Total XP",
+        "wom_plugin": "Plugin Wise Old Man mostrando sua conta",
+        "xpHint": {
+          "desktop": "O contador de XP perto do minimapa, em Total XP",
+          "mobile": "Toque no botão de XP para mostrar"
+        },
+        "womMobile": "O plugin Wise Old Man é só do RuneLite, então não é uma opção no celular."
+      },
+      "noteRequired": "Nota (obrigatória)",
+      "notePlaceholder": "Explique por que não há mensagem de drop…",
+      "missing": {
+        "platform": "Diga onde pegou o drop para enviar",
+        "drop": "Diga o que prova o drop para enviar",
+        "bingo": "Diga o que mostra que foi durante o bingo para enviar",
+        "note": "Adicione uma nota para enviar sem mensagem de drop"
+      }
+    }
   },
   "review": {
     "title": "Revisão de drops",
@@ -1227,6 +1275,22 @@
       "notePlaceholder": "ex.: aguardando a decisão sobre gold rings",
       "hint": "Continua pendente e não conta nada até alguém aceitar. Os revisores o encontram na aba Em espera; o jogador vê que está em espera, com esta nota.",
       "heldBy": "Em espera por {{name}} · {{when}}"
+    },
+    "proof": {
+      "label": "Prova",
+      "drop": "Drop: {{answers}}",
+      "bingo": "Bingo: {{answers}}",
+      "noMessage": "Sem mensagem de drop: leia a nota do jogador.",
+      "short": {
+        "game_message": "mensagem do jogo",
+        "clan_broadcast": "anúncio do clã",
+        "collection_log": "collection log",
+        "loot_tracker_per_kill": "loot tracker por kill",
+        "none": "nenhum",
+        "character_summary": "Character Summary",
+        "xp_tracker": "XP tracker",
+        "wom_plugin": "plugin Wise Old Man"
+      }
     }
   },
   "score": {

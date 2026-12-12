@@ -53,6 +53,59 @@ class SubmissionReject(BaseModel):
         return self
 
 
+class ProofPlatform(StrEnum):
+    """Where the player got the drop (feature 120)."""
+
+    DESKTOP = "desktop"
+    MOBILE = "mobile"
+
+
+class DropProof(StrEnum):
+    """What the screenshot shows to prove the drop (feature 120)."""
+
+    GAME_MESSAGE = "game_message"
+    CLAN_BROADCAST = "clan_broadcast"
+    COLLECTION_LOG = "collection_log"
+    LOOT_TRACKER_PER_KILL = "loot_tracker_per_kill"
+    NONE = "none"
+
+
+class BingoProof(StrEnum):
+    """What the screenshot shows to prove it happened during the bingo (feature 120)."""
+
+    CHARACTER_SUMMARY = "character_summary"
+    XP_TRACKER = "xp_tracker"
+    # The plugin only exists on RuneLite.
+    WOM_PLUGIN = "wom_plugin"
+
+
+class ProofChecklist(BaseModel):
+    """The player's answers to "Check your screenshot" on a manual drop (feature 120)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    platform: ProofPlatform
+    drop_proof: list[DropProof] = Field(min_length=1, max_length=len(DropProof))
+    bingo_proof: list[BingoProof] = Field(min_length=1, max_length=len(BingoProof))
+
+    @field_validator("drop_proof", "bingo_proof")
+    @classmethod
+    def unique_answers(cls, answers: list[StrEnum]) -> list[StrEnum]:
+        return list(dict.fromkeys(answers))
+
+    @model_validator(mode="after")
+    def consistent_answers(self) -> "ProofChecklist":
+        if DropProof.NONE in self.drop_proof and len(self.drop_proof) > 1:
+            raise ValueError("'None of these' can't go with another drop proof")
+        if self.platform == ProofPlatform.MOBILE and BingoProof.WOM_PLUGIN in self.bingo_proof:
+            raise ValueError("The Wise Old Man plugin is RuneLite only")
+        return self
+
+    @property
+    def without_drop_message(self) -> bool:
+        return DropProof.NONE in self.drop_proof
+
+
 class SubmissionHold(BaseModel):
     """Puts a submission on hold instead of deciding it now (feature 119)."""
 
@@ -107,6 +160,9 @@ class SubmissionResponse(BaseModel):
     # A manual (or bot) drop DropTracker also sent: when DropTracker saw it (feature 102).
     droptracker_confirmed_at: datetime | None = None
     droptracker_image_url: str | None = None
+    # The player's "Check your screenshot" answers (feature 120); None for older, bot,
+    # DropTracker and pre-verification submissions.
+    proof_checklist: ProofChecklist | None = None
     # A pending submission a reviewer put on hold (feature 119): who, when and why.
     held_at: datetime | None = None
     held_by_name: str | None = None

@@ -2,7 +2,9 @@ import re
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, File, Form, Path, Query, Request, UploadFile, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import RedirectResponse, Response
+from pydantic import ValidationError
 
 from app.core.config import settings
 from app.core.storage import ScreenshotStorage
@@ -19,6 +21,7 @@ from app.modules.submissions.repository import SubmissionRepository
 from app.modules.submissions.schemas import (
     NOTE_MAX_LENGTH,
     OwnSubmissionsResponse,
+    ProofChecklist,
     ReviewQueueQuery,
     ReviewQueueResponse,
     SubmissionAccept,
@@ -39,6 +42,8 @@ UPLOAD_PATH_PATTERN = re.compile(
 SUBMISSION_UPLOAD_PATH_PATTERN = re.compile(r"/events/[^/]+/submissions")
 MULTIPART_OVERHEAD_BYTES = 64 * 1024
 ITEM_NAME_MAX_LENGTH = 120
+# The "Check your screenshot" answers as JSON (feature 120): a few short keys.
+PROOF_MAX_LENGTH = 1000
 
 player_router = APIRouter(tags=["submissions"])
 bot_router = APIRouter(prefix="/bot", tags=["submissions"])
@@ -80,15 +85,36 @@ async def submit(
     drop_key: Annotated[str | None, Form(max_length=120)] = None,
     note: Annotated[str | None, Form(max_length=NOTE_MAX_LENGTH)] = None,
     new_drop_confirmed: Annotated[bool, Form()] = False,
+    proof: Annotated[str | None, Form(max_length=PROOF_MAX_LENGTH)] = None,
 ) -> SubmissionResponse:
     """Site and bots (048); bots can also send just the item name to the bot route (072).
     `screenshot` can be repeated: several images in one submission (093).
-    `new_drop_confirmed`: the player says it isn't the drop DropTracker already sent (099)."""
+    `new_drop_confirmed`: the player says it isn't the drop DropTracker already sent (099).
+    `proof`: the "Check your screenshot" answers as JSON (feature 120)."""
+    checklist = _proof_checklist(proof)
     files = [await file.read(settings.max_screenshot_bytes + 1) for file in screenshot]
     bot_key_name = bot.key.name if bot else None
     return await service.submit(
-        event_id, user, kind, position, drop_key, note, files, bot_key_name, new_drop_confirmed
+        event_id,
+        user,
+        kind,
+        position,
+        drop_key,
+        note,
+        files,
+        bot_key_name,
+        new_drop_confirmed,
+        proof=checklist,
     )
+
+
+def _proof_checklist(proof: str | None) -> ProofChecklist | None:
+    if not proof:
+        return None
+    try:
+        return ProofChecklist.model_validate_json(proof)
+    except ValidationError as error:
+        raise RequestValidationError(error.errors(include_url=False)) from error
 
 
 @bot_router.post(
