@@ -22,6 +22,7 @@ from app.modules.submissions.schemas import (
     ReviewQueueQuery,
     ReviewQueueResponse,
     SubmissionAccept,
+    SubmissionHold,
     SubmissionKind,
     SubmissionReject,
     SubmissionResponse,
@@ -204,6 +205,38 @@ async def revert(
     service: SubmissionServiceDependency,
 ) -> SubmissionResponse:
     return await service.revert(submission_id, payload, admin)
+
+
+@admin_router.post("/submissions/{submission_id}/hold", response_model=SubmissionResponse)
+@audited("submission.held", resource_id="submission_id")
+async def hold(
+    submission_id: str,
+    reviewer: UserDependency,
+    service: SubmissionServiceDependency,
+    payload: SubmissionHold | None = None,
+) -> SubmissionResponse:
+    return await service.hold(submission_id, payload or SubmissionHold(), reviewer)
+
+
+@admin_router.post("/submissions/{submission_id}/release", response_model=SubmissionResponse)
+@audited("submission.released", resource_id="submission_id")
+async def release(
+    submission_id: str,
+    reviewer: UserDependency,
+    service: SubmissionServiceDependency,
+) -> SubmissionResponse:
+    return await service.release(submission_id, reviewer)
+
+
+@admin_router.post("/submissions/{submission_id}/revert-to-hold", response_model=SubmissionResponse)
+@audited("submission.reverted_to_hold", resource_id="submission_id")
+async def revert_to_hold(
+    submission_id: str,
+    admin: AdminDependency,
+    service: SubmissionServiceDependency,
+    payload: SubmissionHold | None = None,
+) -> SubmissionResponse:
+    return await service.revert_to_hold(submission_id, payload or SubmissionHold(), admin)
 
 
 @admin_router.post(

@@ -16,6 +16,10 @@ from app.modules.submissions.schemas import (
 )
 
 OWN_SUBMISSIONS_LIMIT = 500
+HOLD_FIELDS = ("held_at", "held_by", "held_by_name", "hold_note")
+# A pending submission is on hold while it has `held_at` (feature 119).
+ON_HOLD: dict[str, Any] = {"held_at": {"$exists": True}}
+NOT_ON_HOLD: dict[str, Any] = {"held_at": {"$exists": False}}
 
 
 def preverification_gate(event_id: ObjectId, player_id: ObjectId, position: int) -> str:
@@ -208,10 +212,87 @@ class SubmissionRepository:
         except DuplicateKeyError as error:
             raise OpenPreverificationExists from error
 
+    async def hold(
+        self, submission_id: ObjectId, reviewer_id: str, reviewer_name: str, note: str | None
+    ) -> SubmissionDocument | None:
+        """Puts a pending submission on hold (119), only if it's still pending and not held."""
+        return cast(
+            SubmissionDocument | None,
+            await self._collection.find_one_and_update(
+                {"_id": submission_id, "status": SubmissionStatus.PENDING, **NOT_ON_HOLD},
+                {"$set": self._hold_fields(reviewer_id, reviewer_name, note)},
+                return_document=ReturnDocument.AFTER,
+            ),
+        )
+
+    async def release(self, submission_id: ObjectId) -> SubmissionDocument | None:
+        """Takes a held submission back to the pending queue (119)."""
+        return cast(
+            SubmissionDocument | None,
+            await self._collection.find_one_and_update(
+                {"_id": submission_id, "status": SubmissionStatus.PENDING, **ON_HOLD},
+                {"$unset": dict.fromkeys(HOLD_FIELDS, "")},
+                return_document=ReturnDocument.AFTER,
+            ),
+        )
+
+    async def revert_to_hold(
+        self,
+        submission_id: ObjectId,
+        decided: SubmissionStatus,
+        reviewer_id: str,
+        reviewer_name: str,
+        note: str | None,
+        gate: str | None,
+    ) -> SubmissionDocument | None:
+        """An accepted or rejected submission back to pending, on hold (119), only if it still has
+        the `decided` status. A rejected pre-verification takes its gate back; raises
+        OpenPreverificationExists when another one holds it."""
+        now = datetime.now(UTC)
+        changes: dict[str, Any] = {
+            "status": SubmissionStatus.PENDING,
+            "reviewed_at": None,
+            "reviewed_by": None,
+            "reviewer_name": None,
+            "rejection_reason": None,
+            "rejection_note": None,
+            "reverted_at": now,
+            "reverted_by": reviewer_id,
+            **self._hold_fields(reviewer_id, reviewer_name, note, now),
+        }
+        if gate is not None:
+            changes["preverification_gate"] = gate
+        try:
+            return cast(
+                SubmissionDocument | None,
+                await self._collection.find_one_and_update(
+                    {"_id": submission_id, "status": decided},
+                    {"$set": changes},
+                    return_document=ReturnDocument.AFTER,
+                ),
+            )
+        except DuplicateKeyError as error:
+            raise OpenPreverificationExists from error
+
+    @staticmethod
+    def _hold_fields(
+        reviewer_id: str, reviewer_name: str, note: str | None, at: datetime | None = None
+    ) -> dict[str, Any]:
+        return {
+            "held_at": at or datetime.now(UTC),
+            "held_by": reviewer_id,
+            "held_by_name": reviewer_name,
+            "hold_note": note,
+        }
+
     async def pending_counts(
-        self, event_id: ObjectId, exclude_team: ObjectId | None = None
+        self, event_id: ObjectId, exclude_team: ObjectId | None = None, held: bool | None = None
     ) -> dict[str, int]:
+        """Pending submissions per kind; `held` keeps only those on hold or only the rest (119),
+        None counts both."""
         match: dict[str, Any] = {"event_id": event_id, "status": SubmissionStatus.PENDING}
+        if held is not None:
+            match.update(ON_HOLD if held else NOT_ON_HOLD)
         if exclude_team is not None:
             match["team_id"] = {"$ne": exclude_team}
         pipeline: list[dict[str, Any]] = [
@@ -301,11 +382,14 @@ class SubmissionRepository:
                 "rejection_note": note,
             }
         }
+        # A decided submission is no longer on hold (119).
+        unset = dict.fromkeys(HOLD_FIELDS, "")
         if decision == SubmissionStatus.REJECTED:
-            update["$unset"] = {"preverification_gate": ""}
+            unset["preverification_gate"] = ""
         else:
             # The tile is decided: the drop counts there only (110).
-            update["$unset"] = {"tile_options": ""}
+            unset["tile_options"] = ""
+        update["$unset"] = unset
         return cast(
             SubmissionDocument | None,
             await self._collection.find_one_and_update(

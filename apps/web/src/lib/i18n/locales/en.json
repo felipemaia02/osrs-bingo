@@ -956,7 +956,8 @@
     "status": {
       "pending": "Pending",
       "accepted": "Accepted",
-      "rejected": "Rejected"
+      "rejected": "Rejected",
+      "on_hold": "On hold"
     },
     "empty": "You haven't sent anything yet.",
     "emptyFilter": "Nothing here with this filter.",
@@ -1081,7 +1082,8 @@
       "confirm": "So you got 2 × {{item}}? Both go to review, and sending the same drop twice gets one rejected.",
       "confirmYes": "Yes, I got 2: send it",
       "confirmBack": "Back"
-    }
+    },
+    "onHoldHint": "Reviewers put it on hold: it will be decided later."
   },
   "review": {
     "title": "Drop review",
@@ -1113,7 +1115,10 @@
       "accepted": "Submission accepted.",
       "rejected": "Submission rejected. The player sees the reason.",
       "reverted": "Submission reverted. The player sees the reason.",
-      "rejectionReverted": "Rejection undone. The submission is accepted and counts again."
+      "rejectionReverted": "Rejection undone. The submission is accepted and counts again.",
+      "held": "Submission put on hold. It stays pending until someone decides it.",
+      "released": "Submission back in the Pending tab.",
+      "revertedToHold": "Decision undone: the submission is on hold and counts nothing for now."
     },
     "event": "Event",
     "shortcuts": "J / K navigate · A accept · R reason",
@@ -1161,13 +1166,14 @@
     },
     "revert": {
       "hint": "Accepted by {{name}}. Reverting turns it into rejected, removes its progress and shows the reason to the player.",
-      "action": "Revert"
+      "action": "Revert to rejected"
     },
     "statusFilter": "Submission status",
     "statuses": {
       "pending": "Pending",
       "accepted": "Accepted",
-      "rejected": "Rejected"
+      "rejected": "Rejected",
+      "on_hold": "On hold"
     },
     "search": "Search player or item",
     "latestFirst": "Latest first",
@@ -1211,6 +1217,16 @@
       "hint": "A drop only counts on one tile of the main board. Pick the tile it counts on, then accept.",
       "label": "Counts on",
       "badge": "Pick a tile"
+    },
+    "emptyOnHold": "Nothing on hold.",
+    "hold": {
+      "action": "Hold",
+      "revertAction": "Put on hold",
+      "release": "Back to pending",
+      "noteLabel": "Why is it on hold? (optional)",
+      "notePlaceholder": "e.g. waiting for the gold ring ruling",
+      "hint": "It stays pending and counts nothing until someone accepts it. Reviewers find it in the On hold tab; the player sees it's on hold, with this note.",
+      "heldBy": "On hold by {{name}} · {{when}}"
     }
   },
   "score": {
@@ -1930,7 +1946,10 @@
         "screenshot_added": "Screenshot added",
         "rejection_reverted": "Rejection undone",
         "progress_added": "Manual progress added",
-        "progress_removed": "Manual progress removed"
+        "progress_removed": "Manual progress removed",
+        "held": "Submission put on hold",
+        "released": "Submission back to pending",
+        "reverted_to_hold": "Decision undone, on hold"
       },
       "admin": {
         "role_changed": "Admin access changed"

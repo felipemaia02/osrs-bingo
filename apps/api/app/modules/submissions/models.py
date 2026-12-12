@@ -69,6 +69,12 @@ class SubmissionDocument(TypedDict):
     tile_options: NotRequired[list[TileOption]]
     # Sent through a Discord bot (feature 048): the bot key's name.
     bot_key_name: NotRequired[str]
+    # A pending submission put on hold by a reviewer (feature 119); still pending everywhere
+    # else, only the review queue tells them apart. Removed when decided or released.
+    held_at: NotRequired[datetime]
+    held_by: NotRequired[str]
+    held_by_name: NotRequired[str]
+    hold_note: NotRequired[str | None]
     # An accepted submission undone by an admin (feature 035).
     reverted_at: NotRequired[datetime]
     reverted_by: NotRequired[str]

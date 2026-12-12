@@ -2,9 +2,11 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 NOTE_MAX_LENGTH = 280
+# Why a submission waits on hold (feature 119), e.g. "waiting for the gold ring ruling".
+HOLD_NOTE_MAX_LENGTH = 500
 QUERY_MAX_LENGTH = 60
 
 
@@ -51,6 +53,20 @@ class SubmissionReject(BaseModel):
         return self
 
 
+class SubmissionHold(BaseModel):
+    """Puts a submission on hold instead of deciding it now (feature 119)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    note: str | None = Field(default=None, max_length=HOLD_NOTE_MAX_LENGTH)
+
+    @field_validator("note")
+    @classmethod
+    def clean_note(cls, value: str | None) -> str | None:
+        cleaned = " ".join((value or "").split())
+        return cleaned or None
+
+
 class SubmissionSource(StrEnum):
     MANUAL = "manual"
     DROPTRACKER = "droptracker"
@@ -91,6 +107,10 @@ class SubmissionResponse(BaseModel):
     # A manual (or bot) drop DropTracker also sent: when DropTracker saw it (feature 102).
     droptracker_confirmed_at: datetime | None = None
     droptracker_image_url: str | None = None
+    # A pending submission a reviewer put on hold (feature 119): who, when and why.
+    held_at: datetime | None = None
+    held_by_name: str | None = None
+    hold_note: str | None = None
 
 
 class SubmissionCounts(BaseModel):
@@ -175,6 +195,8 @@ class ReviewCounts(BaseModel):
     pending: int = 0
     pending_preverification: int = 0
     pending_drop: int = 0
+    # Pending submissions on hold (feature 119); not part of the counts above.
+    on_hold: int = 0
 
 
 class ReviewQueueQuery(BaseModel):
@@ -182,6 +204,8 @@ class ReviewQueueQuery(BaseModel):
     kind: SubmissionKind | None = None
     # Player, item or card name (feature 035, for finding accepted submissions to revert).
     q: str = Field(default="", max_length=QUERY_MAX_LENGTH)
+    # With status=pending: the On hold tab (true) or the Pending tab (false) (feature 119).
+    held: bool = False
     offset: int = Field(default=0, ge=0, le=1_000_000)
     limit: int = Field(default=25, ge=1, le=100)
 

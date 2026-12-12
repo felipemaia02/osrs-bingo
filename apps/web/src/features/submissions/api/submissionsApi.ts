@@ -1,5 +1,6 @@
 import { apiClient } from '../../../lib/api'
 import type {
+  HoldPayload,
   OwnSubmissions,
   RejectPayload,
   ReviewQueue,
@@ -75,7 +76,15 @@ export async function fetchReviewQueue(
 ): Promise<ReviewQueue> {
   return (
     await apiClient.get<ReviewQueue>(`/admin/events/${eventId}/submissions`, {
-      params: { status, kind: kind ?? undefined, limit, offset, q: search.trim() || undefined },
+      params: {
+        // The On hold tab is pending submissions on hold (feature 119).
+        status: status === 'on_hold' ? 'pending' : status,
+        held: status === 'on_hold' || undefined,
+        kind: kind ?? undefined,
+        limit,
+        offset,
+        q: search.trim() || undefined,
+      },
     })
   ).data
 }
@@ -129,4 +138,33 @@ export async function rejectSubmission({
 }): Promise<Submission> {
   return (await apiClient.post<Submission>(`/admin/submissions/${submissionId}/reject`, payload))
     .data
+}
+
+/** Feature 119: wait on a decision instead of accepting or rejecting now. */
+export async function holdSubmission({
+  submissionId,
+  payload,
+}: {
+  submissionId: string
+  payload: HoldPayload
+}): Promise<Submission> {
+  return (await apiClient.post<Submission>(`/admin/submissions/${submissionId}/hold`, payload)).data
+}
+
+/** A held submission back to the Pending tab (feature 119). */
+export async function releaseSubmission(submissionId: string): Promise<Submission> {
+  return (await apiClient.post<Submission>(`/admin/submissions/${submissionId}/release`)).data
+}
+
+/** An accepted or rejected submission back to pending, on hold (feature 119, admins). */
+export async function revertToHold({
+  submissionId,
+  payload,
+}: {
+  submissionId: string
+  payload: HoldPayload
+}): Promise<Submission> {
+  return (
+    await apiClient.post<Submission>(`/admin/submissions/${submissionId}/revert-to-hold`, payload)
+  ).data
 }

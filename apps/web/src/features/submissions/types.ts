@@ -47,6 +47,10 @@ export interface Submission {
   /** Sent by hand (or bot) and also by DropTracker: when DropTracker saw the drop (102). */
   droptracker_confirmed_at?: string | null
   droptracker_image_url?: string | null
+  /** A pending submission a reviewer put on hold (feature 119): when, who and why. */
+  held_at?: string | null
+  held_by_name?: string | null
+  hold_note?: string | null
 }
 
 export interface SubmissionCounts {
@@ -181,14 +185,21 @@ export interface TileHistory {
   items: TileHistoryItem[]
 }
 
-export type ReviewStatus = 'pending' | 'accepted' | 'rejected'
+/** Queue tabs; "on_hold" is pending submissions put on hold (feature 119). */
+export type ReviewStatus = 'pending' | 'on_hold' | 'accepted' | 'rejected'
 
 export interface ReviewQueue {
   items: ReviewItem[]
   total: number
   offset: number
   limit: number
-  counts: { pending: number; pending_preverification: number; pending_drop: number }
+  counts: {
+    pending: number
+    pending_preverification: number
+    pending_drop: number
+    /** Held submissions (feature 119); not part of `pending`. */
+    on_hold?: number
+  }
 }
 
 export interface SubmitPayload {
@@ -207,6 +218,10 @@ export interface AutomaticTwin {
   submitted_at: string
   status: SubmissionStatus
   screenshot_count: number
+}
+
+export interface HoldPayload {
+  note: string | null
 }
 
 export interface RejectPayload {

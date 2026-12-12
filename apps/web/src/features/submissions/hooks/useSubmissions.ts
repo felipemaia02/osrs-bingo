@@ -6,9 +6,12 @@ import {
   fetchOwnSubmissions,
   fetchReviewQueue,
   fetchTileHistory,
+  holdSubmission,
   rejectSubmission,
+  releaseSubmission,
   revertRejection,
   revertSubmission,
+  revertToHold,
 } from '../api/submissionsApi'
 import type { ReviewStatus, SubmissionKind } from '../types'
 
@@ -89,5 +92,8 @@ export function useReviewActions() {
     reject: useMutation({ mutationFn: rejectSubmission, onSuccess: refresh }),
     revert: useMutation({ mutationFn: revertSubmission, onSuccess: refresh }),
     revertRejection: useMutation({ mutationFn: revertRejection, onSuccess: refresh }),
+    hold: useMutation({ mutationFn: holdSubmission, onSuccess: refresh }),
+    release: useMutation({ mutationFn: releaseSubmission, onSuccess: refresh }),
+    revertToHold: useMutation({ mutationFn: revertToHold, onSuccess: refresh }),
   }
 }

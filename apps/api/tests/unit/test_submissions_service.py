@@ -607,10 +607,23 @@ async def test_reviewer_queue_leaves_out_their_own_team(deps: dict[str, Any]) ->
     deps["submissions"].open_drops.return_value = []
     deps["submissions"].pending_counts.return_value = {}
 
-    await deps["service"].queue(str(EVENT_ID), ReviewQueueQuery(), REVIEWER)
+    result = await deps["service"].queue(str(EVENT_ID), ReviewQueueQuery(), REVIEWER)
 
-    assert deps["submissions"].page.await_args.kwargs["extra"] == {"team_id": {"$ne": TEAM_ID}}
-    assert deps["submissions"].pending_counts.await_args.kwargs == {"exclude_team": TEAM_ID}
+    # The Pending tab leaves held submissions to the On hold tab (119).
+    not_held = {"held_at": {"$exists": False}}
+    assert deps["submissions"].page.await_args.kwargs["extra"] == {
+        "$and": [{"team_id": {"$ne": TEAM_ID}}, not_held]
+    }
+    assert [call.kwargs for call in deps["submissions"].pending_counts.await_args_list] == [
+        {"exclude_team": TEAM_ID, "held": False},
+        {"exclude_team": TEAM_ID, "held": True},
+    ]
+    assert result.counts.on_hold == 0
+
+    await deps["service"].queue(str(EVENT_ID), ReviewQueueQuery(held=True), REVIEWER)
+    assert deps["submissions"].page.await_args.kwargs["extra"]["$and"][1] == {
+        "held_at": {"$exists": True}
+    }
 
 
 @pytest.mark.parametrize("role", [None, "unknown", "captain"])

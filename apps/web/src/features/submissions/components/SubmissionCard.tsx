@@ -6,7 +6,7 @@ import { Button } from '../../../components/ui/Button'
 import { useSubmissionTime } from '../hooks/useSubmissionTime'
 import { useSubmissionTitle } from '../hooks/useSubmissionTitle'
 import type { Submission } from '../types'
-import { SourceBadge, SubmissionStatusBadge } from './SubmissionParts'
+import { HoldBadge, SourceBadge, SubmissionStatusBadge } from './SubmissionParts'
 import { screenshotUrls } from '../api/submissionsApi'
 import { AttachScreenshotModal } from './AttachScreenshotModal'
 import { ScreenshotViewer } from './ScreenshotViewer'
@@ -33,6 +33,7 @@ export function SubmissionCard({ submission, onScreenshotSent }: SubmissionCardP
   const [viewing, setViewing] = useState(false)
   const [attaching, setAttaching] = useState(false)
   const isPreverification = submission.kind === 'preverification'
+  const held = submission.status === 'pending' && Boolean(submission.held_at)
   const meta = [
     t(isPreverification ? 'submissions.kind.preverification' : 'submissions.kind.drop'),
     when(submission.submitted_at),
@@ -61,12 +62,18 @@ export function SubmissionCard({ submission, onScreenshotSent }: SubmissionCardP
         <strong className="min-w-0 break-words">{title(submission)}</strong>
         <span className="flex shrink-0 flex-wrap justify-end gap-1">
           <SourceBadge submission={submission} />
-          <SubmissionStatusBadge status={submission.status} />
+          {held ? <HoldBadge /> : <SubmissionStatusBadge status={submission.status} />}
         </span>
       </div>
       <span className="text-xs text-rs-muted">{meta}</span>
       {isPreverification && submission.status === 'pending' && (
         <span className="text-xs">{t('submissions.preverificationPendingHint')}</span>
+      )}
+      {held && (
+        <span className="rounded-[3px] bg-rs-info-bg px-2.5 py-2 text-[13px] text-rs-info-banner-text">
+          {t('submissions.onHoldHint')}
+          {submission.hold_note ? ` — ${submission.hold_note}` : ''}
+        </span>
       )}
       {progress && submission.status !== 'rejected' && <span className="text-xs">{progress}</span>}
       {submission.status === 'rejected' && (

@@ -956,7 +956,8 @@
     "status": {
       "pending": "Pendente",
       "accepted": "Aceita",
-      "rejected": "Rejeitada"
+      "rejected": "Rejeitada",
+      "on_hold": "Em espera"
     },
     "empty": "Você ainda não enviou nada.",
     "emptyFilter": "Nada aqui com este filtro.",
@@ -1081,7 +1082,8 @@
       "confirm": "Então você pegou 2 × {{item}}? Os dois vão para revisão, e enviar o mesmo drop duas vezes faz um ser rejeitado.",
       "confirmYes": "Sim, peguei 2: enviar",
       "confirmBack": "Voltar"
-    }
+    },
+    "onHoldHint": "Os revisores colocaram em espera: será decidido depois."
   },
   "review": {
     "title": "Revisão de drops",
@@ -1113,7 +1115,10 @@
       "accepted": "Submissão aceita.",
       "rejected": "Submissão rejeitada. O jogador vê o motivo.",
       "reverted": "Envio revertido. O jogador vê o motivo.",
-      "rejectionReverted": "Rejeição desfeita. O envio foi aceito e volta a contar."
+      "rejectionReverted": "Rejeição desfeita. O envio foi aceito e volta a contar.",
+      "held": "Envio colocado em espera. Continua pendente até alguém decidir.",
+      "released": "Envio de volta à aba Pendentes.",
+      "revertedToHold": "Decisão desfeita: o envio está em espera e não conta nada por enquanto."
     },
     "event": "Evento",
     "shortcuts": "J / K navegar · A aceitar · R motivo",
@@ -1161,13 +1166,14 @@
     },
     "revert": {
       "hint": "Aceito por {{name}}. Reverter deixa como rejeitado, tira o progresso e mostra o motivo ao jogador.",
-      "action": "Reverter"
+      "action": "Reverter para rejeitado"
     },
     "statusFilter": "Status do envio",
     "statuses": {
       "pending": "Pendentes",
       "accepted": "Aceitos",
-      "rejected": "Rejeitados"
+      "rejected": "Rejeitados",
+      "on_hold": "Em espera"
     },
     "search": "Buscar jogador ou item",
     "latestFirst": "Mais recentes primeiro",
@@ -1211,6 +1217,16 @@
       "hint": "Um drop só conta em um tile do board principal. Escolha o tile onde ele conta e depois aceite.",
       "label": "Conta em",
       "badge": "Escolher tile"
+    },
+    "emptyOnHold": "Nada em espera.",
+    "hold": {
+      "action": "Segurar",
+      "revertAction": "Colocar em espera",
+      "release": "Voltar para pendentes",
+      "noteLabel": "Por que está em espera? (opcional)",
+      "notePlaceholder": "ex.: aguardando a decisão sobre gold rings",
+      "hint": "Continua pendente e não conta nada até alguém aceitar. Os revisores o encontram na aba Em espera; o jogador vê que está em espera, com esta nota.",
+      "heldBy": "Em espera por {{name}} · {{when}}"
     }
   },
   "score": {
@@ -1928,7 +1944,10 @@
         "screenshot_added": "Print adicionado",
         "rejection_reverted": "Rejeição desfeita",
         "progress_added": "Progresso manual adicionado",
-        "progress_removed": "Progresso manual removido"
+        "progress_removed": "Progresso manual removido",
+        "held": "Envio colocado em espera",
+        "released": "Envio de volta a pendente",
+        "reverted_to_hold": "Decisão desfeita, em espera"
       },
       "admin": {
         "role_changed": "Acesso de admin alterado"

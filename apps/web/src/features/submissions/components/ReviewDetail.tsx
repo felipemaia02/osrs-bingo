@@ -5,6 +5,8 @@ import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined'
 import ErrorOutlineOutlinedIcon from '@mui/icons-material/ErrorOutlineOutlined'
 import KeyboardArrowDownOutlinedIcon from '@mui/icons-material/KeyboardArrowDownOutlined'
 import KeyboardArrowUpOutlinedIcon from '@mui/icons-material/KeyboardArrowUpOutlined'
+import PauseCircleOutlineOutlinedIcon from '@mui/icons-material/PauseCircleOutlineOutlined'
+import PlayCircleOutlineOutlinedIcon from '@mui/icons-material/PlayCircleOutlineOutlined'
 import UndoOutlinedIcon from '@mui/icons-material/UndoOutlined'
 import ExpandMoreOutlinedIcon from '@mui/icons-material/ExpandMoreOutlined'
 import { useTranslation } from 'react-i18next'
@@ -14,11 +16,13 @@ import { useSubmissionTime } from '../hooks/useSubmissionTime'
 import {
   pickedTile,
   waitsForPreverification,
+  type HoldPayload,
   type RejectPayload,
   type ReviewItem,
   type ReviewStatus,
 } from '../types'
 import { DuplicatePairs } from './DuplicatePairs'
+import { HoldPanel } from './HoldPanel'
 import { ReasonPanel } from './ReasonPanel'
 import { Screenshot, SourceBadge, SubmissionStatusBadge } from './SubmissionParts'
 import { TileHistoryPanel } from './TileHistoryPanel'
@@ -42,6 +46,10 @@ interface ReviewDetailProps {
   /** Feature 110: the tile picked for a DropTracker drop that fits several. */
   tilePosition?: number | null
   onPickTile?: (position: number) => void
+  /** Feature 119: wait on a pending one, release a held one, or put a decided one on hold. */
+  onHold?: (payload: HoldPayload) => void
+  onRelease?: () => void
+  onRevertToHold?: (payload: HoldPayload) => void
 }
 
 /** The selected submission with its screenshot, rules and decision (future-review detail). */
@@ -61,14 +69,20 @@ export function ReviewDetail({
   onRevert,
   tilePosition = null,
   onPickTile,
+  onHold,
+  onRelease,
+  onRevertToHold,
 }: ReviewDetailProps) {
   const { t } = useTranslation()
   const { when } = useSubmissionTime()
   // Feature 100: the reasons show up only after Reject (or Revert) is clicked.
   const [picking, setPicking] = useState(false)
+  const [holding, setHolding] = useState(false)
+  // Held submissions are still pending: they are accepted or rejected the same way (119).
+  const deciding = mode === 'pending' || mode === 'on_hold'
   const preverification = item.kind === 'preverification'
   const tile = pickedTile(item, tilePosition ?? item.position)
-  const tileOptions = mode === 'pending' ? (item.tile_options ?? []) : []
+  const tileOptions = deciding ? (item.tile_options ?? []) : []
   const waiting = !preverification && waitsForPreverification(item, tile)
   const removed = Boolean(item.drop_removed)
   const reverting = mode === 'accepted'
@@ -225,7 +239,7 @@ export function ReviewDetail({
               </label>
             </div>
           )}
-          {mode === 'pending' && (
+          {deciding && (
             <DuplicatePairs
               item={item}
               busy={busy}
@@ -266,6 +280,15 @@ export function ReviewDetail({
                   </a>
                 </>
               )}
+            </p>
+          )}
+          {item.held_at && (
+            <p className="m-0 rounded-[3px] border border-rs-info bg-rs-info-bg px-3 py-2 text-[13px] text-rs-info-banner-text">
+              {t('review.hold.heldBy', {
+                name: item.held_by_name ?? '—',
+                when: when(item.held_at),
+              })}
+              {item.hold_note && <> · {item.hold_note}</>}
             </p>
           )}
           {reverting && (
@@ -310,7 +333,14 @@ export function ReviewDetail({
               {error}
             </p>
           )}
-          {picking ? (
+          {holding ? (
+            <HoldPanel
+              busy={busy}
+              confirmLabel={t(deciding ? 'review.hold.action' : 'review.hold.revertAction')}
+              onCancel={() => setHolding(false)}
+              onConfirm={(payload) => (deciding ? onHold?.(payload) : onRevertToHold?.(payload))}
+            />
+          ) : picking ? (
             <ReasonPanel
               initial={
                 !reverting &&
@@ -346,7 +376,14 @@ export function ReviewDetail({
                   {t('review.revertRejection.action')}
                 </Button>
               )}
-              {!item.own_submission && mode === 'pending' && (
+              {/* 119: the other branch of both reverts. */}
+              {!item.own_submission && (reverting || rejected) && onRevertToHold && (
+                <Button disabled={busy} onClick={() => setHolding(true)}>
+                  <PauseCircleOutlineOutlinedIcon fontSize="small" aria-hidden="true" />
+                  {t('review.hold.revertAction')}
+                </Button>
+              )}
+              {!item.own_submission && deciding && (
                 <>
                   <Button
                     variant="success"
@@ -371,6 +408,18 @@ export function ReviewDetail({
                       R
                     </kbd>
                   </Button>
+                  {mode === 'pending' && onHold && (
+                    <Button disabled={busy} onClick={() => setHolding(true)}>
+                      <PauseCircleOutlineOutlinedIcon fontSize="small" aria-hidden="true" />
+                      {t('review.hold.action')}
+                    </Button>
+                  )}
+                  {mode === 'on_hold' && onRelease && (
+                    <Button disabled={busy} onClick={onRelease}>
+                      <PlayCircleOutlineOutlinedIcon fontSize="small" aria-hidden="true" />
+                      {t('review.hold.release')}
+                    </Button>
+                  )}
                 </>
               )}
               <Button className="ml-auto" onClick={onNext} disabled={index >= total - 1}>

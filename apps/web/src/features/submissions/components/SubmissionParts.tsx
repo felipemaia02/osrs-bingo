@@ -3,6 +3,7 @@ import { useState } from 'react'
 import CheckOutlinedIcon from '@mui/icons-material/CheckOutlined'
 import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined'
 import ImageOutlinedIcon from '@mui/icons-material/ImageOutlined'
+import PauseCircleOutlineOutlinedIcon from '@mui/icons-material/PauseCircleOutlineOutlined'
 import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined'
 import { useTranslation } from 'react-i18next'
 import { LoadingImage } from '../../../components/ui/LoadingImage'
@@ -30,6 +31,17 @@ export function SubmissionStatusBadge({ status }: { status: SubmissionStatus }) 
     <Badge tone={STATUS_TONE[status]}>
       <Icon sx={{ fontSize: 13 }} aria-hidden="true" />
       {t(`submissions.status.${status}`)}
+    </Badge>
+  )
+}
+
+/** A pending submission reviewers put on hold (feature 119). */
+export function HoldBadge() {
+  const { t } = useTranslation()
+  return (
+    <Badge tone="info">
+      <PauseCircleOutlineOutlinedIcon sx={{ fontSize: 13 }} aria-hidden="true" />
+      {t('submissions.status.on_hold')}
     </Badge>
   )
 }

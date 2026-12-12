@@ -108,6 +108,9 @@ vi.mock('../src/features/submissions/api/submissionsApi', () => ({
   rejectSubmission: vi.fn(),
   revertSubmission: vi.fn(),
   revertRejection: vi.fn(),
+  holdSubmission: vi.fn(),
+  releaseSubmission: vi.fn(),
+  revertToHold: vi.fn(),
   fetchTileHistory: vi.fn().mockResolvedValue({
     team_id: 'team',
     team_name: null,

@@ -172,3 +172,22 @@ async def test_screenshot_can_be_added_with_a_screenshot_sized_upload(
     assert result.status_code == 200
     assert services[1].attach_screenshot.await_args.args[0] == "abc"
     assert services[1].attach_screenshot.await_args.args[2] == image
+
+
+async def test_reviewers_hold_and_release_but_putting_back_on_hold_is_admin_only(
+    client: AsyncClient, services: tuple[AsyncMock, AsyncMock]
+) -> None:
+    """119: hold follows accept/reject access; the revert branch follows the reverts."""
+    services[1].hold.return_value = response()
+    services[1].release.return_value = response()
+    held = await client.post(
+        "/admin/submissions/x/hold", json={"note": "gold ring ruling"}, headers=ORIGIN
+    )
+    assert held.status_code == 200
+    assert services[1].hold.await_args.args[1].note == "gold ring ruling"
+    assert (await client.post("/admin/submissions/x/hold", headers=ORIGIN)).status_code == 200
+    assert services[1].hold.await_args.args[1].note is None
+    assert (await client.post("/admin/submissions/x/release", headers=ORIGIN)).status_code == 200
+    back = await client.post("/admin/submissions/x/revert-to-hold", headers=ORIGIN)
+    assert back.status_code == 403
+    services[1].revert_to_hold.assert_not_awaited()

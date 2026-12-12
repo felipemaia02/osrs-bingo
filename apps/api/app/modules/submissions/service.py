@@ -31,6 +31,8 @@ from app.modules.submissions.images import EXTENSIONS, validate_screenshot, vali
 from app.modules.submissions.item_match import match_item
 from app.modules.submissions.models import ScreenshotFile, SubmissionDocument
 from app.modules.submissions.repository import (
+    NOT_ON_HOLD,
+    ON_HOLD,
     OpenPreverificationExists,
     SubmissionRepository,
     preverification_gate,
@@ -46,6 +48,7 @@ from app.modules.submissions.schemas import (
     ReviewQueueResponse,
     SubmissionAccept,
     SubmissionCounts,
+    SubmissionHold,
     SubmissionKind,
     SubmissionReject,
     SubmissionResponse,
@@ -86,6 +89,10 @@ NOT_REJECTED = "Only rejected submissions can be accepted again"
 REVERT_REJECTION_CLOSED = (
     "Rejected submissions can only be accepted again while the event is active"
 )
+ALREADY_ON_HOLD = "This submission is already on hold"
+NOT_ON_HOLD_MESSAGE = "This submission isn't on hold"
+NOT_DECIDED = "Only accepted or rejected submissions can be put back on hold"
+HOLD_CLOSED = "Decided submissions can only be put back on hold while the event is active"
 AUTOMATIC_DROP_EXISTS = "DropTracker already sent this drop"
 SCREENSHOT_NOT_NEEDED = "This submission already has a screenshot"
 ITEM_NOT_ON_BOARD = "Item is not on the board"
@@ -308,6 +315,10 @@ class SubmissionService:
             for item in (
                 await self._search_filter(event_id, query.q),
                 {"team_id": {"$ne": own_team}} if own_team is not None else None,
+                # Pending and On hold are separate tabs (feature 119).
+                (ON_HOLD if query.held else NOT_ON_HOLD)
+                if query.status == SubmissionStatus.PENDING
+                else None,
             )
             if item
         ]
@@ -358,7 +369,12 @@ class SubmissionService:
             for option in document.get("tile_options") or []
         }
         gates = await self._submissions.preverification_statuses(event["_id"], gated)
-        pending = await self._submissions.pending_counts(event["_id"], exclude_team=own_team)
+        pending = await self._submissions.pending_counts(
+            event["_id"], exclude_team=own_team, held=False
+        )
+        held = await self._submissions.pending_counts(
+            event["_id"], exclude_team=own_team, held=True
+        )
         items = []
         for document in documents:
             player = players.get(document["player_id"])
@@ -406,6 +422,7 @@ class SubmissionService:
                 pending=sum(pending.values()),
                 pending_preverification=pending.get(SubmissionKind.PREVERIFICATION, 0),
                 pending_drop=pending.get(SubmissionKind.DROP, 0),
+                on_hold=sum(held.values()),
             ),
         )
 
@@ -509,6 +526,63 @@ class SubmissionService:
             raise AppException(409, PREVERIFICATION_TAKEN) from error
         if updated is None:
             raise AppException(409, NOT_REJECTED)
+        return self._response(updated)
+
+    async def hold(
+        self, submission_id: str, payload: SubmissionHold, reviewer: CurrentUser
+    ) -> SubmissionResponse:
+        """Puts a pending submission on hold instead of deciding it (feature 119). It stays
+        pending for everything else: scores nothing, keeps its pre-verification slot."""
+        document = await self._require_reviewable(submission_id, reviewer)
+        if document.get("held_at"):
+            raise AppException(409, ALREADY_ON_HOLD)
+        updated = await self._submissions.hold(
+            document["_id"], reviewer.id, reviewer.username, payload.note
+        )
+        if updated is None:
+            raise AppException(409, ALREADY_REVIEWED)
+        return self._response(updated)
+
+    async def release(self, submission_id: str, reviewer: CurrentUser) -> SubmissionResponse:
+        """A held submission back to the Pending tab (feature 119)."""
+        document = await self._require_reviewable(submission_id, reviewer)
+        if not document.get("held_at"):
+            raise AppException(409, NOT_ON_HOLD_MESSAGE)
+        updated = await self._submissions.release(document["_id"])
+        if updated is None:
+            raise AppException(409, ALREADY_REVIEWED)
+        return self._response(updated)
+
+    async def revert_to_hold(
+        self, submission_id: str, payload: SubmissionHold, admin: CurrentUser
+    ) -> SubmissionResponse:
+        """An accepted or rejected submission back to pending, on hold (feature 119): the other
+        branch of the reverts of 035 and 097. An accepted one stops counting."""
+        document = await self._submissions.get(submission_id)
+        if document is None:
+            raise NotFoundError("Submission")
+        decided = SubmissionStatus(document["status"])
+        if decided == SubmissionStatus.PENDING:
+            raise AppException(409, NOT_DECIDED)
+        event = await self._events.get(str(document["event_id"]))
+        if event is None or event["status"] != EventStatus.ACTIVE:
+            raise AppException(409, HOLD_CLOSED)
+        self._require_not_own(document, admin)
+        # A rejected pre-verification gave its slot away; pending again, it takes it back.
+        gate = (
+            preverification_gate(document["event_id"], document["player_id"], document["position"])
+            if document["kind"] == SubmissionKind.PREVERIFICATION
+            and decided == SubmissionStatus.REJECTED
+            else None
+        )
+        try:
+            updated = await self._submissions.revert_to_hold(
+                document["_id"], decided, admin.id, admin.username, payload.note, gate
+            )
+        except OpenPreverificationExists as error:
+            raise AppException(409, PREVERIFICATION_TAKEN) from error
+        if updated is None:
+            raise AppException(409, NOT_DECIDED)
         return self._response(updated)
 
     async def accept(
@@ -904,4 +978,7 @@ class SubmissionService:
             reverted_at=document.get("reverted_at"),
             droptracker_confirmed_at=document.get("droptracker_received_at"),
             droptracker_image_url=document.get("droptracker_image_url"),
+            held_at=document.get("held_at"),
+            held_by_name=document.get("held_by_name"),
+            hold_note=document.get("hold_note"),
         )

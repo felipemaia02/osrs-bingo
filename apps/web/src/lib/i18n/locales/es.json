@@ -956,7 +956,8 @@
     "status": {
       "pending": "Pendiente",
       "accepted": "Aceptado",
-      "rejected": "Rechazado"
+      "rejected": "Rechazado",
+      "on_hold": "En espera"
     },
     "empty": "Todavía no enviaste nada.",
     "emptyFilter": "Nada aquí con este filtro.",
@@ -1081,7 +1082,8 @@
       "confirm": "¿Entonces conseguiste 2 × {{item}}? Los dos van a revisión, y enviar el mismo drop dos veces hace que uno sea rechazado.",
       "confirmYes": "Sí, conseguí 2: enviar",
       "confirmBack": "Volver"
-    }
+    },
+    "onHoldHint": "Los revisores lo pusieron en espera: se decidirá más tarde."
   },
   "review": {
     "title": "Revisión de drops",
@@ -1113,7 +1115,10 @@
       "accepted": "Envío aceptado.",
       "rejected": "Envío rechazado. El jugador ve el motivo.",
       "reverted": "Envío revertido. El jugador ve el motivo.",
-      "rejectionReverted": "Rechazo deshecho. El envío fue aceptado y vuelve a contar."
+      "rejectionReverted": "Rechazo deshecho. El envío fue aceptado y vuelve a contar.",
+      "held": "Envío puesto en espera. Sigue pendiente hasta que alguien lo decida.",
+      "released": "Envío de vuelta en la pestaña Pendientes.",
+      "revertedToHold": "Decisión deshecha: el envío está en espera y no cuenta nada por ahora."
     },
     "event": "Evento",
     "shortcuts": "J / K navegar · A aceptar · R motivo",
@@ -1161,13 +1166,14 @@
     },
     "revert": {
       "hint": "Aceptado por {{name}}. Revertir lo deja como rechazado, quita su progreso y muestra el motivo al jugador.",
-      "action": "Revertir"
+      "action": "Revertir a rechazado"
     },
     "statusFilter": "Estado del envío",
     "statuses": {
       "pending": "Pendientes",
       "accepted": "Aceptados",
-      "rejected": "Rechazados"
+      "rejected": "Rechazados",
+      "on_hold": "En espera"
     },
     "search": "Buscar jugador o ítem",
     "latestFirst": "Más recientes primero",
@@ -1211,6 +1217,16 @@
       "hint": "Un drop solo cuenta en una casilla del tablero principal. Elige la casilla donde cuenta y luego acepta.",
       "label": "Cuenta en",
       "badge": "Elegir casilla"
+    },
+    "emptyOnHold": "Nada en espera.",
+    "hold": {
+      "action": "Retener",
+      "revertAction": "Poner en espera",
+      "release": "Volver a pendientes",
+      "noteLabel": "¿Por qué está en espera? (opcional)",
+      "notePlaceholder": "p. ej.: esperando la decisión sobre gold rings",
+      "hint": "Sigue pendiente y no cuenta nada hasta que alguien lo acepte. Los revisores lo encuentran en la pestaña En espera; el jugador ve que está en espera, con esta nota.",
+      "heldBy": "En espera por {{name}} · {{when}}"
     }
   },
   "score": {
@@ -1928,7 +1944,10 @@
         "screenshot_added": "Captura añadida",
         "rejection_reverted": "Rechazo deshecho",
         "progress_added": "Progreso manual añadido",
-        "progress_removed": "Progreso manual eliminado"
+        "progress_removed": "Progreso manual eliminado",
+        "held": "Envío puesto en espera",
+        "released": "Envío de vuelta a pendiente",
+        "reverted_to_hold": "Decisión deshecha, en espera"
       },
       "admin": {
         "role_changed": "Acceso de admin cambiado"

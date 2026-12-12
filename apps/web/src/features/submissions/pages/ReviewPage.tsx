@@ -17,6 +17,7 @@ import { REVIEW_PAGE_SIZE, useReviewActions, useReviewQueue } from '../hooks/use
 import {
   pickedTile,
   waitsForPreverification,
+  type HoldPayload,
   type RejectPayload,
   type ReviewStatus,
   type SubmissionKind,
@@ -81,9 +82,13 @@ export function ReviewPage() {
     actions.accept.isPending ||
     actions.reject.isPending ||
     actions.revert.isPending ||
-    actions.revertRejection.isPending
-  // Feature 096: rejected submissions are browsed read-only.
-  const browsing = status !== 'pending'
+    actions.revertRejection.isPending ||
+    actions.hold.isPending ||
+    actions.release.isPending ||
+    actions.revertToHold.isPending
+  // Feature 096: decided submissions are browsed (latest first, searchable); held ones are
+  // still decided here like pending ones (119).
+  const browsing = status === 'accepted' || status === 'rejected'
   const showList = isDesktop || selectedId === null
 
   useEffect(() => {
@@ -163,6 +168,24 @@ export function ReviewPage() {
     void decide(
       () => actions.revertRejection.mutateAsync(selected.id),
       'review.feedback.rejectionReverted',
+    )
+
+  const hold = (payload: HoldPayload) =>
+    selected &&
+    void decide(
+      () => actions.hold.mutateAsync({ submissionId: selected.id, payload }),
+      'review.feedback.held',
+    )
+
+  const release = () =>
+    selected &&
+    void decide(() => actions.release.mutateAsync(selected.id), 'review.feedback.released')
+
+  const revertToHold = (payload: HoldPayload) =>
+    selected &&
+    void decide(
+      () => actions.revertToHold.mutateAsync({ submissionId: selected.id, payload }),
+      'review.feedback.revertedToHold',
     )
 
   useEffect(() => {
@@ -263,27 +286,34 @@ export function ReviewPage() {
         ) : (
           <>
             <div className="flex flex-wrap items-center gap-2">
-              {/* Reverting accepted submissions stays admin-only (064, BR-003). */}
-              {access.isAdmin && (
-                <SegmentedControl<ReviewStatus>
-                  label={t('review.statusFilter')}
-                  variant="chip"
-                  value={status}
-                  onChange={(value) => {
-                    setStatus(value)
-                    resetPage()
-                    setSearch('')
-                  }}
-                  options={[
-                    {
-                      value: 'pending',
-                      label: `${t('review.statuses.pending')} ${counts?.pending ?? 0}`,
-                    },
-                    { value: 'accepted', label: t('review.statuses.accepted') },
-                    { value: 'rejected', label: t('review.statuses.rejected') },
-                  ]}
-                />
-              )}
+              {/* Reverting decided submissions stays admin-only (064, BR-003); every reviewer
+                  sees what's on hold (119). */}
+              <SegmentedControl<ReviewStatus>
+                label={t('review.statusFilter')}
+                variant="chip"
+                value={status}
+                onChange={(value) => {
+                  setStatus(value)
+                  resetPage()
+                  setSearch('')
+                }}
+                options={[
+                  {
+                    value: 'pending',
+                    label: `${t('review.statuses.pending')} ${counts?.pending ?? 0}`,
+                  },
+                  {
+                    value: 'on_hold',
+                    label: `${t('review.statuses.on_hold')} ${counts?.on_hold ?? 0}`,
+                  },
+                  ...(access.isAdmin
+                    ? ([
+                        { value: 'accepted', label: t('review.statuses.accepted') },
+                        { value: 'rejected', label: t('review.statuses.rejected') },
+                      ] as const)
+                    : []),
+                ]}
+              />
               <SegmentedControl<KindFilter>
                 label={t('review.filter')}
                 variant="chip"
@@ -293,7 +323,7 @@ export function ReviewPage() {
                   resetPage()
                 }}
                 options={
-                  browsing
+                  status !== 'pending'
                     ? [
                         { value: 'all', label: t('review.filters.all') },
                         { value: 'preverification', label: t('review.filters.preverification') },
@@ -339,7 +369,9 @@ export function ReviewPage() {
                     ? 'review.emptyAccepted'
                     : status === 'rejected'
                       ? 'review.emptyRejected'
-                      : 'review.empty',
+                      : status === 'on_hold'
+                        ? 'review.emptyOnHold'
+                        : 'review.empty',
                 )}
               </p>
             ) : (
@@ -415,6 +447,9 @@ export function ReviewPage() {
                       mode={status}
                       onRevert={revert}
                       onRevertRejection={revertRejection}
+                      onHold={hold}
+                      onRelease={release}
+                      onRevertToHold={revertToHold}
                     />
                   </div>
                 )}

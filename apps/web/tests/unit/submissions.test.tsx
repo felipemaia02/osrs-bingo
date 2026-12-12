@@ -16,9 +16,12 @@ import {
   fetchOwnSubmissions,
   fetchReviewQueue,
   fetchTileHistory,
+  holdSubmission,
   rejectSubmission,
+  releaseSubmission,
   revertRejection,
   revertSubmission,
+  revertToHold,
 } from '../../src/features/submissions/api/submissionsApi'
 import { BoardPage } from '../../src/features/bingo/pages/BoardPage'
 import { MySubmissionsPage } from '../../src/features/submissions/pages/MySubmissionsPage'
@@ -178,6 +181,21 @@ describe('My submissions', () => {
     await user.click(screen.getByRole('button', { name: 'Rejected 1' }))
     expect(screen.queryByText('+2 progress on Vorkath')).toBeNull()
     expect(screen.getByText('unreadable screenshot')).toBeInTheDocument()
+  })
+
+  it('tells the player a submission is on hold, with the reviewers note (119)', async () => {
+    vi.mocked(fetchOwnSubmissions).mockResolvedValue({
+      items: [submission({ held_at: '2026-10-25T12:00:00Z', hold_note: 'gold ring ruling' })],
+      counts: { all: 1, pending: 1, accepted: 0, rejected: 0 },
+    })
+    renderApp(<MySubmissionsPage />, '/submissions')
+
+    expect(
+      await screen.findByText(
+        'Reviewers put it on hold: it will be decided later. — gold ring ruling',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.getAllByText('On hold').length).toBeGreaterThan(0)
   })
 
   it('lists the cards that need a pre-verification and sends one from there (101)', async () => {
@@ -1074,8 +1092,8 @@ describe('Drop review', () => {
     const detail = await screen.findByRole('region', { name: 'Selected submission' })
     expect(within(detail).getByText(/Accepted by felps_/)).toBeInTheDocument()
     expect(within(detail).queryByRole('button', { name: /^Accept/ })).toBeNull()
-    await user.click(within(detail).getByRole('button', { name: 'Revert' }))
-    const confirm = within(detail).getByRole('button', { name: 'Revert' })
+    await user.click(within(detail).getByRole('button', { name: 'Revert to rejected' }))
+    const confirm = within(detail).getByRole('button', { name: 'Revert to rejected' })
     expect(confirm).toBeDisabled()
     await user.click(within(detail).getByRole('radio', { name: /Duplicate/ }))
     await user.click(confirm)
@@ -1116,7 +1134,7 @@ describe('Drop review', () => {
     expect(within(detail).getByText(/Rejected by felps_ · Reason:/)).toBeInTheDocument()
     expect(within(detail).queryByRole('button', { name: /^Accept\s*A$/ })).toBeNull()
     expect(within(detail).queryByRole('button', { name: /^Reject/ })).toBeNull()
-    expect(within(detail).queryByRole('button', { name: 'Revert' })).toBeNull()
+    expect(within(detail).queryByRole('button', { name: 'Revert to rejected' })).toBeNull()
     expect(fetchReviewQueue).toHaveBeenLastCalledWith('event-1', null, 25, 'rejected', '', 0)
     expect(screen.getByRole('searchbox', { name: 'Search player or item' })).toBeInTheDocument()
 
@@ -1127,6 +1145,88 @@ describe('Drop review', () => {
     expect(
       await screen.findByText('Rejection undone. The submission is accepted and counts again.'),
     ).toBeInTheDocument()
+  })
+
+  it('puts a pending submission on hold with a note (119)', async () => {
+    vi.mocked(holdSubmission).mockResolvedValue(submission({}))
+    const user = userEvent.setup()
+    renderApp(<ReviewPage />, '/admin/review')
+
+    const detail = await screen.findByRole('region', { name: 'Selected submission' })
+    await user.click(within(detail).getByRole('button', { name: 'Hold' }))
+    await user.type(
+      within(detail).getByRole('textbox', { name: 'Why is it on hold? (optional)' }),
+      'waiting for the gold ring ruling',
+    )
+    await user.click(within(detail).getByRole('button', { name: 'Hold' }))
+
+    await waitFor(() => expect(holdSubmission).toHaveBeenCalledOnce())
+    expect(vi.mocked(holdSubmission).mock.calls[0]?.[0]).toEqual({
+      submissionId: 'drop-1',
+      payload: { note: 'waiting for the gold ring ruling' },
+    })
+    expect(
+      await screen.findByText('Submission put on hold. It stays pending until someone decides it.'),
+    ).toBeInTheDocument()
+  })
+
+  it('lists held submissions apart, to decide them or send them back (119)', async () => {
+    const HELD = reviewItem({
+      id: 'held-1',
+      held_at: '2026-10-25T12:00:00Z',
+      held_by_name: 'felps_',
+      hold_note: 'gold ring ruling',
+    })
+    vi.mocked(fetchReviewQueue).mockImplementation(async (_event, _kind, _limit, status) => ({
+      items: status === 'on_hold' ? [HELD] : [],
+      total: status === 'on_hold' ? 1 : 0,
+      offset: 0,
+      limit: 25,
+      counts: { pending: 0, pending_preverification: 0, pending_drop: 0, on_hold: 1 },
+    }))
+    vi.mocked(releaseSubmission).mockResolvedValue(submission({}))
+    const user = userEvent.setup()
+    renderApp(<ReviewPage />, '/admin/review')
+
+    expect(await screen.findByText('Nothing to review. 🎉')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'On hold 1' }))
+    expect(fetchReviewQueue).toHaveBeenLastCalledWith('event-1', null, 25, 'on_hold', '', 0)
+    const detail = await screen.findByRole('region', { name: 'Selected submission' })
+    expect(within(detail).getByText(/On hold by felps_/)).toHaveTextContent('gold ring ruling')
+    expect(within(detail).getByRole('button', { name: /^Accept/ })).toBeEnabled()
+    expect(within(detail).getByRole('button', { name: /^Reject/ })).toBeEnabled()
+    expect(within(detail).queryByRole('button', { name: 'Hold' })).toBeNull()
+
+    await user.click(within(detail).getByRole('button', { name: 'Back to pending' }))
+    await waitFor(() => expect(vi.mocked(releaseSubmission).mock.calls[0]?.[0]).toBe('held-1'))
+  })
+
+  it('puts an accepted submission back on hold instead of rejecting it (119)', async () => {
+    vi.mocked(fetchReviewQueue).mockImplementation(async (_event, _kind, _limit, status) => ({
+      items:
+        status === 'accepted'
+          ? [reviewItem({ id: 'acc-1', status: 'accepted', reviewer_name: 'felps_' })]
+          : [],
+      total: status === 'accepted' ? 1 : 0,
+      offset: 0,
+      limit: 25,
+      counts: { pending: 0, pending_preverification: 0, pending_drop: 0 },
+    }))
+    vi.mocked(revertToHold).mockResolvedValue(submission({}))
+    const user = userEvent.setup()
+    renderApp(<ReviewPage />, '/admin/review')
+
+    await user.click(await screen.findByRole('button', { name: 'Accepted' }))
+    const detail = await screen.findByRole('region', { name: 'Selected submission' })
+    await user.click(within(detail).getByRole('button', { name: 'Put on hold' }))
+    await user.click(within(detail).getByRole('button', { name: 'Put on hold' }))
+
+    await waitFor(() =>
+      expect(vi.mocked(revertToHold).mock.calls[0]?.[0]).toEqual({
+        submissionId: 'acc-1',
+        payload: { note: null },
+      }),
+    )
   })
 
   it('pages through a long queue and crosses pages with J/K (095)', async () => {
