@@ -48,7 +48,7 @@ export function CardRuleDetails({ card }: { card: RuleFields }) {
         ))}
       </ul>
       {card.requires_preverification && card.rule_note && (
-        <p className="m-0 rounded-[3px] border border-rs-info bg-rs-info-bg px-2.5 py-2 text-xs text-rs-info-banner-text">
+        <p className="m-0 whitespace-pre-line rounded-[3px] border border-rs-info bg-rs-info-bg px-2.5 py-2 text-xs text-rs-info-banner-text">
           <strong>{t('cards.preverification')}:</strong> {card.rule_note}
         </p>
       )}

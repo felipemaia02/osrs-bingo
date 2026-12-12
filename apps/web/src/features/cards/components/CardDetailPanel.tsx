@@ -66,7 +66,9 @@ export function CardDetailPanel({ card, onClose }: CardDetailPanelProps) {
               )}
             </div>
             {card.revision.description && (
-              <p className="m-0 text-sm text-rs-muted">{card.revision.description}</p>
+              <p className="m-0 whitespace-pre-line text-sm text-rs-muted">
+                {card.revision.description}
+              </p>
             )}
             {card.revision.rules && (
               <div className="flex flex-col gap-1 text-sm">

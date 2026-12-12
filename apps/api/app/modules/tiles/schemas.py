@@ -180,6 +180,16 @@ class CardArtwork(BaseModel):
         return cleaned or None
 
 
+def keep_text_lines(value: str | None) -> str | None:
+    """Line breaks stay, with at most one blank line between paragraphs; extra spaces inside a
+    line and blank edges go (feature 117). Blank means none."""
+    if value is None:
+        return None
+    lines = [" ".join(line.split()) for line in value.splitlines()]
+    kept = [line for index, line in enumerate(lines) if line or (index and lines[index - 1])]
+    return "\n".join(kept).strip() or None
+
+
 class CardArtworkUpload(BaseModel):
     key: str
     content_type: str
@@ -214,16 +224,13 @@ class CardRevisionFields(BaseModel):
     def unique_categories(cls, values: list[CardCategory]) -> list[CardCategory]:
         return sorted(set(values))
 
-    @field_validator("rules")
+    @field_validator("description", "rule_note", "rules")
     @classmethod
-    def keep_rule_lines(cls, value: str | None) -> str | None:
-        """Rules read as a list: line breaks stay, extra spaces and blank edges go."""
-        if value is None:
-            return None
-        lines = [" ".join(line.split()) for line in value.splitlines()]
-        return "\n".join(lines).strip() or None
+    def keep_text_lines(cls, value: str | None) -> str | None:
+        """Long texts keep their lines and paragraphs (113, 117)."""
+        return keep_text_lines(value)
 
-    @field_validator("name", "description", "rule_note")
+    @field_validator("name")
     @classmethod
     def normalize_card_text(cls, value: str | None) -> str | None:
         if value is None:

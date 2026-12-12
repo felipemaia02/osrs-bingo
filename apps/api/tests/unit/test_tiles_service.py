@@ -135,6 +135,18 @@ def test_rules_keep_their_lines_and_stay_optional() -> None:
     assert card_payload().rules is None
 
 
+def test_description_and_instructions_keep_their_paragraphs() -> None:
+    """117: line and paragraph breaks stay; runs of blank lines become one."""
+    card = card_payload(
+        description="  Kill  the boss \n\n\n\n  Any drop counts  \n",
+        requires_preverification=True,
+        rule_note="a) Character summary\nb)   Game message",
+    )
+    assert card.description == "Kill the boss\n\nAny drop counts"
+    assert card.rule_note == "a) Character summary\nb) Game message"
+    assert card_payload(description=" \n \n ").description is None
+
+
 def test_stored_revisions_without_instructions_still_load() -> None:
     from app.modules.tiles.schemas import CardRevisionResponse
 
