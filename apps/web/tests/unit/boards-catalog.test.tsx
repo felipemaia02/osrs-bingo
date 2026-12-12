@@ -875,6 +875,7 @@ it('keeps drop keys and verification metadata and links a new drop picked from O
       drop_rate: null,
       exact_quantity: null,
       only_from: [],
+      manual_submission: false,
     },
     {
       key: 'dragonbone-necklace',
@@ -888,6 +889,7 @@ it('keeps drop keys and verification metadata and links a new drop picked from O
       drop_rate: null,
       exact_quantity: null,
       only_from: [],
+      manual_submission: false,
     },
   ])
 })
