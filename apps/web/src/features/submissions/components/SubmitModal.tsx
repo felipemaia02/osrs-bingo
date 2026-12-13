@@ -87,9 +87,9 @@ export function SubmitModal({
   const requires = Boolean(slot?.card.requires_preverification)
   const gate = slot ? preverification.get(slot.position) : undefined
   const sendsPreverification = slot !== null && !canSendDrops(requires, gate)
-  const chosenDrop = slot?.card.drops.find((drop) => drop.key === dropKey)
-  // Only drops marked "Manual submission" (116) ask what the screenshot shows.
-  const asksProof = !sendsPreverification && Boolean(chosenDrop?.manual_submission)
+  // Every drop sent by hand asks what the screenshot shows: auto-tracked items are sent by
+  // hand too, e.g. from mobile (120).
+  const asksProof = !sendsPreverification && dropKey !== null
   const proof = proofState(answers, note)
   const cards = positions.filter((item) =>
     normalizeSearch(item.card.name).includes(normalizeSearch(query)),

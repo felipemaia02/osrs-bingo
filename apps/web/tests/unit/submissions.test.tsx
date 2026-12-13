@@ -42,6 +42,13 @@ const EVENT: BingoEvent = {
 }
 const PLAYER_USER = { id: 'user-1', discord_id: '1', username: 'Holy Hal', is_admin: false }
 
+/** Feature 120: answers "Check your screenshot" the usual way. */
+async function answerProof(user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement) {
+  await user.click(within(dialog).getByRole('radio', { name: 'Desktop (RuneLite)' }))
+  await user.click(within(dialog).getByRole('checkbox', { name: /Red game message/ }))
+  await user.click(within(dialog).getByRole('checkbox', { name: /Character Summary/ }))
+}
+
 function snapshot(name: string, requires: boolean): BoardCardSnapshot {
   return {
     card_id: `card-${name}`,
@@ -294,7 +301,7 @@ describe('My submissions', () => {
     // 101: where the player is in the three steps.
     const steps = within(dialog).getByRole('list', { name: 'Pre-verification steps' })
     expect(within(steps).getAllByRole('listitem')[0]).toHaveAttribute('aria-current', 'step')
-    expect(steps).toHaveTextContent('Send your starting point')
+    expect(steps).toHaveTextContent('Submit your pre-verification screenshot(s)')
     expect(within(dialog).queryByRole('radio', { name: /Theatre Unique/ })).toBeNull()
 
     await user.click(within(dialog).getByRole('button', { name: 'Send pre-verification' }))
@@ -334,6 +341,7 @@ describe('My submissions', () => {
     await user.click(within(dialog).getByRole('radio', { name: /Vorkath Unique/ }))
     const file = new File([new Uint8Array([255, 216, 255])], 'drop.jpg', { type: 'image/jpeg' })
     await user.upload(within(dialog).getByLabelText('Choose screenshots'), file)
+    await answerProof(user, dialog)
     await user.click(within(dialog).getByRole('button', { name: 'Send' }))
 
     await waitFor(() => expect(createSubmission).toHaveBeenCalledOnce())
@@ -375,6 +383,7 @@ describe('My submissions', () => {
     await user.click(within(dialog).getByRole('radio', { name: /Vorkath Unique/ }))
     const file = new File([new Uint8Array([255, 216, 255])], 'drop.jpg', { type: 'image/jpeg' })
     await user.upload(within(dialog).getByLabelText('Choose screenshots'), file)
+    await answerProof(user, dialog)
     await user.click(within(dialog).getByRole('button', { name: 'Send' }))
 
     const prompt = await within(dialog).findByRole('alert')
@@ -551,13 +560,14 @@ describe('Submit from the board (044)', () => {
     await user.click(await screen.findByRole('button', { name: 'Submit with screenshot' }))
     const dialog = screen.getByRole('dialog', { name: 'Submit with screenshot' })
     await user.click(within(dialog).getByRole('radio', { name: /Vorkath/ }))
-    // A drop DropTracker tracks asks nothing (116 marks the manual ones).
-    await user.click(within(dialog).getByRole('radio', { name: /Vorkath Unique/ }))
+    // The questions come with the drop, whether or not it is marked Manual (116).
     expect(within(dialog).queryByRole('heading', { name: 'Check your screenshot' })).toBeNull()
-    await user.click(within(dialog).getByRole('radio', { name: /Vorkath Pet/ }))
-    expect(
-      within(dialog).getByRole('heading', { name: 'Check your screenshot' }),
-    ).toBeInTheDocument()
+    for (const name of [/Vorkath Pet/, /Vorkath Unique/]) {
+      await user.click(within(dialog).getByRole('radio', { name }))
+      expect(
+        within(dialog).getByRole('heading', { name: 'Check your screenshot' }),
+      ).toBeInTheDocument()
+    }
     const file = new File([new Uint8Array([255, 216, 255])], 'drop.jpg', { type: 'image/jpeg' })
     await user.upload(within(dialog).getByLabelText('Choose screenshots'), file)
     const send = within(dialog).getByRole('button', { name: 'Send' })
@@ -565,7 +575,11 @@ describe('Submit from the board (044)', () => {
     expect(within(dialog).getByText('Say where you got the drop to send')).toBeInTheDocument()
 
     await user.click(within(dialog).getByRole('radio', { name: 'Desktop (RuneLite)' }))
-    await user.click(within(dialog).getByRole('checkbox', { name: /Wise Old Man plugin/ }))
+    await user.click(
+      within(dialog).getByRole('checkbox', {
+        name: 'Wise Old Man plugin with codeword and timestamp displayed',
+      }),
+    )
     // The plugin is RuneLite only: switching to mobile drops it.
     await user.click(within(dialog).getByRole('radio', { name: 'Mobile' }))
     expect(within(dialog).queryByRole('checkbox', { name: /Wise Old Man plugin/ })).toBeNull()
@@ -604,6 +618,7 @@ describe('Submit from the board (044)', () => {
     await user.click(within(dialog).getByRole('radio', { name: /Vorkath Unique/ }))
     const file = new File([new Uint8Array([255, 216, 255])], 'drop.jpg', { type: 'image/jpeg' })
     await user.upload(within(dialog).getByLabelText('Choose screenshots'), file)
+    await answerProof(user, dialog)
     await user.click(within(dialog).getByRole('button', { name: 'Send' }))
 
     await waitFor(() => expect(createSubmission).toHaveBeenCalledOnce())

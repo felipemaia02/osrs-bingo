@@ -1116,7 +1116,7 @@
         "title": "Proof it happened during the bingo: what does it show?",
         "character_summary": "Character Summary tab showing your Total XP",
         "xp_tracker": "XP tracker showing your Total XP",
-        "wom_plugin": "Wise Old Man plugin showing your account",
+        "wom_plugin": "Wise Old Man plugin with codeword and timestamp displayed",
         "xpHint": {
           "desktop": "The XP counter by the minimap, set to Total XP",
           "mobile": "Tap the XP button to show it"
@@ -2079,7 +2079,7 @@
     },
     "steps": {
       "label": "Pre-verification steps",
-      "send": "Send your starting point",
+      "send": "Submit your pre-verification screenshot(s)",
       "review": "An admin checks it",
       "drops": "Your drops count",
       "state": {

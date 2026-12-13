@@ -1116,7 +1116,7 @@
         "title": "Prova de que foi durante o bingo: o que ele mostra?",
         "character_summary": "Aba Character Summary mostrando seu Total XP",
         "xp_tracker": "XP tracker mostrando seu Total XP",
-        "wom_plugin": "Plugin Wise Old Man mostrando sua conta",
+        "wom_plugin": "Plugin Wise Old Man com a codeword e o horário visíveis",
         "xpHint": {
           "desktop": "O contador de XP perto do minimapa, em Total XP",
           "mobile": "Toque no botão de XP para mostrar"
@@ -2077,7 +2077,7 @@
     },
     "steps": {
       "label": "Etapas da pré-verificação",
-      "send": "Envie seu ponto de partida",
+      "send": "Envie seu(s) screenshot(s) de pré-verificação",
       "review": "Um admin confere",
       "drops": "Seus drops contam",
       "state": {
