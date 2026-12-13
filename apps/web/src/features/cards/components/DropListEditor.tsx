@@ -260,8 +260,8 @@ function DropRowItem({
             {t('cards.drops.progress')}
             <input
               type="number"
-              min="0.1"
-              step="0.1"
+              min="0.01"
+              step="any"
               required
               aria-label={t('cards.drops.progressFor', { name: label })}
               value={row.weight}

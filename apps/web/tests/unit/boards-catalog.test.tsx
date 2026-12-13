@@ -894,6 +894,17 @@ it('keeps drop keys and verification metadata and links a new drop picked from O
   ])
 })
 
+it('accepts drop progress with two decimals', async () => {
+  const { user, dialog } = await openEditor()
+  const progress = within(dialog).getByLabelText<HTMLInputElement>('Progress for Skeletal Visage')
+  await user.clear(progress)
+  await user.type(progress, '0.25')
+
+  expect(progress.checkValidity()).toBe(true)
+  const payload = await save(user, dialog)
+  expect(payload.drops[0].progress_weight).toBe(0.25)
+})
+
 it('limits a drop to some monsters for DropTracker (103)', async () => {
   const { user, dialog } = await openEditor()
 

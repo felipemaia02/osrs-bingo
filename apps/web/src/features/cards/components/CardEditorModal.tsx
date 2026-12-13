@@ -176,8 +176,8 @@ export function CardEditorModal({ card, onSaved, onClose }: CardEditorModalProps
             <input
               required
               type="number"
-              min="0.1"
-              step="0.1"
+              min="0.01"
+              step="any"
               value={form.requirement}
               onChange={(event) => update('requirement', event.target.value)}
               className={FIELD}
