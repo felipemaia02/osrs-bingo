@@ -101,6 +101,24 @@ DropTracker drop ingestion (feature 029), optional on **api**:
 
 Admins check what arrived at `/api/admin/droptracker/status` and `/api/admin/droptracker/drops` (filters `player`, `npc`, `item`, `min_value`). With only ingestion on, nothing in events, submissions or scores changes. With the bingo flag on, each new drop is checked once: the bingo account (RSN chosen when joining) of an approved player with a team, an item a board card accepts, inside the event window. It becomes a Pending submission marked "DropTracker" (never auto-accepted), unless the player sent the same item manually on that card within 24 h. Only one API instance polls at a time.
 
+Memory (memory is most of the Railway bill), optional on **api**:
+
+| Variable | Value |
+|---|---|
+| `MALLOC_ARENA_MAX` | `2`: fewer glibc arenas, so the Python process keeps less freed memory |
+| `MONGODB_MAX_POOL_SIZE` | Most MongoDB connections the API opens; default `20` (feature 123) |
+| `MONGODB_MAX_IDLE_SECONDS` | An idle connection closes after this; default `300` (feature 123) |
+
+**MongoDB** start command: append these flags to the template's command:
+
+```
+--wiredTigerCacheSizeGB 0.25 --setParameter diagnosticDataCollectionEnabled=false
+```
+
+`0.25` is MongoDB's smallest cache (by default it is sized from the 8 GB container limit). The
+second flag turns off the diagnostic data MongoDB writes for its own support team (a few MB of
+memory and up to 200 MB of `diagnostic.data` on the volume).
+
 **web**
 
 | Variable | Value |

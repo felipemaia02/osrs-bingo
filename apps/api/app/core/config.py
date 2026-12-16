@@ -26,6 +26,10 @@ class Settings(BaseSettings):
 
     mongodb_url: str = "mongodb://localhost:27017"
     mongodb_database: str = "osrs_bingo"
+    # One API process: a small pool is enough, and every open connection costs MongoDB memory.
+    # Idle connections close instead of staying open after a busy moment (feature 123).
+    mongodb_max_pool_size: int = Field(default=20, ge=1)
+    mongodb_max_idle_seconds: int = Field(default=300, ge=1)
     team_emblems_enabled: bool = False
     max_request_body_bytes: int = Field(default=65536, ge=1024)
     auth_requests_per_minute: int = Field(default=20, ge=1)

@@ -12,3 +12,16 @@ async def test_dates_come_back_timezone_aware() -> None:
         await DatabaseClient().connect(Settings())
 
     assert motor.call_args.kwargs["tz_aware"] is True
+
+
+async def test_the_connection_pool_is_small_and_closes_idle_connections() -> None:
+    """123: every open connection costs MongoDB memory."""
+    motor = MagicMock()
+    motor.return_value.admin.command = AsyncMock()
+    settings = Settings(mongodb_max_pool_size=7, mongodb_max_idle_seconds=60)
+
+    with patch("app.database.mongodb.AsyncIOMotorClient", motor):
+        await DatabaseClient().connect(settings)
+
+    assert motor.call_args.kwargs["maxPoolSize"] == 7
+    assert motor.call_args.kwargs["maxIdleTimeMS"] == 60_000

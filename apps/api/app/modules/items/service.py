@@ -3,7 +3,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from app.modules.items.client import WikiItemClient
-from app.modules.items.models import icon_url, to_items
+from app.modules.items.models import ItemCollector, icon_url
 from app.modules.items.names import normalize_name
 from app.modules.items.repository import ItemRepository
 from app.modules.items.schemas import ItemOption, ItemSearchResponse
@@ -53,7 +53,10 @@ class ItemService:
             return None
         if self._client is None or not await self._repository.claim_sync(moment, SYNC_LEASE):
             return None
-        items = to_items(await self._client.fetch_all())
+        collector = ItemCollector()
+        async for page in self._client.pages():
+            collector.add(page)
+        items = collector.items()
         await self._repository.replace_all(items, moment)
         return len(items)
 

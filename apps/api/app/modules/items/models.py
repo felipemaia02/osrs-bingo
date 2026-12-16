@@ -42,27 +42,34 @@ def _label(name: str, image: str | None, anchor: str | None) -> str:
     return f"{name} ({anchor})" if anchor else name
 
 
-def to_items(rows: list[dict[str, Any]]) -> list[ItemDocument]:
+class ItemCollector:
     """Wiki rows with a name and a numeric ID; rows with the same label (e.g. every
-    "Clue scroll (elite)" step) become one item with all their IDs."""
-    items: dict[str, ItemDocument] = {}
-    for row in rows:
-        name = " ".join(str(row.get("item_name") or "").split())
-        ids = _ids(row.get("item_id"))
-        if not name or not ids:
-            continue
-        image = _first(row.get("image"))
-        image = image.removeprefix("File:") if image else None
-        label = _label(name, image, _first(row.get("version_anchor")))
-        item = items.setdefault(
-            label,
-            ItemDocument(
-                name=name,
-                label=label,
-                normalized_name=normalize_name(name),
-                item_ids=[],
-                image=image,
-            ),
-        )
-        item["item_ids"] = sorted({*item["item_ids"], *ids})
-    return list(items.values())
+    "Clue scroll (elite)" step) become one item with all their IDs. Rows can arrive page by page
+    (feature 123): a label seen on an earlier page keeps collecting IDs."""
+
+    def __init__(self) -> None:
+        self._items: dict[str, ItemDocument] = {}
+
+    def add(self, rows: list[dict[str, Any]]) -> None:
+        for row in rows:
+            name = " ".join(str(row.get("item_name") or "").split())
+            ids = _ids(row.get("item_id"))
+            if not name or not ids:
+                continue
+            image = _first(row.get("image"))
+            image = image.removeprefix("File:") if image else None
+            label = _label(name, image, _first(row.get("version_anchor")))
+            item = self._items.setdefault(
+                label,
+                ItemDocument(
+                    name=name,
+                    label=label,
+                    normalized_name=normalize_name(name),
+                    item_ids=[],
+                    image=image,
+                ),
+            )
+            item["item_ids"] = sorted({*item["item_ids"], *ids})
+
+    def items(self) -> list[ItemDocument]:
+        return list(self._items.values())

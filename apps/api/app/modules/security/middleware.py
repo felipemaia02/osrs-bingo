@@ -5,6 +5,9 @@ from starlette.datastructures import Headers, MutableHeaders
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
+BODY_TOO_LARGE_DETAIL = "Request body too large"
+PAYLOAD_TOO_LARGE = 413
+
 
 class RequestSafetyMiddleware:
     def __init__(
@@ -51,30 +54,46 @@ class RequestSafetyMiddleware:
             await JSONResponse({"detail": "Invalid content length"}, 400)(scope, receive, safe_send)
             return
         if length < 0 or length > limit:
-            await JSONResponse({"detail": "Request body too large"}, 413)(scope, receive, safe_send)
+            await JSONResponse({"detail": BODY_TOO_LARGE_DETAIL}, PAYLOAD_TOO_LARGE)(
+                scope, receive, safe_send
+            )
             return
-        body = bytearray()
-        while True:
-            message = await receive()
-            if message["type"] == "http.disconnect":
-                return
-            chunk = message.get("body", b"")
-            if len(body) + len(chunk) > limit:
-                await JSONResponse({"detail": "Request body too large"}, 413)(
-                    scope, receive, safe_send
+        body = _CountedBody(scope, receive, safe_send, limit)
+        try:
+            await self._app(scope, body.receive, body.send)
+        except Exception:
+            if not body.refused:
+                raise  # the route's own error; after a 413 the client has its answer
+
+
+class _CountedBody:
+    """Passes the body on chunk by chunk (no copy kept) and only counts it (feature 123).
+
+    Past the limit it answers 413 itself, tells the route the client left (so the route stops
+    reading and never runs its endpoint) and drops whatever the route then tries to send."""
+
+    def __init__(self, scope: Scope, receive: Receive, send: Send, limit: int) -> None:
+        self._scope = scope
+        self._receive = receive
+        self._send = send
+        self._limit = limit
+        self._received = 0
+        self.refused = False
+
+    async def receive(self) -> Message:
+        if self.refused:
+            return {"type": "http.disconnect"}
+        message = await self._receive()
+        if message["type"] == "http.request":
+            self._received += len(message.get("body", b""))
+            if self._received > self._limit:
+                self.refused = True
+                await JSONResponse({"detail": BODY_TOO_LARGE_DETAIL}, PAYLOAD_TOO_LARGE)(
+                    self._scope, self._receive, self._send
                 )
-                return
-            body.extend(chunk)
-            if not message.get("more_body", False):
-                break
+                return {"type": "http.disconnect"}
+        return message
 
-        delivered = False
-
-        async def replay_body() -> Message:
-            nonlocal delivered
-            if not delivered:
-                delivered = True
-                return {"type": "http.request", "body": bytes(body), "more_body": False}
-            return await receive()
-
-        await self._app(scope, replay_body, safe_send)
+    async def send(self, message: Message) -> None:
+        if not self.refused:
+            await self._send(message)

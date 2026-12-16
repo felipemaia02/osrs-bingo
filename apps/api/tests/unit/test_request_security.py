@@ -1,9 +1,12 @@
 import re
+from collections.abc import AsyncIterator
 from unittest.mock import AsyncMock
 
 import pytest
 from httpx import AsyncClient
 from pymongo.errors import PyMongoError
+from starlette.requests import ClientDisconnect
+from starlette.types import Receive, Scope, Send
 
 from app.core.exceptions import AppException
 from app.modules.security.middleware import RequestSafetyMiddleware
@@ -32,26 +35,81 @@ async def test_rate_storage_failure_fails_closed() -> None:
     assert result.value.status_code == 503
 
 
-async def test_oversized_stream_is_rejected_before_application() -> None:
-    app = AsyncMock()
-    middleware = RequestSafetyMiddleware(app, max_body_bytes=4)
-    receive = AsyncMock(
+def _stream(*chunks: bytes) -> AsyncMock:
+    return AsyncMock(
         side_effect=[
-            {"type": "http.request", "body": b"123", "more_body": True},
-            {"type": "http.request", "body": b"45", "more_body": False},
+            {"type": "http.request", "body": chunk, "more_body": index < len(chunks) - 1}
+            for index, chunk in enumerate(chunks)
         ]
     )
+
+
+async def _read_body(receive: Receive) -> bytes:
+    body = b""
+    while True:
+        message = await receive()
+        if message["type"] == "http.disconnect":
+            raise ClientDisconnect()
+        body += message.get("body", b"")
+        if not message.get("more_body", False):
+            return body
+
+
+async def test_declared_oversized_body_is_rejected_before_application() -> None:
+    app = AsyncMock()
+    middleware = RequestSafetyMiddleware(app, max_body_bytes=4)
     send = AsyncMock()
-    await middleware(
-        {"type": "http", "method": "POST", "path": "/events", "headers": []}, receive, send
-    )
+    headers = [(b"content-length", b"5")]
+    scope = {"type": "http", "method": "POST", "path": "/events", "headers": headers}
+    await middleware(scope, _stream(b"12345"), send)
     app.assert_not_awaited()
     assert send.call_args_list[0].args[0]["status"] == 413
 
 
+async def test_oversized_stream_is_stopped_while_the_route_reads_it() -> None:
+    """123: the body is not buffered; going over the limit mid-stream still answers 413."""
+    read: list[bytes] = []
+
+    async def app(scope: Scope, receive: Receive, send: Send) -> None:
+        read.append(await _read_body(receive))
+
+    send = AsyncMock()
+    scope = {"type": "http", "method": "POST", "path": "/events", "headers": []}
+    await RequestSafetyMiddleware(app, max_body_bytes=4)(scope, _stream(b"123", b"45"), send)
+    assert read == []
+    assert send.call_args_list[0].args[0]["status"] == 413
+    assert (b"cache-control", b"no-store") in send.call_args_list[0].args[0]["headers"]
+
+
+async def test_body_under_the_limit_reaches_the_route_unchanged() -> None:
+    read: list[bytes] = []
+
+    async def app(scope: Scope, receive: Receive, send: Send) -> None:
+        read.append(await _read_body(receive))
+
+    scope = {"type": "http", "method": "POST", "path": "/events", "headers": []}
+    await RequestSafetyMiddleware(app, max_body_bytes=4)(scope, _stream(b"12", b"34"), AsyncMock())
+    assert read == [b"1234"]
+
+
+async def test_chunked_body_over_the_limit_gets_413(client: AsyncClient) -> None:
+    async def chunks() -> AsyncIterator[bytes]:
+        for _ in range(3):
+            yield b"x" * 30000
+
+    response = await client.post("/events", content=chunks())
+    assert response.status_code == 413
+    assert response.json()["detail"] == "Request body too large"
+    assert response.headers["Cache-Control"] == "no-store"
+
+
 async def test_upload_routes_get_their_own_limits() -> None:
     """093: the site submit route takes a larger body than the other upload routes."""
-    app = AsyncMock()
+    read: list[bytes] = []
+
+    async def app(scope: Scope, receive: Receive, send: Send) -> None:
+        read.append(await _read_body(receive))
+
     middleware = RequestSafetyMiddleware(
         app,
         max_body_bytes=4,
@@ -59,12 +117,11 @@ async def test_upload_routes_get_their_own_limits() -> None:
     )
 
     async def post(path: str, size: int) -> int | None:
-        app.reset_mock()
+        read.clear()
         send = AsyncMock()
-        receive = AsyncMock(return_value={"type": "http.request", "body": b"x" * size})
         scope = {"type": "http", "method": "POST", "path": path, "headers": []}
-        await middleware(scope, receive, send)
-        return None if app.await_count else send.call_args_list[0].args[0]["status"]
+        await middleware(scope, _stream(b"x" * size), send)
+        return None if read else send.call_args_list[0].args[0]["status"]
 
     assert await post("/one", 6) is None
     assert await post("/one", 10) == 413

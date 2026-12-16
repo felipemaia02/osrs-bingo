@@ -1,6 +1,7 @@
 """Reads every OSRS item from the OSRS Wiki's Bucket API (feature 033)."""
 
 import json
+from collections.abc import AsyncIterator
 from typing import Any
 
 import httpx
@@ -23,17 +24,16 @@ class WikiItemClient:
     def __init__(self, transport: httpx.AsyncBaseTransport | None = None) -> None:
         self._transport = transport
 
-    async def fetch_all(self) -> list[dict[str, Any]]:
-        rows: list[dict[str, Any]] = []
+    async def pages(self) -> AsyncIterator[list[dict[str, Any]]]:
+        """The item rows one page at a time, so a caller never holds the whole list (123)."""
         async with httpx.AsyncClient(
             timeout=TIMEOUT_SECONDS, headers={"User-Agent": USER_AGENT}, transport=self._transport
         ) as client:
             for page in range(MAX_PAGES):
                 batch = await self._page(client, page * PAGE_SIZE)
-                rows.extend(batch)
+                yield batch
                 if len(batch) < PAGE_SIZE:
-                    return rows
-        return rows
+                    return
 
     async def _page(self, client: httpx.AsyncClient, offset: int) -> list[dict[str, Any]]:
         fields = ",".join(json.dumps(field) for field in FIELDS).replace('"', "'")

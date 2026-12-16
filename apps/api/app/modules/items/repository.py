@@ -12,6 +12,7 @@ ITEMS_COLLECTION = "osrs_items"
 META_COLLECTION = "osrs_items_meta"
 META_ID = "wiki-sync"
 SEARCH_SCAN_LIMIT = 300
+INSERT_BATCH_SIZE = 1000  # bounds the copy made for each write (feature 123)
 
 
 class ItemRepository:
@@ -45,8 +46,9 @@ class ItemRepository:
     async def replace_all(self, items: list[ItemDocument], synced_at: datetime) -> None:
         """Writes the new list before removing the old one, so search never comes back empty."""
         batch = uuid4().hex
-        if items:
-            await self._items.insert_many([{**item, "batch": batch} for item in items])
+        for start in range(0, len(items), INSERT_BATCH_SIZE):
+            chunk = items[start : start + INSERT_BATCH_SIZE]
+            await self._items.insert_many([{**item, "batch": batch} for item in chunk])
         await self._items.delete_many({"batch": {"$ne": batch}})
         await self._meta.update_one(
             {"_id": META_ID}, {"$set": {"synced_at": synced_at, "count": len(items)}}, upsert=True

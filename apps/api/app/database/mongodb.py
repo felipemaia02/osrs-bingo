@@ -4,6 +4,7 @@ from app.core.config import Settings
 from app.core.logging import get_logger, log_event
 
 logger = get_logger(__name__)
+MILLISECONDS_PER_SECOND = 1000
 
 
 class DatabaseClient:
@@ -17,7 +18,12 @@ class DatabaseClient:
         log_event(logger, 20, "database_connecting", database=settings.mongodb_database)
         # tz_aware: MongoDB stores UTC; without it dates come back naive and the API would send
         # them without an offset, so browsers would read UTC times as their local time.
-        self._motor_client = AsyncIOMotorClient(settings.mongodb_url, tz_aware=True)
+        self._motor_client = AsyncIOMotorClient(
+            settings.mongodb_url,
+            tz_aware=True,
+            maxPoolSize=settings.mongodb_max_pool_size,
+            maxIdleTimeMS=settings.mongodb_max_idle_seconds * MILLISECONDS_PER_SECOND,
+        )
         self._db_name = settings.mongodb_database
         await self._motor_client.admin.command("ping")
         log_event(logger, 20, "database_connected", database=self._db_name)

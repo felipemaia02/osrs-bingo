@@ -1,3 +1,4 @@
+from collections.abc import AsyncIterator
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from unittest.mock import AsyncMock
@@ -6,8 +7,14 @@ import httpx
 import pytest
 
 from app.modules.items.client import PAGE_SIZE, WikiItemClient, WikiItemsError
-from app.modules.items.models import icon_url, to_items
+from app.modules.items.models import ItemCollector, ItemDocument, icon_url
 from app.modules.items.names import normalize_name
+from app.modules.items.repository import (
+    INSERT_BATCH_SIZE,
+    ITEMS_COLLECTION,
+    META_COLLECTION,
+    ItemRepository,
+)
 from app.modules.items.service import ItemService
 
 NOW = datetime(2026, 10, 25, tzinfo=UTC)
@@ -27,6 +34,20 @@ ROWS: list[dict[str, Any]] = [
     {"item_name": "No id", "item_id": [], "image": []},
     {"item_name": "", "item_id": ["1"]},
 ]
+
+
+def to_items(rows: list[dict[str, Any]]) -> list[ItemDocument]:
+    collector = ItemCollector()
+    collector.add(rows)
+    return collector.items()
+
+
+def pages_of(*wiki_pages: list[dict[str, Any]]) -> Any:
+    async def pages() -> AsyncIterator[list[dict[str, Any]]]:
+        for page in wiki_pages:
+            yield page
+
+    return pages
 
 
 def test_rows_become_items_with_version_labels_and_no_duplicates() -> None:
@@ -114,7 +135,7 @@ async def test_exact_names_give_every_id_of_any_version() -> None:
 
 async def test_sync_downloads_only_when_missing_or_older_than_a_week() -> None:
     client = AsyncMock()
-    client.fetch_all.return_value = ROWS
+    client.pages = pages_of(ROWS)
     fresh = FakeItems([], synced_at=NOW - timedelta(days=2))
     stale = FakeItems([], synced_at=NOW - timedelta(days=8))
     never = FakeItems([], synced_at=None)
@@ -134,10 +155,10 @@ async def test_the_wiki_list_is_read_page_by_page() -> None:
         rows = [{"item_name": "Logs", "item_id": ["1511"]}]
         return httpx.Response(200, json={"bucket": rows * (PAGE_SIZE if not offsets[1:] else 3)})
 
-    rows = await WikiItemClient(httpx.MockTransport(handler)).fetch_all()
+    sizes = [len(page) async for page in WikiItemClient(httpx.MockTransport(handler)).pages()]
 
     assert offsets == ["0", str(PAGE_SIZE)]
-    assert len(rows) == PAGE_SIZE + 3
+    assert sizes == [PAGE_SIZE, 3]
 
 
 @pytest.mark.parametrize(
@@ -148,12 +169,18 @@ async def test_wiki_errors_keep_the_last_list(response: httpx.Response) -> None:
     client = WikiItemClient(httpx.MockTransport(lambda request: response))
 
     with pytest.raises(WikiItemsError):
-        await client.fetch_all()
+        [page async for page in client.pages()]
 
 
 async def test_only_one_instance_downloads_at_a_time() -> None:
+    downloads: list[int] = []
+
+    async def pages() -> AsyncIterator[list[dict[str, Any]]]:
+        downloads.append(1)
+        yield ROWS
+
     client = AsyncMock()
-    client.fetch_all.return_value = ROWS
+    client.pages = pages
     items = FakeItems([], synced_at=None)
     items.synced = None
 
@@ -162,4 +189,52 @@ async def test_only_one_instance_downloads_at_a_time() -> None:
     second = await ItemService(items, client).sync_if_stale(NOW)  # type: ignore[arg-type]
 
     assert first == 6 and second is None
-    assert client.fetch_all.await_count == 1
+    assert len(downloads) == 1
+
+
+async def test_a_label_split_across_pages_is_one_item() -> None:
+    """123: pages are folded one at a time; an item seen on two pages keeps every id."""
+    first = [
+        {"item_name": "Bird nest", "item_id": ["5074"], "image": ["File:Bird nest (ring).png"]}
+    ]
+    second = [
+        {"item_name": "Bird nest", "item_id": ["5073"], "image": ["File:Bird nest (ring).png"]},
+        {"item_name": "Coins", "item_id": ["995"]},
+    ]
+    client = AsyncMock()
+    client.pages = pages_of(first, second)
+    items = FakeItems([], synced_at=None)
+
+    assert await ItemService(items, client).sync_if_stale(NOW) == 2  # type: ignore[arg-type]
+    assert {item["label"]: item["item_ids"] for item in items.replaced or []} == {
+        "Bird nest (ring)": [5073, 5074],
+        "Coins": [995],
+    }
+
+
+async def test_the_new_list_is_written_in_batches_before_the_old_one_goes() -> None:
+    calls: list[tuple[str, int]] = []
+
+    class Collection:
+        async def insert_many(self, documents: list[dict[str, Any]]) -> None:
+            calls.append(("insert", len(documents)))
+
+        async def delete_many(self, query: dict[str, Any]) -> None:
+            calls.append(("delete", 0))
+
+        async def update_one(self, *args: Any, **kwargs: Any) -> None:
+            calls.append(("meta", 0))
+
+    database = {ITEMS_COLLECTION: Collection(), META_COLLECTION: Collection()}
+    repository = ItemRepository(database)  # type: ignore[arg-type]
+    item = ItemDocument(name="Logs", label="Logs", normalized_name="logs", item_ids=[1], image=None)
+
+    await repository.replace_all([item] * (2 * INSERT_BATCH_SIZE + 500), NOW)
+
+    assert calls == [
+        ("insert", INSERT_BATCH_SIZE),
+        ("insert", INSERT_BATCH_SIZE),
+        ("insert", 500),
+        ("delete", 0),
+        ("meta", 0),
+    ]
