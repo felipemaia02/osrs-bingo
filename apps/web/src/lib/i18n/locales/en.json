@@ -2064,8 +2064,20 @@
     "start": "I'm working on this",
     "stop": "Stop working on this",
     "renew": "Still working on it",
-    "alreadyComplete": "This tile is already complete.",
-    "label": "working on it: {{names}}"
+    "complete": "Tile complete — nobody needs to work on it.",
+    "label": "working on it: {{names}}",
+    "team": {
+      "button": "Team activity",
+      "title": "Team activity — {{team}}",
+      "summary_one": "{{working}} of {{members}} members are working on {{count}} tile",
+      "summary_other": "{{working}} of {{members}} members are working on {{count}} tiles",
+      "empty": "Nobody on the team is working on a tile yet.",
+      "player": "Player",
+      "workingOn": "Working on",
+      "since": "Since",
+      "idle": "Not working on anything",
+      "progress": "{{progress}}/{{requirement}}"
+    }
   },
   "preverification": {
     "state": {

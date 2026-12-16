@@ -1,5 +1,5 @@
 import { apiClient } from '../../../lib/api'
-import type { TeamActivity } from '../types'
+import type { ActivitySummarySource, TeamActivity, TeamActivitySummary } from '../types'
 
 const ownTeam = (eventId: string) => `/events/${eventId}/my-team/activity`
 
@@ -22,4 +22,15 @@ export async function fetchAdminTeamActivity(
 ): Promise<TeamActivity> {
   return (await apiClient.get<TeamActivity>(`/admin/events/${eventId}/teams/${teamId}/activity`))
     .data
+}
+
+/** Every member and their tiles: the captain's own team or any team for admins (122). */
+export async function fetchTeamActivitySummary(
+  source: ActivitySummarySource,
+): Promise<TeamActivitySummary> {
+  const path =
+    source.kind === 'own'
+      ? `${ownTeam(source.eventId)}/summary`
+      : `/admin/events/${source.eventId}/teams/${source.teamId}/activity/summary`
+  return (await apiClient.get<TeamActivitySummary>(path)).data
 }

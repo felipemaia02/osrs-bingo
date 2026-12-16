@@ -23,6 +23,7 @@ export function boardToTiles(
   const cap = board.bonus_cap ?? DEFAULT_BONUS_CAP
   return board.positions.map(({ position, row, column, card, bonus, updates }) => {
     const perDrop = Boolean(bonus) && board.bonus_scoring === 'per_drop'
+    const tileProgress = toProgress(progress.get(position), perDrop)
     return {
       id: `${card.card_id}:${card.card_revision}`,
       position,
@@ -49,8 +50,10 @@ export function boardToTiles(
       imageAttribution: card.artwork ? null : (card.wiki_image?.attribution ?? null),
       imageArtist: card.artwork?.artist ?? null,
       estimate: card.estimate ?? null,
-      progress: toProgress(progress.get(position), perDrop),
-      workers: activity ? (workers.get(position) ?? []) : undefined,
+      progress: tileProgress,
+      // Nobody works on a complete tile (121): the chip leaves with the score, before the next
+      // activity poll.
+      workers: activity ? (tileProgress?.complete ? [] : (workers.get(position) ?? [])) : undefined,
       lastUpdate: updates?.length
         ? { reason: updates[updates.length - 1].reason, at: updates[updates.length - 1].updated_at }
         : null,

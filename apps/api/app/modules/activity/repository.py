@@ -42,6 +42,12 @@ class ActivityRepository:
             }
         )
 
+    async def clear(self, event_id: ObjectId, team_id: ObjectId, positions: list[int]) -> None:
+        """Removes every teammate's mark on these tiles (feature 121)."""
+        await self._collection.delete_many(
+            {"event_id": event_id, "team_id": team_id, "position": {"$in": positions}}
+        )
+
     async def for_team(
         self, event_id: ObjectId, team_id: ObjectId, now: datetime
     ) -> list[dict[str, Any]]:

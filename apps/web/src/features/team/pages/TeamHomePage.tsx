@@ -6,6 +6,7 @@ import { AppShell } from '../../../components/common/AppShell'
 import { InfoBanner } from '../../../components/ui/InfoBanner'
 import { useSession } from '../../auth/hooks/useSession'
 import { boardToTiles } from '../../bingo/boardTiles'
+import { TeamActivityButton } from '../../bingo/components/TeamActivityButton'
 import { useTeamActivity } from '../../bingo/hooks/useTileActivity'
 import { usePublicBoard } from '../../boards/hooks/useBoards'
 import { useEvents } from '../../events/hooks/useEvents'
@@ -37,6 +38,8 @@ export function TeamHomePage() {
   const registration = useOwnRegistration(event?.id ?? '', event ? session.data?.id : undefined)
   const own = registration.data
   const onTeam = own?.status === 'approved' && Boolean(own.team_id)
+  // Only the captain gets the team table (feature 122).
+  const isCaptain = onTeam && own?.role === 'captain'
   const home = useOwnTeamHome(event?.id ?? null, onTeam)
   const scored = onTeam && !preparing
   const score = useOwnTeamScore(event?.id ?? null, scored, TEAM_HOME_REFRESH_MS)
@@ -114,7 +117,19 @@ export function TeamHomePage() {
           </>
         ) : (
           <>
-            {score.data && <TeamScorePanel score={score.data} />}
+            {score.data && event && (
+              <TeamScorePanel
+                score={score.data}
+                action={
+                  isCaptain ? (
+                    <TeamActivityButton
+                      source={{ kind: 'own', eventId: event.id }}
+                      teamName={score.data.team_name}
+                    />
+                  ) : undefined
+                }
+              />
+            )}
             {score.data && tiles.length > 0 && (
               <div className="grid gap-3 md:gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
                 <BoardHeatmap

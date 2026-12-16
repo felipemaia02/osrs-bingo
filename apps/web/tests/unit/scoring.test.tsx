@@ -22,6 +22,7 @@ import {
 import { RankingPage } from '../../src/features/scoring/pages/RankingPage'
 import {
   fetchTeamActivity,
+  fetchTeamActivitySummary,
   startWorking,
   stopWorking,
 } from '../../src/features/bingo/api/activityApi'
@@ -384,6 +385,92 @@ describe('who is working on a tile (061)', () => {
 
     expect((await screen.findAllByText(/Progress unavailable/)).length).toBeGreaterThan(0)
     expect(fetchTeamActivity).not.toHaveBeenCalled()
+  })
+
+  it('clears a complete tile and offers no button on it (121)', async () => {
+    vi.mocked(fetchOwnTeamScore).mockResolvedValue(SCORE)
+    // A mark read before the score said the tile was complete.
+    vi.mocked(fetchTeamActivity).mockResolvedValue({ tiles: [{ position: 1, players: [pete] }] })
+    const user = userEvent.setup()
+    renderApp(<BoardPage />, '/board')
+
+    const grid = await screen.findByRole('region', { name: '3 by 3 board' })
+    await within(grid).findAllByText('Complete +10')
+    const vorkath = within(grid).getByRole('button', { name: /^Vorkath,/ })
+    expect(vorkath).not.toHaveAccessibleName(/working on it/)
+
+    await user.click(vorkath)
+    const section = screen.getByRole('region', { name: 'Working on this' })
+    expect(section).toHaveTextContent('Tile complete — nobody needs to work on it.')
+    expect(section).not.toHaveTextContent('Prayer Pete')
+    expect(within(section).queryByRole('button')).toBeNull()
+  })
+})
+
+describe('team activity table (122)', () => {
+  const asCaptain = () =>
+    vi.mocked(fetchOwnRegistration).mockResolvedValue({
+      id: 'p1',
+      event_id: EVENT.id,
+      team_id: 'sa',
+      display_name: 'Holy Hal',
+      status: 'approved',
+      role: 'captain',
+    })
+
+  it('lets the captain see who works on what, and who is idle', async () => {
+    asCaptain()
+    vi.mocked(fetchOwnTeamScore).mockResolvedValue(SCORE)
+    vi.mocked(fetchTeamActivitySummary).mockResolvedValue({
+      team_id: 'sa',
+      team_name: 'Saradomin',
+      members: [
+        {
+          player_id: 'p2',
+          name: 'Prayer Pete',
+          since: '2026-10-23T12:00:00Z',
+          tiles: [
+            {
+              position: 4,
+              name: 'Hydra',
+              progress: 6,
+              requirement: 8,
+              since: '2026-10-23T12:00:00Z',
+            },
+            {
+              position: 5,
+              name: 'Sire',
+              progress: 0.5,
+              requirement: 2,
+              since: '2026-10-24T12:00:00Z',
+            },
+          ],
+        },
+        { player_id: 'p3', name: 'Alice Idle', since: null, tiles: [] },
+      ],
+    })
+    const user = userEvent.setup()
+    renderApp(<BoardPage />, '/board')
+
+    const panel = await screen.findByRole('region', { name: "Your team's score" })
+    await user.click(await within(panel).findByRole('button', { name: 'Team activity' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Team activity — Saradomin' })
+    expect(fetchTeamActivitySummary).toHaveBeenCalledWith({ kind: 'own', eventId: EVENT.id })
+    expect(dialog).toHaveTextContent('1 of 2 members are working on 2 tiles')
+    const rows = within(dialog).getAllByRole('row')
+    expect(rows[1]).toHaveTextContent('Prayer Pete')
+    expect(rows[1]).toHaveTextContent('Hydra · 6/8')
+    expect(rows[1]).toHaveTextContent('Sire · 0.5/2')
+    expect(rows[2]).toHaveTextContent('Alice IdleNot working on anything')
+  })
+
+  it("isn't offered to players who aren't the captain", async () => {
+    vi.mocked(fetchOwnTeamScore).mockResolvedValue(SCORE)
+    renderApp(<BoardPage />, '/board')
+
+    const panel = await screen.findByRole('region', { name: "Your team's score" })
+    expect(within(panel).queryByRole('button', { name: 'Team activity' })).toBeNull()
   })
 })
 

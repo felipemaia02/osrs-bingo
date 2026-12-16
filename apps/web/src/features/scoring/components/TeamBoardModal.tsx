@@ -7,6 +7,7 @@ import { useIsDesktop } from '../../../hooks/useIsDesktop'
 import { boardToTiles } from '../../bingo/boardTiles'
 import { BingoBoard } from '../../bingo/components/BingoBoard'
 import { MiniMap } from '../../bingo/components/MiniMap'
+import { TeamActivityButton } from '../../bingo/components/TeamActivityButton'
 import { TileDetailContent } from '../../bingo/components/TileDetailContent'
 import { TileDetailPanel } from '../../bingo/components/TileDetailPanel'
 import { TileWorkersSection } from '../../bingo/components/TileWorkersSection'
@@ -102,7 +103,16 @@ export function TeamBoardModal({
           </p>
         ) : (
           <>
-            <TeamScorePanel score={score.data} compact />
+            <TeamScorePanel
+              score={score.data}
+              compact
+              action={
+                <TeamActivityButton
+                  source={{ kind: 'admin', eventId, teamId }}
+                  teamName={score.data.team_name}
+                />
+              }
+            />
             {isDesktop ? (
               <div className="flex items-start gap-4">
                 <BingoBoard

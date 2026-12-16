@@ -94,6 +94,17 @@ class ScoringInputs:
         return sum(1 for tile in self.tiles if not tile.bonus)
 
 
+@dataclass(frozen=True)
+class TileStanding:
+    """One team's standing on one board square (features 121, 122)."""
+
+    position: int
+    name: str
+    progress: float
+    requirement: float
+    complete: bool
+
+
 def adjusted_drop(adjustment: ProgressAdjustmentDocument) -> AcceptedDrop:
     """Manual progress counts like an accepted drop (feature 114). Credited to nobody, it adds
     to the team only."""
@@ -372,6 +383,21 @@ class ScoringService:
         if result is None:
             return None
         return float(result.progress), float(result.tile.requirement), result.complete
+
+    async def team_tiles(self, event_id: str, team_id: str) -> dict[int, TileStanding]:
+        """Every board square with the team's progress and completion (features 121, 122)."""
+        inputs = await self._inputs(event_id)
+        score = score_team(team_id, inputs.tiles, inputs.shape, inputs.drops, inputs.bonuses)
+        return {
+            position: TileStanding(
+                position=position,
+                name=inputs.cards[position]["name"],
+                progress=float(result.progress),
+                requirement=float(result.tile.requirement),
+                complete=result.complete,
+            )
+            for position, result in score.tiles.items()
+        }
 
     async def _ranked(
         self, inputs: ScoringInputs, event_id: str

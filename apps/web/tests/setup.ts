@@ -161,6 +161,7 @@ vi.mock('../src/features/balance/api', () => ({
 vi.mock('../src/features/bingo/api/activityApi', () => ({
   fetchTeamActivity: vi.fn().mockResolvedValue({ tiles: [] }),
   fetchAdminTeamActivity: vi.fn().mockResolvedValue({ tiles: [] }),
+  fetchTeamActivitySummary: vi.fn(),
   startWorking: vi.fn(),
   stopWorking: vi.fn(),
 }))

@@ -2062,8 +2062,20 @@
     "start": "Estou atuando neste tile",
     "stop": "Parar de atuar",
     "renew": "Ainda estou atuando",
-    "alreadyComplete": "Este tile já está completo.",
-    "label": "atuando: {{names}}"
+    "complete": "Tile completo — ninguém precisa trabalhar nele.",
+    "label": "atuando: {{names}}",
+    "team": {
+      "button": "Atividade do time",
+      "title": "Atividade do time — {{team}}",
+      "summary_one": "{{working}} de {{members}} membros estão trabalhando em {{count}} tile",
+      "summary_other": "{{working}} de {{members}} membros estão trabalhando em {{count}} tiles",
+      "empty": "Ninguém do time está trabalhando em um tile ainda.",
+      "player": "Jogador",
+      "workingOn": "Trabalhando em",
+      "since": "Desde",
+      "idle": "Não está trabalhando em nada",
+      "progress": "{{progress}}/{{requirement}}"
+    }
   },
   "preverification": {
     "state": {

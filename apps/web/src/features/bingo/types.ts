@@ -28,6 +28,33 @@ export interface TeamActivity {
   tiles: Array<{ position: number; players: TileWorker[] }>
 }
 
+export interface WorkedTile {
+  position: number
+  name: string
+  progress: number
+  requirement: number
+  since: string
+}
+
+/** One team member and the tiles they're working on (feature 122). */
+export interface MemberActivity {
+  player_id: string
+  name: string
+  /** Their oldest current mark; null when they aren't working on anything. */
+  since: string | null
+  tiles: WorkedTile[]
+}
+
+export interface TeamActivitySummary {
+  team_id: string
+  team_name: string
+  members: MemberActivity[]
+}
+
+/** Whose table to read: the captain's own team or, for admins, any team (feature 122). */
+export type ActivitySummarySource =
+  { kind: 'own'; eventId: string } | { kind: 'admin'; eventId: string; teamId: string }
+
 /** The viewer's own pre-verification on a tile that needs one (feature 062). */
 export type PreverificationState = 'needed' | 'pending' | 'accepted'
 

@@ -2,9 +2,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   fetchAdminTeamActivity,
   fetchTeamActivity,
+  fetchTeamActivitySummary,
   startWorking,
   stopWorking,
 } from '../api/activityApi'
+import type { ActivitySummarySource } from '../types'
 
 const ACTIVITY_KEY = ['tile-activity'] as const
 // Teammates' marks show up within a minute without reloading (feature 061, FR-005).
@@ -24,6 +26,15 @@ export function useAdminTeamActivity(eventId: string, teamId: string) {
   return useQuery({
     queryKey: [...ACTIVITY_KEY, 'admin', eventId, teamId],
     queryFn: () => fetchAdminTeamActivity(eventId, teamId),
+  })
+}
+
+/** The team table (122), read while its modal is open. */
+export function useTeamActivitySummary(source: ActivitySummarySource) {
+  return useQuery({
+    queryKey: [...ACTIVITY_KEY, 'summary', source],
+    queryFn: () => fetchTeamActivitySummary(source),
+    refetchInterval: REFRESH_MS,
   })
 }
 

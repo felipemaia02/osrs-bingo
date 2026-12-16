@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { LineProgress, TeamScore } from '../types'
 
@@ -78,9 +79,12 @@ function ClosestLines({ lines }: { lines: LineProgress[] }) {
 export function TeamScorePanel({
   score,
   compact = false,
+  action,
 }: {
   score: TeamScore
   compact?: boolean
+  /** Bottom-right of the panel, beside the closest bonuses: "Team activity" (122). */
+  action?: ReactNode
 }) {
   const { t, i18n } = useTranslation()
   const number = new Intl.NumberFormat(i18n.language)
@@ -151,7 +155,10 @@ export function TeamScorePanel({
           </div>
         ))}
       </dl>
-      <ClosestLines lines={score.closest_lines ?? []} />
+      <div className="flex flex-wrap items-end justify-between gap-2">
+        <ClosestLines lines={score.closest_lines ?? []} />
+        {action && <div className="ml-auto">{action}</div>}
+      </div>
     </section>
   )
 }

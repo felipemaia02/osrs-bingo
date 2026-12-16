@@ -2062,8 +2062,20 @@
     "start": "Estoy trabajando en esto",
     "stop": "Dejar de trabajar en esto",
     "renew": "Sigo trabajando en esto",
-    "alreadyComplete": "Esta casilla ya está completa.",
-    "label": "trabajando en ella: {{names}}"
+    "complete": "Casilla completa — nadie necesita trabajar en ella.",
+    "label": "trabajando en ella: {{names}}",
+    "team": {
+      "button": "Actividad del equipo",
+      "title": "Actividad del equipo — {{team}}",
+      "summary_one": "{{working}} de {{members}} miembros están trabajando en {{count}} casilla",
+      "summary_other": "{{working}} de {{members}} miembros están trabajando en {{count}} casillas",
+      "empty": "Nadie del equipo está trabajando en una casilla todavía.",
+      "player": "Jugador",
+      "workingOn": "Trabajando en",
+      "since": "Desde",
+      "idle": "No está trabajando en nada",
+      "progress": "{{progress}}/{{requirement}}"
+    }
   },
   "preverification": {
     "state": {

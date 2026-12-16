@@ -21,6 +21,7 @@ import { MiniMap } from '../components/MiniMap'
 import { TileDetailPanel } from '../components/TileDetailPanel'
 import { MobileTileDetail } from '../components/MobileTileDetail'
 import { TileList } from '../components/TileList'
+import { TeamActivityButton } from '../components/TeamActivityButton'
 import { TileWorkersSection } from '../components/TileWorkersSection'
 import { useBoardView } from '../hooks/useBoardView'
 import { useHideCompleted } from '../hooks/useHideCompleted'
@@ -64,6 +65,8 @@ interface BoardState {
   hiddenIds: ReadonlySet<string>
   /** null without a team score: nothing is known to be completed. */
   hideCompleted: HideCompletedControl | null
+  /** The team's captain sees "Team activity" on the score panel (feature 122). */
+  isCaptain: boolean
 }
 
 /** Layout v2 board (docs/design/mockups/board-a-desktop and board-b-mobile). */
@@ -142,6 +145,7 @@ export function BoardPage() {
     hideCompleted: score
       ? { hide: hideCompleted, onChange: setHideCompleted, hiddenCount: hiddenIds.size }
       : null,
+    isCaptain: registration.data?.status === 'approved' && registration.data.role === 'captain',
   }
 
   const boardView =
@@ -192,6 +196,15 @@ export function BoardPage() {
   )
 }
 
+function teamActivityFor(state: BoardState, event: BingoEvent) {
+  return state.isCaptain && state.score ? (
+    <TeamActivityButton
+      source={{ kind: 'own', eventId: event.id }}
+      teamName={state.score.team_name}
+    />
+  ) : undefined
+}
+
 function workersFor(tile: Tile | null, event: BingoEvent) {
   return tile?.workers ? <TileWorkersSection tile={tile} eventId={event.id} /> : null
 }
@@ -212,7 +225,7 @@ function DesktopBoard({ event, state }: { event: BingoEvent; state: BoardState }
         hideTeam={Boolean(state.score)}
       />
       {state.score ? (
-        <TeamScorePanel score={state.score} />
+        <TeamScorePanel score={state.score} action={teamActivityFor(state, event)} />
       ) : (
         <InfoBanner>
           <strong>{t('board.progressNotice.title')}</strong> {t(reason)}
@@ -296,7 +309,9 @@ function MobileBoard({ event, state }: { event: BingoEvent; state: BoardState })
         hasScore={Boolean(state.score)}
         unavailableReason={reason}
       />
-      {state.score && <TeamScorePanel score={state.score} compact />}
+      {state.score && (
+        <TeamScorePanel score={state.score} compact action={teamActivityFor(state, event)} />
+      )}
       <BoardSubmitButton eventId={event.id} positions={state.positions} />
       <MobileSearch value={state.search} onChange={state.setSearch} />
       <SegmentedControl
