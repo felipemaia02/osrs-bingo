@@ -350,6 +350,7 @@
       "duplicatePlayer": "You or this OSRS name already have a registration in this event.",
       "duplicateTeam": "A team with this name already exists in this event.",
       "readOnly": "Participants can only be changed in draft events.",
+      "nameOnly": "During the event only the team name can be changed. Reload and try again.",
       "playerNotFound": "Registration not found in this event.",
       "teamNotFound": "Team not found in this event.",
       "invalidInput": "Enter a valid name.",
@@ -403,7 +404,7 @@
       "experienceLine": "EHB Σ {{ehb}} · Boss KC Σ {{kc}}",
       "wantsWith": "wants {{names}}",
       "sorted": "Sorted by EHB total ↓",
-      "live": "During the event: approve, place and remove players without a team; edit roles and buy-ins. Players on a team stay locked.",
+      "live": "During the event: approve, place and remove players without a team; edit roles and buy-ins; rename teams. Players on a team stay locked.",
       "raidsKc": "Raids Σ",
       "draft": "Draft"
     },

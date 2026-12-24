@@ -69,9 +69,19 @@ export function useTeamMutations() {
       client.invalidateQueries({ queryKey: ['registration', eventId] }),
     ])
   }
+  // Names also show on the ranking, board and team home, which are live while renaming.
+  const refreshNames = async (result: unknown, variables: { eventId: string }) => {
+    await Promise.all([
+      refresh(result, variables),
+      client.invalidateQueries({ queryKey: ['scoring'] }),
+      client.invalidateQueries({ queryKey: ['submissions'] }),
+      client.invalidateQueries({ queryKey: ['tile-activity'] }),
+      client.invalidateQueries({ queryKey: ['team-home', variables.eventId] }),
+    ])
+  }
   return {
     createTeam: useMutation({ mutationFn: createTeam, onSuccess: refresh }),
-    updateTeam: useMutation({ mutationFn: updateTeam, onSuccess: refresh }),
+    updateTeam: useMutation({ mutationFn: updateTeam, onSuccess: refreshNames }),
     createPlayer: useMutation({ mutationFn: createPlayer, onSuccess: refresh }),
     approvePlayer: useMutation({ mutationFn: approvePlayer, onSuccess: refresh }),
     approveAllPlayers: useMutation({ mutationFn: approveAllPlayers, onSuccess: refresh }),

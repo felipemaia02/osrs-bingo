@@ -134,7 +134,8 @@ function EventRoster({ event, desktop }: { event: BingoEvent; desktop: boolean }
   // Drafts allow every change; during the event only players without a team (feature 037).
   const editable = event.status === 'draft' || event.status === 'active'
   const live = event.status === 'active'
-  const teamsEditable = event.status === 'draft'
+  // Teams are created only in drafts; renaming also works during the event (feature 124).
+  const canCreateTeams = event.status === 'draft'
   const [params] = useSearchParams()
   // `/admin/draft` lands here with ?tab=draft (feature 076).
   const [tab, setTab] = useState<RosterTab>(params.get('tab') === 'draft' ? 'draft' : 'pending')
@@ -293,7 +294,7 @@ function EventRoster({ event, desktop }: { event: BingoEvent; desktop: boolean }
       />
     ) : tab === 'teams' ? (
       <>
-        {teamsEditable && (
+        {canCreateTeams && (
           <div className={desktop ? 'flex justify-end p-3' : ''}>
             <Button className={desktop ? '' : 'w-full'} onClick={() => setCreatingTeam(true)}>
               {t('teams.roster.createTeam')}
@@ -311,7 +312,7 @@ function EventRoster({ event, desktop }: { event: BingoEvent; desktop: boolean }
             mobile={!desktop}
             onViewMembers={() => changeTab('draft')}
             onEdit={
-              teamsEditable
+              editable
                 ? (team) => {
                     actions.clearFeedback()
                     setEditingTeam(team)

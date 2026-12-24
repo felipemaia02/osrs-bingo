@@ -8,7 +8,7 @@ interface TeamsListProps {
   teams: Team[]
   mobile: boolean
   onViewMembers: (team: Team) => void
-  /** Draft events only: rename the team. */
+  /** Draft and active events: rename the team. */
   onEdit?: (team: Team) => void
 }
 

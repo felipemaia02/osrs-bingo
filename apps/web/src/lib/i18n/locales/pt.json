@@ -350,6 +350,7 @@
       "duplicatePlayer": "Você ou este nome do OSRS já possui uma inscrição neste evento.",
       "duplicateTeam": "Já existe um time com este nome neste evento.",
       "readOnly": "Os participantes só podem ser alterados em eventos em rascunho.",
+      "nameOnly": "Durante o evento só o nome do time pode ser alterado. Recarregue e tente de novo.",
       "playerNotFound": "Inscrição não encontrada neste evento.",
       "teamNotFound": "Time não encontrado neste evento.",
       "invalidInput": "Informe um nome válido.",
@@ -403,7 +404,7 @@
       "experienceLine": "Σ EHB {{ehb}} · Σ KC de bosses {{kc}}",
       "wantsWith": "quer {{names}}",
       "sorted": "Ordenado por EHB total ↓",
-      "live": "Durante o evento: aprove, coloque em time e remova jogadores sem time; edite papéis e buy-ins. Quem já tem time fica travado.",
+      "live": "Durante o evento: aprove, coloque em time e remova jogadores sem time; edite papéis e buy-ins; renomeie times. Quem já tem time fica travado.",
       "raidsKc": "Raids Σ",
       "draft": "Draft"
     },

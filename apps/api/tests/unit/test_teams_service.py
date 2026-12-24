@@ -11,7 +11,7 @@ from app.modules.events.repository import EventRepository
 from app.modules.events.schemas import EventStatus
 from app.modules.players.repository import PlayerRepository
 from app.modules.teams.repository import TeamRepository
-from app.modules.teams.schemas import TeamCreate
+from app.modules.teams.schemas import TeamCreate, TeamUpdate
 from app.modules.teams.service import TeamService
 
 ADMIN = CurrentUser(id=str(ObjectId()), discord_id="1", username="felps_", is_admin=True)
@@ -222,3 +222,73 @@ async def test_other_players_cannot_see_the_draft(registration: dict[str, object
     with pytest.raises(AppException) as error:
         await _preview_service(registration).draft_preview(str(ObjectId()), PLAYER)
     assert error.value.status_code == 403
+
+
+def _update_service(
+    status: EventStatus, *, emblems: bool = False
+) -> tuple[TeamService, AsyncMock, dict[str, object]]:
+    now = datetime.now(UTC)
+    team: dict[str, object] = {
+        "_id": ObjectId(),
+        "event_id": ObjectId(),
+        "name": "Crabs",
+        "color": "#2F5592",
+        "emblem_url": "https://example.com/a.png",
+        "created_at": now,
+        "updated_at": now,
+    }
+    teams = AsyncMock(spec=TeamRepository)
+    teams.get.return_value = team
+    teams.update.return_value = {**team, "name": "Lobsters"}
+    events = AsyncMock(spec=EventRepository)
+    events.get.return_value = {"_id": team["event_id"], "status": status}
+    settings = SimpleNamespace(team_emblems_enabled=emblems)
+    return TeamService(teams, AsyncMock(spec=PlayerRepository), events, settings), teams, team
+
+
+@pytest.mark.parametrize("status", [EventStatus.DRAFT, EventStatus.ACTIVE])
+async def test_a_team_is_renamed_in_draft_and_during_the_event(status: EventStatus) -> None:
+    service, _, team = _update_service(status)
+
+    renamed = await service.update(
+        str(team["event_id"]), str(team["_id"]), TeamUpdate(name="Lobsters", color="#2F5592")
+    )
+
+    assert renamed.name == "Lobsters"
+
+
+@pytest.mark.parametrize(
+    "payload",
+    [
+        TeamUpdate(name="Crabs", color="#000000", emblem_url="https://example.com/a.png"),
+        TeamUpdate(name="Crabs", color="#2F5592", emblem_url="https://example.com/b.png"),
+    ],
+)
+async def test_only_the_name_changes_during_the_event(payload: TeamUpdate) -> None:
+    service, teams, team = _update_service(EventStatus.ACTIVE, emblems=True)
+
+    with pytest.raises(ConflictError, match="Only the team name"):
+        await service.update(str(team["event_id"]), str(team["_id"]), payload)
+
+    teams.update.assert_not_awaited()
+
+
+async def test_a_name_taken_by_another_team_is_refused_during_the_event() -> None:
+    service, teams, team = _update_service(EventStatus.ACTIVE)
+    teams.update.return_value = None
+
+    with pytest.raises(ConflictError, match="already exists"):
+        await service.update(
+            str(team["event_id"]), str(team["_id"]), TeamUpdate(name="Zamorak", color="#2F5592")
+        )
+
+
+async def test_teams_of_a_finished_event_are_read_only() -> None:
+    service, teams, team = _update_service(EventStatus.FINISHED)
+
+    with pytest.raises(ConflictError, match="Only draft"):
+        await service.update(
+            str(team["event_id"]), str(team["_id"]), TeamUpdate(name="Lobsters", color="#2F5592")
+        )
+
+    teams.update.assert_not_awaited()

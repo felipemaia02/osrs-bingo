@@ -29,6 +29,7 @@ from app.modules.teams.schemas import (
 
 TEAM_CONFLICT_DETAIL = "Team name already exists in this event"
 READ_ONLY_EVENT_DETAIL = "Only draft events can be changed"
+ACTIVE_EVENT_NAME_ONLY_DETAIL = "Only the team name can be changed during the event"
 TEAM_EMBLEMS_DISABLED_DETAIL = "Team emblems are disabled"
 DRAFT_VIEW_FORBIDDEN_DETAIL = "Only administrators and this event's captains can see the draft"
 # What captains don't see on the draft (feature 081 BR-001): other players' contacts and who
@@ -159,8 +160,13 @@ class TeamService:
         return documents
 
     async def update(self, event_id: str, team_id: str, payload: TeamUpdate) -> TeamResponse:
-        await self._require_draft_event(event_id)
+        """Any field in a draft; only the name while the event is active (feature 124)."""
+        event = await self._require_event(event_id)
+        if event["status"] not in (EventStatus.DRAFT, EventStatus.ACTIVE):
+            raise ConflictError(READ_ONLY_EVENT_DETAIL)
         self._require_emblems_enabled(payload.emblem_url)
+        if event["status"] == EventStatus.ACTIVE:
+            await self._require_name_change_only(event_id, team_id, payload)
         document = await self._teams.update(
             event_id, team_id, payload, include_emblem=self._settings.team_emblems_enabled
         )
@@ -169,6 +175,18 @@ class TeamService:
                 raise NotFoundError("Team")
             raise ConflictError(TEAM_CONFLICT_DETAIL)
         return self._to_response(document, 0)
+
+    async def _require_name_change_only(
+        self, event_id: str, team_id: str, payload: TeamUpdate
+    ) -> None:
+        team = await self._teams.get(event_id, team_id)
+        if team is None:
+            raise NotFoundError("Team")
+        emblem_changed = self._settings.team_emblems_enabled and payload.emblem_url != team.get(
+            "emblem_url"
+        )
+        if payload.color != team["color"] or emblem_changed:
+            raise ConflictError(ACTIVE_EVENT_NAME_ONLY_DETAIL)
 
     async def _require_event(self, event_id: str) -> EventDocument:
         event = await self._events.get(event_id)

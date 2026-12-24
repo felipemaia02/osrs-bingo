@@ -350,6 +350,7 @@
       "duplicatePlayer": "Tú o este nombre de OSRS ya tenéis una inscripción en este evento.",
       "duplicateTeam": "Ya existe un equipo con este nombre en este evento.",
       "readOnly": "Los participantes solo pueden modificarse en eventos en borrador.",
+      "nameOnly": "Durante el evento solo se puede cambiar el nombre del equipo. Recarga e inténtalo de nuevo.",
       "playerNotFound": "Inscripción no encontrada en este evento.",
       "teamNotFound": "Equipo no encontrado en este evento.",
       "invalidInput": "Introduce un nombre válido.",
@@ -403,7 +404,7 @@
       "experienceLine": "Σ EHB {{ehb}} · Σ KC de jefes {{kc}}",
       "wantsWith": "quiere {{names}}",
       "sorted": "Ordenado por EHB total ↓",
-      "live": "Durante el evento: aprueba, asigna y quita jugadores sin equipo; edita roles y buy-ins. Quien ya tiene equipo queda bloqueado.",
+      "live": "Durante el evento: aprueba, asigna y quita jugadores sin equipo; edita roles y buy-ins; cambia el nombre de los equipos. Quien ya tiene equipo queda bloqueado.",
       "raidsKc": "Raids Σ",
       "draft": "Draft"
     },

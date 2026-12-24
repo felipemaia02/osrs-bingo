@@ -288,6 +288,28 @@ it('renames a team keeping its color', async () => {
   })
 })
 
+it('renames a team during the event, without creating teams (124)', async () => {
+  const active = { ...EVENT, status: 'active' as const }
+  vi.mocked(fetchSession).mockResolvedValue({ ...USER, is_admin: true })
+  vi.mocked(fetchEvents).mockResolvedValue([active])
+  vi.mocked(api.fetchTeams).mockResolvedValue([TEAM])
+  vi.mocked(api.updateTeam).mockResolvedValue({ ...TEAM, name: 'Lobsters' })
+  const user = userEvent.setup()
+  renderApp(<TeamsPage />, '/teams')
+  await user.click(await screen.findByRole('tab', { name: /^Teams/ }))
+
+  await user.click(await screen.findByRole('button', { name: 'Edit Crabs' }))
+  expect(screen.queryByRole('button', { name: 'Create team' })).not.toBeInTheDocument()
+  const dialog = screen.getByRole('dialog', { name: 'Edit Crabs' })
+  const name = within(dialog).getByLabelText('Team name')
+  await user.clear(name)
+  await user.type(name, 'Lobsters')
+  await user.click(within(dialog).getByRole('button', { name: 'Save' }))
+
+  expect(await screen.findByText('Team updated.')).toBeInTheDocument()
+  expect(vi.mocked(api.updateTeam).mock.calls[0][0].payload.name).toBe('Lobsters')
+})
+
 it('returns to the previous page when the last row is removed', async () => {
   const players = Array.from({ length: 26 }, (_, index) => ({
     ...PLAYER,
