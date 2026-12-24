@@ -8,6 +8,8 @@ class DirectoryUser(BaseModel):
     is_admin: bool
     # Main RSN from the player's profile, to recognize them (feature 055).
     rsn: str | None = None
+    # Set when the user has a character image (feature 125).
+    character_version: str | None = None
 
 
 class UserDirectory(BaseModel):

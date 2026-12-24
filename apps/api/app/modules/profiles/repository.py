@@ -7,7 +7,7 @@ from motor.motor_asyncio import AsyncIOMotorDatabase
 from pymongo import ReturnDocument
 from pymongo.errors import DuplicateKeyError
 
-from app.modules.profiles.models import LinkedAccount, ProfileDocument
+from app.modules.profiles.models import CharacterImage, LinkedAccount, ProfileDocument
 
 
 class RsnTakenError(Exception):
@@ -75,6 +75,17 @@ class ProfileRepository:
         """Feature 069: None goes back to the WOM suggestion."""
         await self.get_or_create(user_id)
         await self._set(user_id, {"tier_override": override})
+
+    async def set_character(self, user_id: str, image: CharacterImage | None) -> None:
+        """Feature 125: None removes the character image."""
+        await self._set(user_id, {"character": image})
+
+    async def characters(self, user_ids: list[ObjectId]) -> dict[ObjectId, CharacterImage]:
+        """The character image of each user that has one."""
+        cursor = self._collection.find(
+            {"_id": {"$in": user_ids}, "character": {"$ne": None}}, {"character": 1}
+        )
+        return {profile["_id"]: profile["character"] async for profile in cursor}
 
     async def _set(self, user_id: str, changes: dict[str, Any]) -> ProfileDocument:
         try:

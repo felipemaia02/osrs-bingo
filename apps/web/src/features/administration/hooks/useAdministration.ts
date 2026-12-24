@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { changeRole, fetchUsers } from '../api/administrationApi'
+import { changeRole, fetchUsers, removeUserCharacter } from '../api/administrationApi'
 
 export const DIRECTORY_PAGE_SIZE = 25
 
@@ -20,5 +20,13 @@ export function useChangeRole() {
         client.invalidateQueries({ queryKey: ['session'] }),
       ])
     },
+  })
+}
+
+export function useRemoveUserCharacter() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: removeUserCharacter,
+    onSuccess: () => client.invalidateQueries({ queryKey: ['administration', 'users'] }),
   })
 }

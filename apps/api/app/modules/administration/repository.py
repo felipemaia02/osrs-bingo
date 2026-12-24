@@ -76,6 +76,13 @@ class AdministrationRepository:
         )
         return [dict(user) async for user in cursor], total
 
+    async def character_versions(self, user_ids: list[ObjectId]) -> dict[ObjectId, str]:
+        """Users with a character image (feature 125)."""
+        cursor = self._profiles.find(
+            {"_id": {"$in": user_ids}, "character": {"$ne": None}}, {"character.version": 1}
+        )
+        return {profile["_id"]: str(profile["character"]["version"]) async for profile in cursor}
+
     async def main_rsns(self, user_ids: list[ObjectId]) -> dict[ObjectId, str]:
         """Each user's main RSN (else their first linked account); profiles share the user id."""
         cursor = self._profiles.find(

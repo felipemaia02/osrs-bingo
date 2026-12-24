@@ -2,10 +2,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   addAccount,
   fetchProfile,
+  removeCharacter,
   renameAccount,
   runAccountAction,
   savePreferences,
   searchMembers,
+  uploadCharacter,
 } from '../api/profileApi'
 import { MEMBER_SEARCH_MIN_LENGTH, type Profile } from '../types'
 
@@ -34,6 +36,14 @@ export function useAccountAction() {
 
 export function useRenameAccount() {
   return useProfileMutation(renameAccount)
+}
+
+export function useUploadCharacter() {
+  return useProfileMutation(uploadCharacter)
+}
+
+export function useRemoveCharacter() {
+  return useProfileMutation<void>(removeCharacter)
 }
 
 export function useSavePreferences() {

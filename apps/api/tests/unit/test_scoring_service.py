@@ -10,6 +10,7 @@ from app.modules.auth.schemas import CurrentUser
 from app.modules.boards.repository import BoardRepository
 from app.modules.events.repository import EventRepository
 from app.modules.players.repository import PlayerRepository
+from app.modules.profiles.repository import ProfileRepository
 from app.modules.scoring.adjustment_repository import AdjustmentRepository
 from app.modules.scoring.schemas import ProgressAdjustmentCreate
 from app.modules.scoring.service import ScoringService
@@ -107,13 +108,16 @@ def deps() -> dict[str, Any]:
     submissions.pending_by_team.return_value = {}
     adjustments = AsyncMock(spec=AdjustmentRepository)
     adjustments.active.return_value = []
-    service = ScoringService(events, boards, teams, players, submissions, adjustments)
+    profiles = AsyncMock(spec=ProfileRepository)
+    profiles.characters.return_value = {}
+    service = ScoringService(events, boards, teams, players, submissions, adjustments, profiles)
     return {
         "service": service,
         "events": events,
         "players": players,
         "boards": boards,
         "adjustments": adjustments,
+        "profiles": profiles,
     }
 
 
@@ -370,6 +374,101 @@ async def test_podium_of_events_finished_before_071_uses_updated_at(deps: dict[s
     deps["events"].get.return_value.pop("finished_at")
     deps["service"]._submissions.pending_counts.return_value = {}
     assert len((await deps["service"].podium(str(EVENT_ID))).teams) == 3
+
+
+def captain(key: ObjectId, team: ObjectId, name: str, user_id: ObjectId) -> Any:
+    return {**player(key, team, name), "role": "captain", "user_id": user_id}
+
+
+async def test_podium_teams_show_their_captains_character_and_bingos(
+    deps: dict[str, Any],
+) -> None:
+    finished(deps, 2)
+    hal_user, pete_user = ObjectId(), ObjectId()
+    deps["players"].list_assigned.return_value = [
+        captain(HAL, SA, "Holy Hal", hal_user),
+        captain(PETE, ZA, "Prayer Pete", pete_user),
+    ]
+    deps["profiles"].characters.return_value = {hal_user: {"version": "v1"}}
+    deps["service"]._submissions.pending_counts.return_value = {}
+
+    podium = await deps["service"].podium(str(EVENT_ID))
+
+    rows = [(team.captain, team.character_version, team.completed_lines) for team in podium.teams]
+    assert rows == [("Holy Hal", "v1", 1), ("Prayer Pete", None, 0), (None, None, 0)]
+
+
+async def test_podium_tiles_show_only_the_drops_that_counted(deps: dict[str, Any]) -> None:
+    finished(deps, 2)
+    submissions = deps["service"]._submissions
+    submissions.pending_counts.return_value = {}
+    submissions.accepted_drops.return_value = [
+        accepted(SA, HAL, 1, 1),
+        accepted(SA, GONE, 1, 2),
+        accepted(SA, HAL, 1, 2),  # the tile was already complete
+        accepted(ZA, PETE, 1, 1),
+    ]
+    deps["adjustments"].active.return_value = [
+        {
+            "_id": ObjectId(),
+            "team_id": SA,
+            "position": 2,
+            "progress": 0.5,
+            "player_id": None,
+            "reason": "private note",
+        }
+    ]
+
+    podium = await deps["service"].podium(str(EVENT_ID))
+
+    first, second = podium.teams[0].tiles[:2]
+    assert (first.complete, first.progress, first.requirement) == (True, 5, 2)
+    assert [(row.name, row.player, row.quantity, row.progress) for row in first.drops] == [
+        ("Unique", "Holy Hal", 1, 1),
+        ("Rare", "Gone Gary", 1, 1),
+    ]
+    manual = second.drops[0]
+    assert (manual.name, manual.player, manual.progress, manual.manual) == (None, None, 0.5, True)
+    assert "private note" not in podium.model_dump_json()
+    zamorak = next(team for team in podium.teams if team.team_name == "Zamorak")
+    assert (zamorak.tiles[0].complete, zamorak.tiles[0].progress) == (False, 1)
+
+
+async def test_podium_leaves_out_the_fourth_place(deps: dict[str, Any]) -> None:
+    finished(deps, 2)
+    deps["service"]._submissions.pending_counts.return_value = {}
+    armadyl = {"_id": ObjectId(), "name": "Armadyl", "color": None}
+    teams = deps["service"]._teams
+    teams.list.return_value = [*teams.list.return_value, armadyl]
+    # Third place gets a complete tile, so Armadyl's 0 points are 4th.
+    deps["service"]._submissions.accepted_drops.return_value = [
+        *(accepted(SA, HAL, position, 2) for position in (1, 2, 3)),
+        *(accepted(ZA, PETE, position, 2) for position in (1, 2)),
+        accepted(GU, GONE, 5, 2),
+        accepted(armadyl["_id"], PETE, 6, 1),
+    ]
+
+    podium = await deps["service"].podium(str(EVENT_ID))
+
+    assert len(podium.teams) == 3 and "Armadyl" not in podium.model_dump_json()
+
+
+async def test_podium_captain_only_while_the_podium_is_public(deps: dict[str, Any]) -> None:
+    user_id = ObjectId()
+    deps["players"].list_assigned.return_value = [captain(HAL, SA, "Holy Hal", user_id)]
+    service = deps["service"]
+    with pytest.raises(AppException) as active:
+        await service.podium_captain(str(EVENT_ID), str(SA))
+    assert active.value.status_code == 404
+
+    finished(deps, 2)
+    assert await service.podium_captain(str(EVENT_ID), str(SA)) == str(user_id)
+    with pytest.raises(NotFoundError):
+        await service.podium_captain(str(EVENT_ID), str(ZA))
+
+    finished(deps, 8)
+    with pytest.raises(AppException):
+        await service.podium_captain(str(EVENT_ID), str(SA))
 
 
 def with_per_drop_bonus_card(document: dict[str, Any], cap: int) -> dict[str, Any]:

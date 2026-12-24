@@ -227,25 +227,36 @@ def same_item(first: dict[str, Any], second: dict[str, Any]) -> bool:
     return by_name and normalize_name(first.get("name")) == normalize_name(second.get("name"))
 
 
-def drop_shares(tiles: Sequence[Tile], drops: Iterable[AcceptedDrop]) -> list[Fraction]:
-    """Each drop's points, in the given (submission) order. A drop counts only the progress the
-    team still needed on its tile (feature 112; per-drop bonus cards since 087): at 8 of 10, a
-    drop worth 5 adds 2, and drops after completion add nothing. A team's shares on a tile add
-    up to that tile's points."""
+def added_progress(tiles: Sequence[Tile], drops: Iterable[AcceptedDrop]) -> list[Fraction]:
+    """The progress each drop really added, in the given (submission) order: only what the team
+    still needed on its tile (feature 112; per-drop bonus cards since 087). At 8 of 10, a drop
+    worth 5 adds 2, and drops after completion add nothing."""
     by_position = {tile.position: tile for tile in tiles}
     missing: dict[tuple[str, int], Fraction] = {}
-    shares = []
+    amounts = []
     for drop in drops:
         tile = by_position.get(drop.position)
         if tile is None or tile.requirement <= 0:
-            shares.append(Fraction(0))
+            amounts.append(Fraction(0))
             continue
         key = (drop.team_id, tile.position)
         still_missing = missing.get(key, Fraction(tile.requirement))
         added = min(Fraction(drop.weight) * drop.quantity, still_missing)
         missing[key] = still_missing - added
-        shares.append(added / Fraction(tile.requirement) * Fraction(tile.score))
-    return shares
+        amounts.append(added)
+    return amounts
+
+
+def drop_shares(tiles: Sequence[Tile], drops: Sequence[AcceptedDrop]) -> list[Fraction]:
+    """Each drop's points: the part of the tile's requirement it added times the tile's score. A
+    team's shares on a tile add up to that tile's points."""
+    by_position = {tile.position: tile for tile in tiles if tile.requirement > 0}
+    return [
+        added / Fraction(tile.requirement) * Fraction(tile.score)
+        if (tile := by_position.get(drop.position))
+        else Fraction(0)
+        for drop, added in zip(drops, added_progress(tiles, drops), strict=True)
+    ]
 
 
 def completed_tiles(tiles: Sequence[Tile], drops: Iterable[AcceptedDrop]) -> set[tuple[str, int]]:

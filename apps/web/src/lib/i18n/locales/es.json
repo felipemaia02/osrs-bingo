@@ -591,7 +591,15 @@
     "draftDescription": "Elige los equipos ronda a ronda y guárdalos de una vez.",
     "rsnLine": "RSN: {{rsn}}",
     "audit": "Registro de auditoría",
-    "auditDescription": "Quién cambió qué, y cuándo."
+    "auditDescription": "Quién cambió qué, y cuándo.",
+    "character": {
+      "open": "Personaje",
+      "openFor": "Ver la imagen del personaje de {{name}}",
+      "title": "Personaje de {{name}}",
+      "hint": "Quítala solo si es inapropiada. El jugador puede subir otra.",
+      "remove": "Quitar imagen",
+      "removed": "Imagen del personaje quitada."
+    }
   },
   "cards": {
     "title": "Catálogo de tarjetas",
@@ -1546,6 +1554,24 @@
       "hint": "Úsalo después de cambiar de nombre en el juego. Se avisa a Wise Old Man del cambio y tus inscripciones en los eventos en curso pasan a usar el nuevo nombre.",
       "submit": "Guardar nuevo nombre",
       "renamed": "{{old}} ahora es {{rsn}}."
+    },
+    "character": {
+      "title": "Imagen del personaje",
+      "description": "Aparece en el podio del final del bingo cuando eres capitán de un equipo.",
+      "hint": "PNG o WebP, hasta 5 MB. Mejor con fondo transparente, cuerpo entero y al menos 600 px de alto. ¿Quieres a tu mascota? Inclúyela en la misma imagen.",
+      "file": "Archivo de la imagen del personaje",
+      "upload": "Subir imagen",
+      "replace": "Cambiar imagen",
+      "remove": "Quitar",
+      "preview": "Tu personaje",
+      "empty": "Aún no hay imagen.",
+      "unavailable": "No se pudo cargar la imagen.",
+      "saved": "Imagen guardada.",
+      "removed": "Imagen quitada.",
+      "errors": {
+        "type": "Usa una imagen PNG o WebP.",
+        "size": "La imagen debe pesar 5 MB o menos."
+      }
     }
   },
   "join": {
@@ -2015,14 +2041,17 @@
         "reverted_to_hold": "Decisión deshecha, en espera"
       },
       "admin": {
-        "role_changed": "Acceso de admin cambiado"
+        "role_changed": "Acceso de admin cambiado",
+        "character_removed": "Imagen del personaje quitada por un admin"
       },
       "profile": {
         "preferences_updated": "Preferencias cambiadas",
         "account_added": "Cuenta vinculada",
         "account_removed": "Cuenta desvinculada",
         "main_changed": "Cuenta principal cambiada",
-        "account_renamed": "Cuenta renombrada"
+        "account_renamed": "Cuenta renombrada",
+        "character_uploaded": "Imagen del personaje subida",
+        "character_removed": "Imagen del personaje quitada"
       },
       "activity": {
         "started": "Empezó a trabajar en una casilla",
@@ -2163,7 +2192,31 @@
     "final": "Resultados finales",
     "provisional": "Resultados en confirmación",
     "yourPlace": "Tu equipo {{team}} terminó en {{place}} con {{total}} pts.",
-    "yourTotal": "Tu equipo {{team}} terminó con {{total}} pts."
+    "yourTotal": "Tu equipo {{team}} terminó con {{total}} pts.",
+    "bingos_one": "{{count}} bingo",
+    "bingos_other": "{{count}} bingos",
+    "characterAlt": "{{captain}}, capitán de {{team}}",
+    "board": {
+      "title": "El tablero",
+      "hint": "Haz clic en una casilla para ver cómo le fue a cada equipo.",
+      "legendDone": "{{team}} la completó",
+      "legendMissing": "Sin completar",
+      "bonusRow": "Fila bonus · puntúa aparte, fuera de filas y columnas",
+      "doneBy": "Completada por {{teams}}",
+      "doneByNobody": "Ningún equipo del podio la completó"
+    },
+    "tile": {
+      "done": "Completada",
+      "progressOf": "{{value}} de {{total}}",
+      "pointsOf": "{{value}} de {{total}} pts",
+      "previous": "Casilla anterior",
+      "next": "Casilla siguiente",
+      "results": "Resultado por equipo",
+      "team": "Equipo",
+      "drops": "Drops de {{team}} que contaron",
+      "manual": "Progreso manual +{{progress}}",
+      "empty": "Ningún drop contó para {{team}} en esta casilla."
+    }
   },
   "dashboard": {
     "mapTitle": "Mapa del tablero",

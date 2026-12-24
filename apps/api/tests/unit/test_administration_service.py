@@ -148,6 +148,7 @@ async def test_directory_reports_the_number_of_administrators() -> None:
         1,
     )
     repository.main_rsns.return_value = {ObjectId(TARGET_ID): "Zezima"}
+    repository.character_versions.return_value = {}
 
     result = await service.directory("", 0, 1)
 

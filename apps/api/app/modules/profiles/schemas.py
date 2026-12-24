@@ -159,6 +159,8 @@ class ProfileResponse(TierInfo):
     activity: Activity | None
     accounts: list[AccountResponse]
     totals: BalanceTotals
+    # Changes on every upload (feature 125); None without a character image.
+    character_version: str | None = None
 
 
 class MemberResponse(BaseModel):

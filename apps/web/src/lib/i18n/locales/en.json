@@ -591,7 +591,15 @@
     "draftDescription": "Pick the teams round by round, then save them at once.",
     "rsnLine": "RSN: {{rsn}}",
     "audit": "Audit log",
-    "auditDescription": "Who changed what, and when."
+    "auditDescription": "Who changed what, and when.",
+    "character": {
+      "open": "Character",
+      "openFor": "View {{name}}'s character image",
+      "title": "{{name}}'s character",
+      "hint": "Remove it only if it's inappropriate. The player can upload another one.",
+      "remove": "Remove image",
+      "removed": "Character image removed."
+    }
   },
   "cards": {
     "title": "Card catalog",
@@ -1548,6 +1556,24 @@
       "hint": "Use this after changing your name in game. Wise Old Man is told about the change and your registrations in current events take the new name.",
       "submit": "Save new name",
       "renamed": "{{old}} is now {{rsn}}."
+    },
+    "character": {
+      "title": "Character image",
+      "description": "Shown on the end-of-bingo podium when you are a team's captain.",
+      "hint": "PNG or WebP, up to 5 MB. Best with a transparent background, full body and at least 600 px tall. Want your pet in it? Include it in the same image.",
+      "file": "Character image file",
+      "upload": "Upload image",
+      "replace": "Replace image",
+      "remove": "Remove",
+      "preview": "Your character",
+      "empty": "No image yet.",
+      "unavailable": "The image couldn't be loaded.",
+      "saved": "Image saved.",
+      "removed": "Image removed.",
+      "errors": {
+        "type": "Use a PNG or WebP image.",
+        "size": "The image must be 5 MB or smaller."
+      }
     }
   },
   "join": {
@@ -2017,14 +2043,17 @@
         "reverted_to_hold": "Decision undone, on hold"
       },
       "admin": {
-        "role_changed": "Admin access changed"
+        "role_changed": "Admin access changed",
+        "character_removed": "Character image removed by an admin"
       },
       "profile": {
         "preferences_updated": "Preferences changed",
         "account_added": "Account linked",
         "account_removed": "Account unlinked",
         "main_changed": "Main account changed",
-        "account_renamed": "Account renamed"
+        "account_renamed": "Account renamed",
+        "character_uploaded": "Character image uploaded",
+        "character_removed": "Character image removed"
       },
       "activity": {
         "started": "Started working on a tile",
@@ -2165,7 +2194,31 @@
     "final": "Final results",
     "provisional": "Results being confirmed",
     "yourPlace": "Your team {{team}} finished {{place}} with {{total}} pts.",
-    "yourTotal": "Your team {{team}} finished with {{total}} pts."
+    "yourTotal": "Your team {{team}} finished with {{total}} pts.",
+    "bingos_one": "{{count}} bingo",
+    "bingos_other": "{{count}} bingos",
+    "characterAlt": "{{captain}}, captain of {{team}}",
+    "board": {
+      "title": "The board",
+      "hint": "Click a tile to see how each team did on it.",
+      "legendDone": "{{team}} completed",
+      "legendMissing": "Not completed",
+      "bonusRow": "Bonus row · scores on its own, outside rows and columns",
+      "doneBy": "Completed by {{teams}}",
+      "doneByNobody": "Not completed by any podium team"
+    },
+    "tile": {
+      "done": "Completed",
+      "progressOf": "{{value}} of {{total}}",
+      "pointsOf": "{{value}} of {{total}} pts",
+      "previous": "Previous tile",
+      "next": "Next tile",
+      "results": "Result by team",
+      "team": "Team",
+      "drops": "Drops of {{team}} that counted",
+      "manual": "Manual progress +{{progress}}",
+      "empty": "No drops counted for {{team}} on this tile."
+    }
   },
   "dashboard": {
     "mapTitle": "Board map",

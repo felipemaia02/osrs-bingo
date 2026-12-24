@@ -34,8 +34,18 @@ class TierOverride(TypedDict):
     set_at: datetime
 
 
+class CharacterImage(TypedDict):
+    """The player's character, shown on the podium when they're a captain (feature 125)."""
+
+    content_type: str
+    # Random, new on every upload.
+    version: str
+    updated_at: datetime
+
+
 class ProfileDocument(TypedDict):
     _id: ObjectId
+    character: NotRequired[CharacterImage | None]
     tier_override: NotRequired[TierOverride | None]
     timezone: NotRequired[str | None]
     activity: NotRequired[str | None]

@@ -4,7 +4,11 @@ import i18n from '../../src/lib/i18n'
 import { fetchSession } from '../../src/features/auth/api/authApi'
 import { fetchEvents } from '../../src/features/events/api/eventsApi'
 import { AxiosError } from 'axios'
-import { fetchUsers, changeRole } from '../../src/features/administration/api/administrationApi'
+import {
+  changeRole,
+  fetchUsers,
+  removeUserCharacter,
+} from '../../src/features/administration/api/administrationApi'
 import { AppRouter } from '../../src/app/router'
 import { fetchSiteStatus } from '../../src/features/maintenance/siteStatusApi'
 import { ErrorBoundary } from '../../src/components/common/status/ErrorBoundary'
@@ -325,4 +329,36 @@ describe('maintenance mode (feature 028)', () => {
     ).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'The world is being updated' })).toBeNull()
   })
+})
+
+it("lets an administrator take down a user's character image (125)", async () => {
+  const user = userEvent.setup()
+  const target = { ...USER, id: 'target', username: 'Player', is_admin: false }
+  const directory = (character_version: string | null) => ({
+    items: [{ ...target, character_version }, { ...USER }],
+    total: 2,
+    offset: 0,
+    limit: 25,
+    admin_count: 1,
+  })
+  vi.mocked(fetchUsers).mockResolvedValue(directory('v1'))
+  vi.mocked(removeUserCharacter).mockImplementation(async () => {
+    vi.mocked(fetchUsers).mockResolvedValue(directory(null))
+  })
+  renderApp(<AppRouter />, '/admin/administrators')
+
+  await user.click(await screen.findByRole('button', { name: "View Player's character image" }))
+  expect(screen.queryByRole('button', { name: /View Administrator's/ })).toBeNull()
+  const dialog = screen.getByRole('dialog', { name: "Player's character" })
+  expect(within(dialog).getByRole('img', { name: "Player's character" })).toHaveAttribute(
+    'src',
+    expect.stringContaining('/admin/users/target/character?v=v1'),
+  )
+  await user.click(within(dialog).getByRole('button', { name: 'Remove image' }))
+
+  expect(await screen.findByText('Character image removed.')).toBeInTheDocument()
+  expect(vi.mocked(removeUserCharacter).mock.calls[0][0]).toBe('target')
+  await waitFor(() =>
+    expect(screen.queryByRole('button', { name: /character image/ })).not.toBeInTheDocument(),
+  )
 })

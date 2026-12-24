@@ -100,6 +100,24 @@ export interface Ranking {
   calculated_at: string
 }
 
+/** One player's accepted drops that counted on a tile (feature 125). */
+export interface PodiumDrop {
+  /** Null on manual progress (114). */
+  name: string | null
+  player: string | null
+  quantity: number
+  progress: number
+  manual: boolean
+}
+
+export interface PodiumTile {
+  position: number
+  complete: boolean
+  progress: number
+  requirement: number
+  drops: PodiumDrop[]
+}
+
 /** Top 3 of a finished event, public for 7 days after it finishes (feature 071). */
 export interface PodiumTeam {
   position: number
@@ -109,7 +127,13 @@ export interface PodiumTeam {
   team_color: string | null
   total: number
   completed_tiles: number
+  /** Completed rows plus columns (feature 125). */
+  completed_lines: number
   members: string[]
+  captain: string | null
+  /** The captain's character image; null without one. */
+  character_version: string | null
+  tiles: PodiumTile[]
 }
 
 export interface Podium {

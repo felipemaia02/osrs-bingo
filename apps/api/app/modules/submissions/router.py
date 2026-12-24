@@ -37,6 +37,7 @@ from app.modules.teams.repository import TeamRepository
 # Matched by RequestSafetyMiddleware to allow screenshot-sized bodies on these routes only.
 UPLOAD_PATH_PATTERN = re.compile(
     r"/bot/events/[^/]+/submissions|/submissions/[^/]+/screenshot|/admin/cards/artwork"
+    r"|/profile/me/character"
 )
 # The site submit route takes several screenshots at once (feature 093).
 SUBMISSION_UPLOAD_PATH_PATTERN = re.compile(r"/events/[^/]+/submissions")

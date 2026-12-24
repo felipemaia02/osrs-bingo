@@ -4,6 +4,8 @@ import type { CurrentUser } from '../../auth/api/authApi'
 /** A directory row: the user plus their main RSN from the profile (feature 055). */
 export interface DirectoryUser extends CurrentUser {
   rsn?: string | null
+  /** Set when the user has a character image (feature 125). */
+  character_version?: string | null
 }
 
 export interface UserDirectory {
@@ -19,6 +21,11 @@ export const fetchUsers = async (search: string, offset: number, limit: number) 
 
 export const changeRole = async ({ userId, isAdmin }: { userId: string; isAdmin: boolean }) =>
   (await apiClient.patch<CurrentUser>(`/admin/users/${userId}/role`, { is_admin: isAdmin })).data
+
+/** Takes down an inappropriate character image (feature 125). */
+export const removeUserCharacter = async (userId: string) => {
+  await apiClient.delete(`/admin/users/${userId}/character`)
+}
 
 /** Current administrators, e.g. to record who received a buy-in (feature 023). */
 export const fetchAdministrators = async () =>

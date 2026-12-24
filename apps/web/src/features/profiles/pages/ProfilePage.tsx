@@ -10,6 +10,7 @@ import { AccountCard } from '../components/AccountCard'
 import { AddAccountModal } from '../components/AddAccountModal'
 import { RenameAccountModal } from '../components/RenameAccountModal'
 import { BalanceTotals } from '../components/BalanceTotals'
+import { CharacterImagePanel } from '../components/CharacterImagePanel'
 import { ClanPreferences } from '../components/ClanPreferences'
 import { DiscordIdentity } from '../components/DiscordIdentity'
 import { profileErrorKey } from '../errors'
@@ -142,6 +143,7 @@ export function ProfilePage() {
                 <ClanPreferences
                   saved={{ timezone: profile.data.timezone, activity: profile.data.activity }}
                 />
+                <CharacterImagePanel version={profile.data.character_version ?? null} />
               </aside>
             </div>
           </>

@@ -10,6 +10,7 @@ import { useIsDesktop } from '../../../hooks/useIsDesktop'
 import type { DirectoryUser } from '../api/administrationApi'
 import { useSession } from '../../auth/hooks/useSession'
 import { GrantAdminDialog } from '../components/GrantAdminDialog'
+import { UserCharacterModal } from '../components/UserCharacterModal'
 import { UserDirectoryCards, UserDirectoryTable } from '../components/UserDirectoryList'
 import { DIRECTORY_PAGE_SIZE, useChangeRole, useUserDirectory } from '../hooks/useAdministration'
 import { roleErrorKey } from '../roleErrors'
@@ -23,6 +24,7 @@ export function AdministratorsPage() {
   const [search, setSearch] = useState('')
   const [offset, setOffset] = useState(0)
   const [target, setTarget] = useState<DirectoryUser | null>(null)
+  const [characterOf, setCharacterOf] = useState<DirectoryUser | null>(null)
   const [roleError, setRoleError] = useState<string | null>(null)
   const [feedback, setFeedback] = useState<string | null>(null)
   const users = useUserDirectory(search, offset)
@@ -64,6 +66,10 @@ export function AdministratorsPage() {
     currentUserId: session.data?.id,
     busy: mutation.isPending,
     onChangeRole: openRoleChange,
+    onShowCharacter: (user: DirectoryUser) => {
+      setFeedback(null)
+      setCharacterOf(user)
+    },
   }
   const lastShown = directory ? Math.min(offset + DIRECTORY_PAGE_SIZE, directory.total) : 0
 
@@ -156,6 +162,17 @@ export function AdministratorsPage() {
           </>
         ) : null}
       </div>
+      {characterOf?.character_version && (
+        <UserCharacterModal
+          user={characterOf}
+          version={characterOf.character_version}
+          onRemoved={() => {
+            setCharacterOf(null)
+            setFeedback(t('admin.character.removed'))
+          }}
+          onClose={() => setCharacterOf(null)}
+        />
+      )}
       {target && !target.is_admin && (
         <GrantAdminDialog
           user={target}

@@ -89,6 +89,27 @@ class RankingTeam(BaseModel):
     pending_submissions: int = 0
 
 
+class PodiumDrop(BaseModel):
+    """Accepted drops of one player that counted on a tile (feature 125)."""
+
+    # None on manual progress (114): it has no drop, and its reason stays private.
+    name: str | None
+    player: str | None
+    quantity: int
+    progress: float
+    manual: bool = False
+
+
+class PodiumTile(BaseModel):
+    """A podium team's result on one tile; per-drop bonus tiles give points out of the cap."""
+
+    position: int
+    complete: bool
+    progress: float
+    requirement: float
+    drops: list[PodiumDrop]
+
+
 class PodiumTeam(BaseModel):
     """One of the top 3 teams of a finished event (feature 071)."""
 
@@ -99,7 +120,13 @@ class PodiumTeam(BaseModel):
     team_color: str | None
     total: float
     completed_tiles: int
+    # Completed rows plus columns, "bingos" (feature 125).
+    completed_lines: int
     members: list[str]
+    captain: str | None
+    # The captain's character image; None without one.
+    character_version: str | None
+    tiles: list[PodiumTile]
 
 
 class PodiumResponse(BaseModel):

@@ -1,5 +1,3 @@
-import EmojiEventsIcon from '@mui/icons-material/EmojiEvents'
-import MilitaryTechOutlinedIcon from '@mui/icons-material/MilitaryTechOutlined'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '../../../components/ui/Badge'
 import { useSession } from '../../auth/hooks/useSession'
@@ -8,60 +6,8 @@ import type { BingoEvent } from '../../events/types'
 import { useOwnTeamScore, usePodium } from '../../scoring/hooks/useScoring'
 import type { PodiumTeam } from '../../scoring/types'
 import { useOwnRegistration } from '../../teams/hooks/useTeams'
-
-const CHAMPION = 1
-
-function TeamChip({ team }: { team: PodiumTeam }) {
-  return (
-    <strong
-      className={`inline-flex min-h-8 max-w-full items-center truncate rounded-[3px] px-2.5 text-rs-text ${
-        team.team_color ? '' : 'bg-rs-raised'
-      }`}
-      style={team.team_color ? { backgroundColor: team.team_color } : undefined}
-    >
-      {team.team_name}
-    </strong>
-  )
-}
-
-function PodiumCard({ team }: { team: PodiumTeam }) {
-  const { t, i18n } = useTranslation()
-  const number = new Intl.NumberFormat(i18n.language)
-  const champion = team.position === CHAMPION
-  return (
-    <li
-      className={`flex flex-col gap-2 rounded border p-3 ${
-        champion ? 'border-rs-gold bg-rs-raised md:p-4' : 'border-rs-border bg-rs-inset'
-      }`}
-    >
-      <span className="flex items-center gap-2 text-sm font-semibold text-rs-gold">
-        {champion ? (
-          <EmojiEventsIcon fontSize="small" aria-hidden="true" />
-        ) : (
-          <MilitaryTechOutlinedIcon fontSize="small" aria-hidden="true" />
-        )}
-        {champion
-          ? t('podium.champion')
-          : t('ranking.place', { count: team.position, ordinal: true })}
-        {team.tied && <Badge tone="gold">{t('podium.tied')}</Badge>}
-      </span>
-      <TeamChip team={team} />
-      <span className="flex items-baseline gap-2">
-        <strong
-          className={`font-display leading-none text-rs-gold-bright ${champion ? 'text-[32px]' : 'text-2xl'}`}
-        >
-          {number.format(team.total)}
-        </strong>
-        <span className="text-xs text-rs-muted">
-          {t('podium.points')} · {t('podium.tiles', { count: team.completed_tiles })}
-        </span>
-      </span>
-      {team.members.length > 0 && (
-        <span className="text-xs text-rs-muted">{team.members.join(', ')}</span>
-      )}
-    </li>
-  )
-}
+import { FinishedBoard } from './finished/FinishedBoard'
+import { PodiumStage } from './finished/PodiumStage'
 
 /** The viewer's own final result, when they played (071 FR-003). */
 function OwnResult({ event, podium }: { event: BingoEvent; podium: PodiumTeam[] }) {
@@ -87,7 +33,7 @@ function OwnResult({ event, podium }: { event: BingoEvent; podium: PodiumTeam[] 
   )
 }
 
-/** "Bingo finished" with the top 3, for 7 days after the event ends (feature 071). */
+/** "Bingo finished": podium and board by team, for 7 days after the event ends (071, 125). */
 export function FinishedEventPodium({ event }: { event: BingoEvent }) {
   const { t } = useTranslation()
   const podium = usePodium(event.id)
@@ -96,7 +42,7 @@ export function FinishedEventPodium({ event }: { event: BingoEvent }) {
   return (
     <section
       aria-labelledby="home-podium"
-      className="flex flex-col gap-3 rounded border border-rs-gold bg-rs-surface p-4 md:p-5"
+      className="flex flex-col gap-5 rounded border border-rs-gold bg-rs-surface p-4 md:p-5"
     >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex flex-col gap-1">
@@ -115,12 +61,9 @@ export function FinishedEventPodium({ event }: { event: BingoEvent }) {
           {t(podium.data.final ? 'podium.final' : 'podium.provisional')}
         </Badge>
       </div>
-      <ol className="m-0 grid list-none gap-3 p-0 md:grid-cols-[1.4fr_1fr_1fr]">
-        {teams.map((team) => (
-          <PodiumCard key={team.team_id} team={team} />
-        ))}
-      </ol>
+      <PodiumStage eventId={event.id} teams={teams} />
       <OwnResult event={event} podium={teams} />
+      <FinishedBoard eventId={event.id} teams={teams} />
     </section>
   )
 }

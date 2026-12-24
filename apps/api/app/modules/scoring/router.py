@@ -1,12 +1,18 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import Response
 
 from app.modules.audit.decorator import audited
 from app.modules.auth.dependencies import AdminDependency, UserDependency
 from app.modules.boards.repository import BoardRepository
 from app.modules.events.repository import EventRepository
 from app.modules.players.repository import PlayerRepository
+from app.modules.profiles.character_routes import (
+    CharacterServiceDependency,
+    character_response,
+)
+from app.modules.profiles.repository import ProfileRepository
 from app.modules.scoring.adjustment_repository import AdjustmentRepository
 from app.modules.scoring.estimate_service import (
     EhbRate,
@@ -40,6 +46,7 @@ async def get_scoring_service(request: Request) -> ScoringService:
         PlayerRepository(database),
         SubmissionRepository(database),
         AdjustmentRepository(database),
+        ProfileRepository(database),
     )
 
 
@@ -55,8 +62,21 @@ async def own_team_score(
 
 @player_router.get("/events/{event_id}/podium", response_model=PodiumResponse)
 async def podium(event_id: str, service: ScoringServiceDependency) -> PodiumResponse:
-    """Public, no login: top 3 for 7 days after the event finishes (feature 071)."""
+    """Public, no login: top 3 and their board for 7 days after the event finishes (071, 125)."""
     return await service.podium(event_id)
+
+
+@player_router.get("/events/{event_id}/podium/{team_id}/character")
+async def podium_character(
+    event_id: str,
+    team_id: str,
+    service: ScoringServiceDependency,
+    characters: CharacterServiceDependency,
+    version: Annotated[str, Query(alias="v", max_length=64)],
+) -> Response:
+    """Public like the podium: only its response gives the captain's image version."""
+    captain = await service.podium_captain(event_id, team_id)
+    return character_response(await characters.image(captain, version))
 
 
 @player_router.get("/events/{event_id}/team/me", response_model=TeamHomeResponse)

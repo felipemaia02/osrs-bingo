@@ -39,6 +39,21 @@ export async function renameAccount({
     .data
 }
 
+/** Adds or replaces the player's character image (feature 125). */
+export async function uploadCharacter(image: File): Promise<Profile> {
+  const form = new FormData()
+  form.append('image', image)
+  return (
+    await apiClient.post<Profile>(`${PROFILE_URL}/character`, form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    })
+  ).data
+}
+
+export async function removeCharacter(): Promise<Profile> {
+  return (await apiClient.delete<Profile>(`${PROFILE_URL}/character`)).data
+}
+
 export async function searchMembers(search: string): Promise<Member[]> {
   return (await apiClient.get<Member[]>('/profile/members', { params: { search } })).data
 }

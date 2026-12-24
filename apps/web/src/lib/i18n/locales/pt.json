@@ -591,7 +591,15 @@
     "draftDescription": "Escolha os times rodada a rodada e salve tudo de uma vez.",
     "rsnLine": "RSN: {{rsn}}",
     "audit": "Log de auditoria",
-    "auditDescription": "Quem mudou o quê, e quando."
+    "auditDescription": "Quem mudou o quê, e quando.",
+    "character": {
+      "open": "Personagem",
+      "openFor": "Ver a imagem do personagem de {{name}}",
+      "title": "Personagem de {{name}}",
+      "hint": "Remova só se for imprópria. O jogador pode enviar outra.",
+      "remove": "Remover imagem",
+      "removed": "Imagem do personagem removida."
+    }
   },
   "cards": {
     "title": "Catálogo de cards",
@@ -1546,6 +1554,24 @@
       "hint": "Use depois de trocar de nome no jogo. O Wise Old Man é avisado da troca e suas inscrições nos eventos em andamento passam a usar o novo nome.",
       "submit": "Salvar novo nome",
       "renamed": "{{old}} agora é {{rsn}}."
+    },
+    "character": {
+      "title": "Imagem do personagem",
+      "description": "Aparece no pódio do fim do bingo quando você é capitão de um time.",
+      "hint": "PNG ou WebP, até 5 MB. Melhor com fundo transparente, corpo inteiro e pelo menos 600 px de altura. Quer seu pet junto? Inclua na mesma imagem.",
+      "file": "Arquivo da imagem do personagem",
+      "upload": "Enviar imagem",
+      "replace": "Trocar imagem",
+      "remove": "Remover",
+      "preview": "Seu personagem",
+      "empty": "Nenhuma imagem ainda.",
+      "unavailable": "Não foi possível carregar a imagem.",
+      "saved": "Imagem salva.",
+      "removed": "Imagem removida.",
+      "errors": {
+        "type": "Use uma imagem PNG ou WebP.",
+        "size": "A imagem deve ter até 5 MB."
+      }
     }
   },
   "join": {
@@ -2015,14 +2041,17 @@
         "reverted_to_hold": "Decisão desfeita, em espera"
       },
       "admin": {
-        "role_changed": "Acesso de admin alterado"
+        "role_changed": "Acesso de admin alterado",
+        "character_removed": "Imagem do personagem removida por um admin"
       },
       "profile": {
         "preferences_updated": "Preferências alteradas",
         "account_added": "Conta vinculada",
         "account_removed": "Conta desvinculada",
         "main_changed": "Conta principal alterada",
-        "account_renamed": "Conta renomeada"
+        "account_renamed": "Conta renomeada",
+        "character_uploaded": "Imagem do personagem enviada",
+        "character_removed": "Imagem do personagem removida"
       },
       "activity": {
         "started": "Começou a atuar num tile",
@@ -2163,7 +2192,31 @@
     "final": "Resultado final",
     "provisional": "Resultados sendo confirmados",
     "yourPlace": "Seu time {{team}} terminou em {{place}} com {{total}} pts.",
-    "yourTotal": "Seu time {{team}} terminou com {{total}} pts."
+    "yourTotal": "Seu time {{team}} terminou com {{total}} pts.",
+    "bingos_one": "{{count}} bingo",
+    "bingos_other": "{{count}} bingos",
+    "characterAlt": "{{captain}}, capitão de {{team}}",
+    "board": {
+      "title": "O board",
+      "hint": "Clique em um tile para ver como cada time foi nele.",
+      "legendDone": "{{team}} completou",
+      "legendMissing": "Não completado",
+      "bonusRow": "Linha bônus · pontua sozinha, fora das linhas e colunas",
+      "doneBy": "Completado por {{teams}}",
+      "doneByNobody": "Nenhum time do pódio completou"
+    },
+    "tile": {
+      "done": "Completo",
+      "progressOf": "{{value}} de {{total}}",
+      "pointsOf": "{{value}} de {{total}} pts",
+      "previous": "Tile anterior",
+      "next": "Próximo tile",
+      "results": "Resultado por time",
+      "team": "Time",
+      "drops": "Drops de {{team}} que contaram",
+      "manual": "Progresso manual +{{progress}}",
+      "empty": "Nenhum drop contou para {{team}} neste tile."
+    }
   },
   "dashboard": {
     "mapTitle": "Mapa do board",

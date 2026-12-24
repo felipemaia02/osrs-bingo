@@ -54,6 +54,8 @@ export interface Profile extends TierInfo {
   timezone: string | null
   activity: Activity | null
   accounts: LinkedAccount[]
+  /** Changes on every upload (feature 125); null without a character image. */
+  character_version?: string | null
   totals: BalanceTotals
 }
 

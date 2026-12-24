@@ -9,6 +9,7 @@ interface UserListProps {
   currentUserId: string | undefined
   busy: boolean
   onChangeRole: (user: DirectoryUser) => void
+  onShowCharacter: (user: DirectoryUser) => void
 }
 
 const CELL = 'border-b border-rs-border/45 px-3 py-2.5 align-middle'
@@ -63,8 +64,38 @@ function RoleAction({
   )
 }
 
+/** Only for users with a character image (feature 125). */
+function CharacterAction({
+  user,
+  mobile,
+  onShowCharacter,
+}: {
+  user: DirectoryUser
+  mobile: boolean
+  onShowCharacter: (user: DirectoryUser) => void
+}) {
+  const { t } = useTranslation()
+  if (!user.character_version) return null
+  return (
+    <Button
+      variant="ghost"
+      size={mobile ? 'md' : 'sm'}
+      onClick={() => onShowCharacter(user)}
+      aria-label={t('admin.character.openFor', { name: user.username })}
+    >
+      {t('admin.character.open')}
+    </Button>
+  )
+}
+
 /** Desktop directory table (teams v2 table pattern). */
-export function UserDirectoryTable({ users, currentUserId, busy, onChangeRole }: UserListProps) {
+export function UserDirectoryTable({
+  users,
+  currentUserId,
+  busy,
+  onChangeRole,
+  onShowCharacter,
+}: UserListProps) {
   const { t } = useTranslation()
   return (
     <table className="w-full border-collapse">
@@ -87,6 +118,7 @@ export function UserDirectoryTable({ users, currentUserId, busy, onChangeRole }:
               <RoleBadge user={user} />
             </td>
             <td className={`${CELL} text-right`}>
+              <CharacterAction user={user} mobile={false} onShowCharacter={onShowCharacter} />
               <RoleAction user={user} busy={busy} mobile={false} onChangeRole={onChangeRole} />
             </td>
           </tr>
@@ -97,7 +129,13 @@ export function UserDirectoryTable({ users, currentUserId, busy, onChangeRole }:
 }
 
 /** Mobile directory cards with a full-width 44 px action. */
-export function UserDirectoryCards({ users, currentUserId, busy, onChangeRole }: UserListProps) {
+export function UserDirectoryCards({
+  users,
+  currentUserId,
+  busy,
+  onChangeRole,
+  onShowCharacter,
+}: UserListProps) {
   const { t } = useTranslation()
   return (
     <ul className="m-0 flex list-none flex-col gap-3 p-0">
@@ -113,6 +151,7 @@ export function UserDirectoryCards({ users, currentUserId, busy, onChangeRole }:
           <span className="text-xs text-rs-muted">
             {t('admin.rsnLine', { rsn: user.rsn ?? '—' })}
           </span>
+          <CharacterAction user={user} mobile onShowCharacter={onShowCharacter} />
           <RoleAction user={user} busy={busy} mobile onChangeRole={onChangeRole} />
         </li>
       ))}

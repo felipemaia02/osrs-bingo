@@ -1,12 +1,18 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, File, Query, Request, UploadFile
+from fastapi.responses import Response
 
+from app.core.config import settings
 from app.modules.audit.decorator import audited
 from app.modules.auth.dependencies import UserDependency
 from app.modules.balance.repository import BossKcSettingsRepository
 from app.modules.items.quests import QuestPointService
 from app.modules.players.repository import PlayerRepository
+from app.modules.profiles.character_routes import (
+    CharacterServiceDependency,
+    character_response,
+)
 from app.modules.profiles.repository import ProfileRepository
 from app.modules.profiles.schemas import (
     MEMBER_SEARCH_MAX_LENGTH,
@@ -48,6 +54,33 @@ async def set_preferences(
     payload: Preferences, user: UserDependency, service: ProfileServiceDependency
 ) -> ProfileResponse:
     return await service.set_preferences(user, payload)
+
+
+@router.get("/me/character")
+async def own_character(user: UserDependency, characters: CharacterServiceDependency) -> Response:
+    return character_response(await characters.image(user.id))
+
+
+@router.post("/me/character", response_model=ProfileResponse)
+@audited("profile.character_uploaded")
+async def upload_character(
+    user: UserDependency,
+    characters: CharacterServiceDependency,
+    service: ProfileServiceDependency,
+    image: Annotated[UploadFile, File()],
+) -> ProfileResponse:
+    """Adds or replaces the player's character image (feature 125)."""
+    await characters.upload(user.id, await image.read(settings.max_screenshot_bytes + 1))
+    return await service.get(user)
+
+
+@router.delete("/me/character", response_model=ProfileResponse)
+@audited("profile.character_removed")
+async def remove_character(
+    user: UserDependency, characters: CharacterServiceDependency, service: ProfileServiceDependency
+) -> ProfileResponse:
+    await characters.remove(user.id)
+    return await service.get(user)
 
 
 @router.post("/me/accounts", response_model=ProfileResponse, status_code=201)

@@ -307,12 +307,14 @@ class ProfileService:
         accounts = sorted(document["accounts"], key=lambda item: not item["is_main"])
         counted = [item for item in accounts if has_wom_stats(item)]
         split = [split_kc(item.get("bosses"), item.get("boss_kc"), excluded) for item in counted]
+        character = document.get("character")
         return ProfileResponse(
             **tier_info(accounts, document.get("tier_override")).model_dump(),
             discord_id=user.discord_id,
             username=user.username,
             timezone=document.get("timezone"),
             activity=document.get("activity"),
+            character_version=character["version"] if character else None,
             accounts=[
                 AccountResponse(
                     id=item["id"],

@@ -56,6 +56,7 @@ vi.mock('../src/features/administration/api/administrationApi', () => ({
     .fn()
     .mockResolvedValue({ items: [], total: 0, offset: 0, limit: 25, admin_count: 1 }),
   changeRole: vi.fn(),
+  removeUserCharacter: vi.fn(),
   fetchAdministrators: vi.fn().mockResolvedValue([]),
 }))
 
@@ -140,6 +141,8 @@ vi.mock('../src/features/profiles/api/profileApi', () => ({
   addAccount: vi.fn(),
   runAccountAction: vi.fn(),
   renameAccount: vi.fn(),
+  uploadCharacter: vi.fn(),
+  removeCharacter: vi.fn(),
   searchMembers: vi.fn().mockResolvedValue([]),
 }))
 

@@ -19,7 +19,8 @@ from app.modules.events.schemas import EventStatus
 from app.modules.players.models import PlayerDocument
 from app.modules.players.repository import PlayerRepository
 from app.modules.players.roster import to_roster_entry
-from app.modules.players.schemas import RegistrationStatus
+from app.modules.players.schemas import ParticipantRole, RegistrationStatus
+from app.modules.profiles.repository import ProfileRepository
 from app.modules.scoring.adjustment_repository import AdjustmentRepository
 from app.modules.scoring.engine import (
     ZERO,
@@ -27,6 +28,8 @@ from app.modules.scoring.engine import (
     LineBonuses,
     TeamScore,
     Tile,
+    TileResult,
+    added_progress,
     closest_lines,
     competition_positions,
     completed_tiles,
@@ -43,8 +46,10 @@ from app.modules.scoring.schemas import (
     DropProgressResponse,
     LineProgressResponse,
     PlayerContribution,
+    PodiumDrop,
     PodiumResponse,
     PodiumTeam,
+    PodiumTile,
     ProgressAdjustmentCreate,
     ProgressAdjustmentResponse,
     RankingResponse,
@@ -131,6 +136,7 @@ class ScoringService:
         players: PlayerRepository,
         submissions: SubmissionRepository,
         adjustments: AdjustmentRepository | None = None,
+        profiles: ProfileRepository | None = None,
     ) -> None:
         self._events = events
         self._boards = boards
@@ -139,6 +145,8 @@ class ScoringService:
         self._submissions = submissions
         # Manual progress (feature 114); None where no admin can add any (tests, tools).
         self._adjustments = adjustments
+        # Captains' characters on the podium (feature 125); None where no podium is shown.
+        self._profiles = profiles
 
     async def own_team(self, event_id: str, user: CurrentUser) -> TeamScoreResponse:
         inputs = await self._inputs(event_id)
@@ -415,15 +423,25 @@ class ScoringService:
         return [(team, scores[str(team["_id"])], *positions[str(team["_id"])]) for team in ranked]
 
     async def podium(self, event_id: str, now: datetime | None = None) -> PodiumResponse:
-        """Top 3 of a finished event, public during PODIUM_WINDOW (071; revises 005)."""
+        """Top 3 of a finished event with their board, public during PODIUM_WINDOW (071, 125;
+        revises 005)."""
         inputs = await self._inputs(event_id)
-        ended = finished_at(inputs.event)
-        if ended is None or (now or datetime.now(UTC)) - ended.replace(tzinfo=UTC) > PODIUM_WINDOW:
-            raise AppException(404, PODIUM_NOT_AVAILABLE)
+        ended = podium_finished_at(inputs.event, now)
         assigned = await self._players.list_assigned(event_id)
         names: dict[str, list[str]] = {}
         for player in sorted(assigned, key=lambda item: item["display_name"].lower()):
             names.setdefault(str(player["team_id"]), []).append(player["display_name"])
+        captains = {
+            str(player["team_id"]): player
+            for player in assigned
+            if player.get("role") == ParticipantRole.CAPTAIN
+        }
+        ranked = [row for row in await self._ranked(inputs, event_id) if row[2] <= PODIUM_PLACES]
+        podium_ids = {str(team["_id"]) for team, *_ in ranked}
+        characters = await self._character_versions(
+            {key: captain for key, captain in captains.items() if key in podium_ids}
+        )
+        drops = await self._podium_drops(inputs, assigned, podium_ids)
         pending = await self._submissions.pending_counts(inputs.event["_id"])
         return PodiumResponse(
             event_id=event_id,
@@ -441,12 +459,85 @@ class ScoringService:
                     team_color=team.get("color"),
                     total=float(score.total),
                     completed_tiles=score.completed_tiles,
+                    completed_lines=len(score.completed_rows) + len(score.completed_columns),
                     members=names.get(str(team["_id"]), []),
+                    captain=(
+                        captains[str(team["_id"])]["display_name"]
+                        if str(team["_id"]) in captains
+                        else None
+                    ),
+                    character_version=characters.get(str(team["_id"])),
+                    tiles=[
+                        podium_tile(result, drops.get((str(team["_id"]), tile_position), []))
+                        for tile_position, result in sorted(score.tiles.items())
+                    ],
                 )
-                for team, score, position, tied in await self._ranked(inputs, event_id)
-                if position <= PODIUM_PLACES
+                for team, score, position, tied in ranked
             ],
         )
+
+    async def podium_captain(self, event_id: str, team_id: str, now: datetime | None = None) -> str:
+        """The user id of a team's captain while the podium is public (feature 125)."""
+        podium_finished_at(await self._require_event(event_id), now)
+        for player in await self._players.list_assigned(event_id):
+            if (
+                str(player["team_id"]) == team_id
+                and player.get("role") == ParticipantRole.CAPTAIN
+                and "user_id" in player
+            ):
+                return str(player["user_id"])
+        raise NotFoundError("Captain")
+
+    async def _character_versions(self, captains: dict[str, PlayerDocument]) -> dict[str, str]:
+        """Team id -> its captain's character image version, for captains that have one."""
+        users = {key: player["user_id"] for key, player in captains.items() if "user_id" in player}
+        if self._profiles is None or not users:
+            return {}
+        images = await self._profiles.characters(list(users.values()))
+        return {key: images[user]["version"] for key, user in users.items() if user in images}
+
+    async def _podium_drops(
+        self, inputs: ScoringInputs, assigned: list[PlayerDocument], team_ids: set[str]
+    ) -> dict[tuple[str, int], list[PodiumDrop]]:
+        """(team, position) -> the drops that added progress there, per player and drop (125)."""
+        counted = [
+            (drop, added)
+            for drop, added in zip(
+                inputs.drops, added_progress(inputs.tiles, inputs.drops), strict=True
+            )
+            if added > 0 and drop.team_id in team_ids
+        ]
+        players = await self._with_missing_players(
+            assigned, {drop.player_id for drop, _ in counted}
+        )
+        rows: dict[tuple[str, int], dict[tuple[str, str], PodiumDrop]] = {}
+        for drop, added in counted:
+            manual = drop.drop_key == ADJUSTMENT_KEY
+            player = players.get(drop.player_id)
+            row = rows.setdefault((drop.team_id, drop.position), {}).setdefault(
+                (drop.player_id, drop.drop_key),
+                PodiumDrop(
+                    name=None if manual else drop.drop_name,
+                    player=player["display_name"] if player else None,
+                    quantity=0,
+                    progress=0,
+                    manual=manual,
+                ),
+            )
+            row.quantity += drop.quantity
+            row.progress = round(row.progress + float(added), CONTRIBUTION_DECIMALS)
+        return {key: list(tile_rows.values()) for key, tile_rows in rows.items()}
+
+    async def _with_missing_players(
+        self, assigned: list[PlayerDocument], player_ids: set[str]
+    ) -> dict[str, PlayerDocument]:
+        """The assigned players plus anyone else with accepted drops, by id."""
+        players = {str(player["_id"]): player for player in assigned}
+        missing = [key for key in player_ids if key and key not in players]
+        if missing:
+            extra = await self._players.get_many([ObjectId(key) for key in missing])
+            players.update({str(key): value for key, value in extra.items()})
+        return players
 
     async def ranking(self, event_id: str) -> RankingResponse:
         inputs = await self._inputs(event_id)
@@ -499,11 +590,7 @@ class ScoringService:
     ) -> list[PlayerContribution]:
         """Every approved player with a team, plus anyone else who has accepted drops."""
         totals = contributions(inputs.tiles, inputs.drops)
-        players = {str(player["_id"]): player for player in assigned}
-        missing = [key for key in totals if key not in players]
-        if missing:
-            extra = await self._players.get_many([ObjectId(key) for key in missing])
-            players.update({str(key): value for key, value in extra.items()})
+        players = await self._with_missing_players(assigned, set(totals))
         rows = [
             PlayerContribution(
                 player_id=key,
@@ -646,6 +733,25 @@ class ScoringService:
             ],
             calculated_at=datetime.now(UTC),
         )
+
+
+def podium_finished_at(event: EventDocument, now: datetime | None = None) -> datetime:
+    """When the event finished; 404 before that and once PODIUM_WINDOW has passed."""
+    ended = finished_at(event)
+    if ended is None or (now or datetime.now(UTC)) - ended.replace(tzinfo=UTC) > PODIUM_WINDOW:
+        raise AppException(404, PODIUM_NOT_AVAILABLE)
+    return ended
+
+
+def podium_tile(result: TileResult, drops: list[PodiumDrop]) -> PodiumTile:
+    return PodiumTile(
+        position=result.tile.position,
+        complete=result.complete,
+        # Progress past the cap gives nothing (087): show the points the card really gives.
+        progress=float(result.points if result.tile.per_drop else result.progress),
+        requirement=float(result.tile.requirement),
+        drops=drops,
+    )
 
 
 def to_tile(item: dict[str, Any], bonus_scoring: BonusScoring, cap: Decimal) -> Tile:

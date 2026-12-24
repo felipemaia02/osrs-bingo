@@ -6,9 +6,11 @@ import { fetchSession } from '../../src/features/auth/api/authApi'
 import {
   addAccount,
   fetchProfile,
+  removeCharacter,
   renameAccount,
   runAccountAction,
   savePreferences,
+  uploadCharacter,
 } from '../../src/features/profiles/api/profileApi'
 import { ProfilePage } from '../../src/features/profiles/pages/ProfilePage'
 import type { LinkedAccount, Profile } from '../../src/features/profiles/types'
@@ -404,5 +406,56 @@ describe('My profile', () => {
     renderApp(<ProfilePage />, '/profile')
     expect(await screen.findByText(/Discord ID/)).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: 'Welcome to OSRS Bingo!' })).toBeNull()
+  })
+})
+
+describe('Character image (125)', () => {
+  const PNG = new File(['png'], 'me.png', { type: 'image/png' })
+
+  beforeEach(async () => {
+    vi.clearAllMocks()
+    await i18n.changeLanguage('en')
+    vi.mocked(fetchSession).mockResolvedValue(USER)
+  })
+
+  it('uploads, shows and removes the image', async () => {
+    vi.mocked(fetchProfile).mockResolvedValue(profile([MAIN]))
+    vi.mocked(uploadCharacter).mockResolvedValue(profile([MAIN], { character_version: 'v1' }))
+    vi.mocked(removeCharacter).mockResolvedValue(profile([MAIN], { character_version: null }))
+    renderApp(<ProfilePage />, '/profile')
+    const user = userEvent.setup()
+
+    const panel = await screen.findByRole('region', { name: 'Character image' })
+    expect(panel).toHaveTextContent('No image yet.')
+    await user.upload(within(panel).getByLabelText('Character image file'), PNG)
+
+    expect(await within(panel).findByText('Image saved.')).toBeInTheDocument()
+    expect(within(panel).getByRole('img', { name: 'Your character' })).toHaveAttribute(
+      'src',
+      expect.stringContaining('/profile/me/character?v=v1'),
+    )
+    await user.click(within(panel).getByRole('button', { name: 'Remove' }))
+    expect(await within(panel).findByText('Image removed.')).toBeInTheDocument()
+    expect(panel).toHaveTextContent('No image yet.')
+  })
+
+  it('refuses other files before sending and shows API errors', async () => {
+    vi.mocked(fetchProfile).mockResolvedValue(profile([MAIN]))
+    vi.mocked(uploadCharacter).mockRejectedValue(apiError(413, 'Character image is too large'))
+    renderApp(<ProfilePage />, '/profile')
+    const user = userEvent.setup({ applyAccept: false })
+    const panel = await screen.findByRole('region', { name: 'Character image' })
+    const input = within(panel).getByLabelText('Character image file')
+
+    await user.upload(input, new File(['x'], 'me.jpg', { type: 'image/jpeg' }))
+    expect(within(panel).getByRole('alert')).toHaveTextContent('Use a PNG or WebP image.')
+    expect(uploadCharacter).not.toHaveBeenCalled()
+
+    await user.upload(input, PNG)
+    await waitFor(() =>
+      expect(within(panel).getByRole('alert')).toHaveTextContent(
+        'The image must be 5 MB or smaller.',
+      ),
+    )
   })
 })

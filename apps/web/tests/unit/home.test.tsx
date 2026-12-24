@@ -1,9 +1,10 @@
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import '../../src/lib/i18n'
 import i18n from '../../src/lib/i18n'
 import { fetchSession } from '../../src/features/auth/api/authApi'
 import { fetchPublicBoard } from '../../src/features/boards/api/boardsApi'
+import type { EventBoard } from '../../src/features/boards/types'
 import { fetchEvents } from '../../src/features/events/api/eventsApi'
 import type { BingoEvent } from '../../src/features/events/types'
 import { HomePage } from '../../src/features/home/pages/HomePage'
@@ -314,8 +315,51 @@ describe('Finished event podium (071)', () => {
     team_color: null,
     total,
     completed_tiles: position * 2,
+    completed_lines: 3 - position,
     members: [`${name} player`],
+    captain: `${name} captain`,
+    character_version: position === 1 ? 'v1' : null,
+    tiles: [
+      {
+        position: 1,
+        complete: position === 1,
+        progress: position === 1 ? 2 : 0.5,
+        requirement: 2,
+        drops:
+          position === 1
+            ? [{ name: 'Unique', player: 'Holy Hal', quantity: 2, progress: 2, manual: false }]
+            : position === 2
+              ? [{ name: null, player: null, quantity: 1, progress: 0.5, manual: true }]
+              : [],
+      },
+      { position: 2, complete: false, progress: 0, requirement: 2, drops: [] },
+    ],
   })
+  const card = (name: string) => ({
+    card_id: name,
+    card_revision: 1,
+    slug: name,
+    name,
+    description: null,
+    difficulty: 'Low',
+    tile_score: 5,
+    completion_requirement: 2,
+    drops: [],
+    wiki_image: null,
+    fallback_image_accepted: true,
+    rule_note: null,
+  })
+  const BOARD = {
+    event_id: 'done-1',
+    status: 'published',
+    revision: 1,
+    rows: 1,
+    columns: 1,
+    positions: [
+      { position: 1, row: 1, column: 1, card: card('Barrows') },
+      { position: 2, row: 2, column: 1, bonus: true, card: card('Nex') },
+    ],
+  } as unknown as EventBoard
   const PODIUM = {
     event_id: FINISHED.id,
     event_name: FINISHED.name,
@@ -344,7 +388,60 @@ describe('Finished event podium (071)', () => {
     expect(places[0]).toHaveTextContent('ChampionSaradomin320')
     expect(places[1]).toHaveTextContent('2ndZamorak250')
     expect(places[2]).toHaveTextContent('3rdGuthix90')
+    expect(places[0]).toHaveTextContent('2 tiles · 2 bingos')
     expect(fetchPodium).toHaveBeenCalledWith(FINISHED.id)
+  })
+
+  it("shows the captain's character, and the team without one when it can't load (125)", async () => {
+    vi.mocked(fetchPodium).mockResolvedValue(PODIUM)
+    renderApp(<HomePage />, '/')
+
+    const image = await screen.findByRole('img', {
+      name: 'Saradomin captain, captain of Saradomin',
+    })
+    expect(image).toHaveAttribute(
+      'src',
+      expect.stringContaining('/events/done-1/podium/saradomin/character?v=v1'),
+    )
+    expect(screen.queryByRole('img', { name: /captain of Zamorak/ })).toBeNull()
+    fireEvent.error(image)
+    expect(screen.queryByRole('img', { name: /captain of/ })).toBeNull()
+    expect(screen.getByRole('region', { name: 'Summer Bingo' })).toHaveTextContent('Saradomin320')
+  })
+
+  it('marks the tiles each team completed and opens their details (125)', async () => {
+    vi.mocked(fetchPodium).mockResolvedValue(PODIUM)
+    vi.mocked(fetchPublicBoard).mockResolvedValue(BOARD)
+    renderApp(<HomePage />, '/')
+    const user = userEvent.setup()
+
+    const barrows = await screen.findByRole('button', {
+      name: 'Barrows, Easy, 5 pts. Completed by Saradomin',
+    })
+    expect(barrows.querySelectorAll('[data-done="true"]')).toHaveLength(1)
+    expect(barrows.querySelectorAll('[data-done="false"]')).toHaveLength(2)
+    const bonus = screen.getByRole('group', { name: 'Bonus cards' })
+    expect(
+      within(bonus).getByRole('button', { name: /Nex.*Not completed by any podium team/ }),
+    ).toBeInTheDocument()
+
+    await user.click(barrows)
+    const dialog = screen.getByRole('dialog', { name: 'Barrows' })
+    const results = within(dialog).getByRole('list', { name: 'Result by team' })
+    expect(results).toHaveTextContent('SaradominCompletedZamorak0.5 of 2Guthix0.5 of 2')
+    expect(
+      within(dialog).getByRole('list', { name: 'Drops of Saradomin that counted' }),
+    ).toHaveTextContent('2× UniqueHoly Hal')
+    await user.click(within(dialog).getByRole('button', { name: 'Zamorak' }))
+    expect(dialog).toHaveTextContent('Manual progress +0.5')
+
+    await user.keyboard('{ArrowRight}')
+    const next = screen.getByRole('dialog', { name: 'Nex' })
+    expect(next).toHaveTextContent('No drops counted for Zamorak on this tile.')
+    await user.click(within(next).getByRole('button', { name: 'Previous tile' }))
+    expect(screen.getByRole('dialog', { name: 'Barrows' })).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   })
 
   it('says results are being confirmed and shows the own team result', async () => {

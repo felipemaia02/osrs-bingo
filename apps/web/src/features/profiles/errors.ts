@@ -8,6 +8,8 @@ const ERROR_KEYS: Record<string, string> = {
   'Updated less than an hour ago': 'profile.errors.cooldown',
   'Account not found': 'profile.errors.accountMissing',
   "This is already the account's name": 'profile.errors.sameName',
+  'Character image must be a PNG or WebP image': 'profile.character.errors.type',
+  'Character image is too large': 'profile.character.errors.size',
   'No OSRS account has this name': 'profile.errors.rsnUnknown',
 }
 
