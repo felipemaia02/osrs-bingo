@@ -133,6 +133,7 @@ vi.mock('../src/features/scoring/api/scoringApi', () => ({
   removeAdjustment: vi.fn(),
   // Default: no event finished in the last 7 days (071).
   fetchPodium: vi.fn().mockRejectedValue(new Error('No podium')),
+  fetchPodiumPreview: vi.fn(),
 }))
 
 vi.mock('../src/features/profiles/api/profileApi', () => ({
@@ -147,10 +148,11 @@ vi.mock('../src/features/profiles/api/profileApi', () => ({
 }))
 
 vi.mock('../src/features/infographics/api/infographicsApi', () => ({
-  fetchInfographics: vi.fn().mockResolvedValue({ tiles: [], images: [] }),
+  fetchInfographics: vi.fn().mockResolvedValue({ tiles: [], fixed: [], images: [], gp_made: [] }),
   uploadTileInfographic: vi.fn(),
-  addTitledImage: vi.fn(),
-  renameTitledImage: vi.fn(),
+  uploadFixedImage: vi.fn(),
+  saveTitledImage: vi.fn(),
+  saveGpMade: vi.fn(),
   reorderTitledImages: vi.fn(),
   removeInfographic: vi.fn(),
 }))

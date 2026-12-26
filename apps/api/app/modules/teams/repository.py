@@ -4,7 +4,7 @@ from typing import cast
 from bson import ObjectId
 from bson.errors import InvalidId
 from motor.motor_asyncio import AsyncIOMotorDatabase
-from pymongo import ReturnDocument
+from pymongo import ReturnDocument, UpdateOne
 from pymongo.errors import DuplicateKeyError
 
 from app.core.logging import get_logger, log_event
@@ -61,6 +61,21 @@ class TeamRepository:
             return []
         cursor = self._collection.find({"event_id": event_object_id}).sort("created_at", 1)
         return [document async for document in cursor]
+
+    async def set_gp_made(self, amounts: dict[ObjectId, int | None]) -> None:
+        """Each team's GP on the end of bingo page; None takes it away (feature 127)."""
+        if amounts:
+            await self._collection.bulk_write(
+                [
+                    UpdateOne(
+                        {"_id": team_id},
+                        {"$unset": {"gp_made": ""}}
+                        if amount is None
+                        else {"$set": {"gp_made": amount}},
+                    )
+                    for team_id, amount in amounts.items()
+                ]
+            )
 
     async def update(
         self, event_id: str, team_id: str, payload: TeamUpdate, *, include_emblem: bool

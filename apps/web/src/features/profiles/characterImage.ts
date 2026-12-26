@@ -21,5 +21,11 @@ export const ownCharacterUrl = (version: string) => characterUrl('/profile/me', 
 export const userCharacterUrl = (userId: string, version: string) =>
   characterUrl(`/admin/users/${userId}`, version)
 
-export const podiumCharacterUrl = (eventId: string, teamId: string, version: string) =>
-  characterUrl(`/events/${eventId}/podium/${teamId}`, version)
+/** Public while the podium is; `preview` is the administrators' address (feature 127). */
+export const podiumCharacterUrl = (
+  eventId: string,
+  playerId: string,
+  version: string,
+  preview = false,
+) =>
+  characterUrl(`${preview ? '/admin' : ''}/events/${eventId}/podium/players/${playerId}`, version)

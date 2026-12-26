@@ -23,7 +23,7 @@ R = TypeVar("R")
 REQUEST_PARAMETER = "audit_request"
 # Marks a handler as audited, so a test can find routes that change data without it.
 ACTION_ATTRIBUTE = "audit_action"
-LABEL_FIELDS = ("name", "display_name", "card_name", "team_name", "username", "title")
+LABEL_FIELDS = ("name", "display_name", "card_name", "team_name", "username", "title", "slot")
 # Never stored, whatever a body contains.
 SECRET_FIELDS = frozenset({"key", "key_hash", "token", "password", "secret", "screenshot_url"})
 

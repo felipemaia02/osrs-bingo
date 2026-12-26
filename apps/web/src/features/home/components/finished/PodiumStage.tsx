@@ -3,8 +3,8 @@ import EmojiEventsIcon from '@mui/icons-material/EmojiEvents'
 import MilitaryTechOutlinedIcon from '@mui/icons-material/MilitaryTechOutlined'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '../../../../components/ui/Badge'
-import { podiumCharacterUrl } from '../../../profiles/characterImage'
 import type { PodiumTeam } from '../../../scoring/types'
+import { useResultImages } from './imageSource'
 
 const CHAMPION = 1
 /** Desktop columns of a full podium: 2nd, 1st, 3rd (DOM order stays 1st, 2nd, 3rd). */
@@ -27,11 +27,12 @@ function TeamChip({ team }: { team: PodiumTeam }) {
 /** The captain's character standing on the team's block; nothing when there is no image. */
 function Character({ eventId, team }: { eventId: string; team: PodiumTeam }) {
   const { t } = useTranslation()
+  const { characterUrl } = useResultImages(eventId)
   const [failed, setFailed] = useState(false)
-  if (!team.character_version || failed) return null
+  if (!team.captain_id || !team.character_version || failed) return null
   return (
     <img
-      src={podiumCharacterUrl(eventId, team.team_id, team.character_version)}
+      src={characterUrl(team.captain_id, team.character_version)}
       alt={t('podium.characterAlt', { captain: team.captain, team: team.team_name })}
       onError={() => setFailed(true)}
       className={`h-[180px] max-w-full object-contain object-bottom drop-shadow-[0_6px_10px_rgb(0_0_0/60%)] ${

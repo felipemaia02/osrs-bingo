@@ -35,7 +35,7 @@ class TierOverride(TypedDict):
 
 
 class CharacterImage(TypedDict):
-    """The player's character, shown on the podium when they're a captain (feature 125)."""
+    """The player's character, shown on the end of bingo page (features 125, 127)."""
 
     content_type: str
     # Random, new on every upload.

@@ -10,6 +10,7 @@ from bson import ObjectId
 from app.core.exceptions import AppException, NotFoundError
 from app.core.storage import LocalScreenshotStorage
 from app.modules.auth.schemas import CurrentUser
+from app.modules.infographics.models import FixedSlot
 from app.modules.infographics.repository import InfographicRepository
 from app.modules.infographics.schemas import MAX_OTHER_IMAGES
 from app.modules.infographics.service import InfographicService
@@ -52,8 +53,19 @@ class FakeInfographics:
     async def insert(self, document: Any) -> None:
         self.items[document["_id"]] = document
 
-    async def rename(self, infographic_id: ObjectId, title: str) -> None:
-        self.items[infographic_id]["title"] = title
+    async def save_fixed(self, event_id: ObjectId, slot: str, image: dict[str, Any]) -> Any:
+        place = {"event_id": event_id, "kind": "fixed", "slot": slot}
+        for item in self.items.values():
+            if place.items() <= item.items():
+                item.update(image)
+                return item
+        document = {"_id": ObjectId(), **place, "team_id": None, "position": None, "order": None}
+        document |= image
+        self.items[document["_id"]] = document
+        return document
+
+    async def update(self, infographic_id: ObjectId, changes: dict[str, Any]) -> None:
+        self.items[infographic_id].update(changes)
 
     async def reorder(self, infographic_ids: Any) -> None:
         for order, key in enumerate(infographic_ids):
@@ -73,7 +85,14 @@ def events() -> AsyncMock:
 @pytest.fixture
 def service(events: AsyncMock, tmp_path: Path) -> InfographicService:
     teams, boards = AsyncMock(), AsyncMock()
-    known = {str(MACK): {"_id": MACK}, str(MINES): {"_id": MINES}}
+    known: dict[str, dict[str, Any]] = {str(key): {"_id": key} for key in (MACK, MINES)}
+
+    async def set_gp_made(amounts: dict[ObjectId, int | None]) -> None:
+        for key, amount in amounts.items():
+            known[str(key)] = {"_id": key} if amount is None else {"_id": key, "gp_made": amount}
+
+    teams.set_gp_made.side_effect = set_gp_made
+    teams.list.side_effect = lambda event_id: list(known.values())
     teams.get.side_effect = lambda event_id, team_id: known.get(team_id)
     boards.get_by_event.return_value = {
         "positions": [{"position": n, "card": {"name": f"Tile {n}"}} for n in (1, 2)]
@@ -137,7 +156,7 @@ async def test_drafts_take_no_images_and_active_events_do(
 async def test_only_the_podium_teams_tiles_are_published(service: InfographicService) -> None:
     await service.save_tile(EVENT, str(MACK), 1, PNG, ADMIN)
     await service.save_tile(EVENT, str(MINES), 1, PNG, ADMIN)
-    await service.add_image(EVENT, "Top scorers", PNG, ADMIN)
+    await service.add_stat(EVENT, "Top scorers", PNG, PNG, ADMIN)
 
     published = await service.published(EVENT, {str(MACK)})
 
@@ -145,13 +164,46 @@ async def test_only_the_podium_teams_tiles_are_published(service: InfographicSer
     assert [image.title for image in published.images] == ["Top scorers"]
 
 
+async def test_each_fixed_place_keeps_one_image(service: InfographicService) -> None:
+    first = await service.save_fixed(EVENT, FixedSlot.GP, PNG, ADMIN)
+    second = await service.save_fixed(EVENT, FixedSlot.GP, JPEG, ADMIN)
+    await service.save_fixed(EVENT, FixedSlot.DRIEST_TEAM, PNG, ADMIN)
+
+    assert first.id == second.id and first.version != second.version
+    published = await service.published(EVENT, set())
+    assert {image.slot for image in published.fixed} == {"gp", "driest_team"}
+    assert not published.images and await service.owner_team(EVENT, second.id) is None
+    await service.remove(EVENT, second.id)
+    assert [image.slot for image in (await service.listing(EVENT)).fixed] == ["driest_team"]
+
+
+async def test_the_gp_of_each_team_is_typed_changed_and_removed(
+    service: InfographicService,
+) -> None:
+    await service.set_gp_made(EVENT, {str(MACK): 3_020_000_000, str(MINES): 3_480_000_000})
+    rows = [(row.team_id, row.amount) for row in (await service.listing(EVENT)).gp_made]
+    assert rows == [(str(MINES), 3_480_000_000), (str(MACK), 3_020_000_000)]
+    assert [row.team_id for row in (await service.published(EVENT, {str(MACK)})).gp_made] == [
+        str(MACK)
+    ]
+
+    with pytest.raises(NotFoundError):
+        await service.set_gp_made(EVENT, {str(MACK): 1, str(ObjectId()): 1})
+    listing = await service.set_gp_made(EVENT, {str(MINES): None})
+    assert [(row.team_id, row.amount) for row in listing.gp_made] == [(str(MACK), 3_020_000_000)]
+
+
 async def test_titled_images_are_renamed_ordered_and_removed(
     service: InfographicService, tmp_path: Path
 ) -> None:
     tile = await service.save_tile(EVENT, str(MACK), 1, PNG, ADMIN)
-    gp = await service.add_image(EVENT, "GP", PNG, ADMIN)
-    top = await service.add_image(EVENT, "Top", PNG, ADMIN)
-    await service.rename(EVENT, gp.id, "GP earned")
+    gp = await service.add_stat(EVENT, "GP", PNG, PNG, ADMIN)
+    top = await service.add_stat(EVENT, "Top", PNG, PNG, ADMIN)
+    renamed = await service.update_stat(EVENT, gp.id, "GP earned", None, None, ADMIN)
+    assert renamed.version == gp.version
+    replaced = await service.update_stat(EVENT, gp.id, "GP earned", JPEG, None, ADMIN)
+    assert replaced.version != gp.version
+    assert (await service.image(EVENT, gp.id, replaced.version))[1] == JPEG
 
     listing = await service.reorder(EVENT, [top.id, gp.id])
     assert [image.title for image in listing.images] == ["Top", "GP earned"]
@@ -160,16 +212,32 @@ async def test_titled_images_are_renamed_ordered_and_removed(
             await service.reorder(EVENT, outdated)
         assert error.value.status_code == 409
     with pytest.raises(NotFoundError):
-        await service.rename(EVENT, tile.id, "Not a titled image")
+        await service.update_stat(EVENT, tile.id, "Not a stat", None, None, ADMIN)
 
     await service.remove(EVENT, top.id)
     assert [image.title for image in (await service.listing(EVENT)).images] == ["GP earned"]
-    assert not list(tmp_path.rglob(top.id))
+    assert not list(tmp_path.rglob(f"{top.id}*"))
+
+
+async def test_a_stat_has_its_own_card_image(service: InfographicService) -> None:
+    stat = await service.add_stat(EVENT, "Most EHB", PNG, JPEG, ADMIN)
+    assert stat.card_version and stat.card_version != stat.version
+    assert (await service.image(EVENT, stat.id, stat.version))[1] == PNG
+    assert await service.image(EVENT, stat.id, stat.card_version) == (None, JPEG, "image/jpeg")
+
+    changed = await service.update_stat(EVENT, stat.id, "Most EHB", None, PNG, ADMIN)
+    assert changed.version == stat.version and changed.card_version != stat.card_version
+    with pytest.raises(NotFoundError):
+        await service.image(EVENT, stat.id, stat.card_version)
+
+    with pytest.raises(AppException):
+        await service.update_stat(EVENT, stat.id, "Most EHB", JPEG, b"GIF89a", ADMIN)
+    assert (await service.image(EVENT, stat.id, stat.version))[1] == PNG
 
 
 async def test_the_number_of_titled_images_is_limited(service: InfographicService) -> None:
     for number in range(MAX_OTHER_IMAGES):
-        await service.add_image(EVENT, f"Image {number}", PNG, ADMIN)
+        await service.add_stat(EVENT, f"Image {number}", PNG, PNG, ADMIN)
     with pytest.raises(AppException) as error:
-        await service.add_image(EVENT, "One more", PNG, ADMIN)
+        await service.add_stat(EVENT, "One more", PNG, PNG, ADMIN)
     assert error.value.status_code == 409

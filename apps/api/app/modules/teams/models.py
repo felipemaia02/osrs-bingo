@@ -13,3 +13,5 @@ class TeamDocument(TypedDict):
     created_at: datetime
     updated_at: datetime
     emblem_url: NotRequired[str | None]
+    # Total GP an administrator typed for the end of bingo page (feature 127).
+    gp_made: NotRequired[int]

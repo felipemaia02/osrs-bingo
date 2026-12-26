@@ -6,11 +6,12 @@ import { ConfirmDialog } from '../../../components/ui/ConfirmDialog'
 import { infographicErrorKey } from '../errors'
 import { useInfographicMutations, useInfographics } from '../hooks/useInfographics'
 import type { TitledImage } from '../types'
-import { TitledImageList } from './TitledImageList'
-import { TitledImageModal } from './TitledImageModal'
+import { PagePart } from './PagePart'
+import { StatList } from './StatList'
+import { StatModal } from './StatModal'
 
-/** GP, top scorers and similar for the end of bingo page, below the tiles by team (126). */
-export function TitledImagesPanel({ eventId }: { eventId: string }) {
+/** The "Interesting stats" tab: as many titled images as wanted (127). */
+export function StatsPanel({ eventId }: { eventId: string }) {
   const { t } = useTranslation()
   const infographics = useInfographics(eventId)
   const { reorder, remove } = useInfographicMutations(eventId)
@@ -27,18 +28,13 @@ export function TitledImagesPanel({ eventId }: { eventId: string }) {
   const images = infographics.data?.images ?? []
 
   return (
-    <section
-      aria-labelledby="titled-images"
-      className="flex flex-col gap-3 rounded border border-rs-border bg-rs-surface p-3.5"
-    >
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-1 basis-64">
-          <h2 id="titled-images" className="m-0 font-display text-lg text-rs-gold-bright">
-            {t('infographics.images.title')}
-          </h2>
-          <span className="text-xs text-rs-muted">{t('infographics.images.description')}</span>
-        </div>
+    <PagePart
+      title={t('podium.tabs.stats')}
+      description={t('infographics.stats.description')}
+      count={images.length}
+      action={
         <Button
+          variant="primary"
           className="max-md:w-full"
           disabled={!infographics.data}
           onClick={() => {
@@ -47,9 +43,10 @@ export function TitledImagesPanel({ eventId }: { eventId: string }) {
           }}
         >
           <AddOutlinedIcon fontSize="small" aria-hidden="true" />
-          {t('infographics.images.add')}
+          {t('infographics.stats.add')}
         </Button>
-      </div>
+      }
+    >
       {feedback && (
         <p role="status" className="m-0 text-sm text-rs-success-text">
           {feedback}
@@ -61,7 +58,7 @@ export function TitledImagesPanel({ eventId }: { eventId: string }) {
         </p>
       )}
       {images.length > 0 && (
-        <TitledImageList
+        <StatList
           eventId={eventId}
           images={images}
           busy={reorder.isPending}
@@ -69,7 +66,7 @@ export function TitledImagesPanel({ eventId }: { eventId: string }) {
             start()
             reorder.mutate({ eventId, ids }, { onError })
           }}
-          onRename={(image) => {
+          onEdit={(image) => {
             start()
             setForm({ image })
           }}
@@ -80,7 +77,7 @@ export function TitledImagesPanel({ eventId }: { eventId: string }) {
         />
       )}
       {form && (
-        <TitledImageModal
+        <StatModal
           eventId={eventId}
           image={form.image}
           onSaved={(name) => {
@@ -117,6 +114,6 @@ export function TitledImagesPanel({ eventId }: { eventId: string }) {
           }}
         />
       )}
-    </section>
+    </PagePart>
   )
 }

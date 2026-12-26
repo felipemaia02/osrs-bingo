@@ -9,14 +9,16 @@ from app.modules.audit.decorator import audited
 from app.modules.auth.dependencies import AdminDependency
 from app.modules.boards.repository import BoardRepository
 from app.modules.events.repository import EventRepository
+from app.modules.infographics.models import FixedSlot
 from app.modules.infographics.repository import InfographicRepository
 from app.modules.infographics.schemas import (
     EventInfographics,
+    FixedImage,
+    GpUpdate,
     ImageOrder,
     SavedTileInfographic,
     Title,
     TitledImage,
-    TitleUpdate,
 )
 from app.modules.infographics.service import InfographicService
 from app.modules.profiles.character_routes import character_response as image_response
@@ -24,8 +26,9 @@ from app.modules.teams.repository import TeamRepository
 
 # Matched by RequestSafetyMiddleware to allow image-sized bodies on these routes only.
 INFOGRAPHIC_UPLOAD_PATH_PATTERN = re.compile(
-    r"/admin/events/[^/]+/infographics/(tiles/[^/]+/[^/]+|images)"
+    r"/admin/events/[^/]+/infographics/(tiles/[^/]+/[^/]+|fixed/[^/]+)"
 )
+STAT_UPLOAD_PATH_PATTERN = re.compile(r"/admin/events/[^/]+/infographics/images(/[^/]+)?")
 
 router = APIRouter(prefix="/admin/events/{event_id}/infographics", tags=["infographics"])
 
@@ -69,17 +72,46 @@ async def save_tile_infographic(
     return await service.save_tile(event_id, team_id, position, data, admin)
 
 
+@router.put("/gp", response_model=EventInfographics)
+@audited("event.gp_updated", resource_id="event_id")
+async def set_gp_made(
+    event_id: str,
+    payload: GpUpdate,
+    admin: AdminDependency,
+    service: InfographicServiceDependency,
+) -> EventInfographics:
+    """The GP each team made, typed by an administrator (feature 127)."""
+    return await service.set_gp_made(event_id, payload.amounts)
+
+
+@router.post("/fixed/{slot}", response_model=FixedImage)
+@audited("event.infographic_uploaded")
+async def save_fixed_image(
+    event_id: str,
+    slot: FixedSlot,
+    admin: AdminDependency,
+    service: InfographicServiceDependency,
+    image: ImageFile,
+) -> FixedImage:
+    """Adds or replaces the only image of a place of the page (feature 127)."""
+    data = await image.read(settings.max_screenshot_bytes + 1)
+    return await service.save_fixed(event_id, slot, data, admin)
+
+
 @router.post("/images", response_model=TitledImage, status_code=201)
 @audited("event.infographic_uploaded")
-async def add_image(
+async def add_stat(
     event_id: str,
     admin: AdminDependency,
     service: InfographicServiceDependency,
     title: Annotated[Title, Form()],
     image: ImageFile,
+    card: ImageFile,
 ) -> TitledImage:
+    """An interesting stat: the infographic and the image of its box (feature 127)."""
     data = await image.read(settings.max_screenshot_bytes + 1)
-    return await service.add_image(event_id, title, data, admin)
+    card_data = await card.read(settings.max_screenshot_bytes + 1)
+    return await service.add_stat(event_id, title, data, card_data, admin)
 
 
 @router.put("/images/order", response_model=EventInfographics)
@@ -93,16 +125,22 @@ async def reorder_images(
     return await service.reorder(event_id, payload.ids)
 
 
-@router.patch("/{infographic_id}", response_model=TitledImage)
-@audited("event.infographic_renamed")
-async def rename_image(
+# Declared after `/images/order`, which it would otherwise answer.
+@router.put("/images/{infographic_id}", response_model=TitledImage)
+@audited("event.infographic_updated")
+async def update_stat(
     event_id: str,
     infographic_id: str,
-    payload: TitleUpdate,
     admin: AdminDependency,
     service: InfographicServiceDependency,
+    title: Annotated[Title, Form()],
+    image: Annotated[UploadFile | None, File()] = None,
+    card: Annotated[UploadFile | None, File()] = None,
 ) -> TitledImage:
-    return await service.rename(event_id, infographic_id, payload.title)
+    """A new title and, when sent, a new infographic or box image."""
+    data = await image.read(settings.max_screenshot_bytes + 1) if image else None
+    card_data = await card.read(settings.max_screenshot_bytes + 1) if card else None
+    return await service.update_stat(event_id, infographic_id, title, data, card_data, admin)
 
 
 @router.delete("/{infographic_id}", status_code=status.HTTP_204_NO_CONTENT)

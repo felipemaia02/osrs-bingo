@@ -207,6 +207,16 @@ class IndexManager:
                 "partialFilterExpression": {"kind": "tile"},
             },
         ),
+        (
+            "event_infographics",
+            [("event_id", 1), ("slot", 1)],
+            {
+                # One image per fixed place of the page (feature 127).
+                "name": "event_infographics_slot_unique",
+                "unique": True,
+                "partialFilterExpression": {"kind": "fixed"},
+            },
+        ),
         # Audit log (feature 059): newest first, per event or action, removed after expires_at.
         ("audit_log", [("at", -1), ("_id", -1)], {"name": "audit_log_at"}),
         ("audit_log", [("event_id", 1), ("at", -1)], {"name": "audit_log_event_at"}),

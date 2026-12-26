@@ -15,6 +15,9 @@ import { BoardBuilderPage } from '../../features/boards/pages/BoardBuilderPage'
 import { CardCatalogPage } from '../../features/cards/pages/CardCatalogPage'
 import { MySubmissionsPage } from '../../features/submissions/pages/MySubmissionsPage'
 import { JoinEventPage } from '../../features/join/pages/JoinEventPage'
+import { EndOfBingoPage } from '../../features/infographics/pages/EndOfBingoPage'
+import { EndOfBingoPreviewContent } from '../../features/infographics/pages/EndOfBingoPreviewContent'
+import { EndOfBingoPreviewPage } from '../../features/infographics/pages/EndOfBingoPreviewPage'
 import { ProfilePage } from '../../features/profiles/pages/ProfilePage'
 import { ReviewPage } from '../../features/submissions/pages/ReviewPage'
 import { TeamHomePage } from '../../features/team/pages/TeamHomePage'
@@ -38,6 +41,12 @@ export function AppRouter() {
         <Route index element={<AdminHomePage />} />
         <Route path="review" element={<ReviewPage />} />
         <Route path="events" element={<AdminEventsPage />} />
+        <Route path="events/:eventId/end-of-bingo" element={<EndOfBingoPage />} />
+        <Route path="events/:eventId/end-of-bingo/preview" element={<EndOfBingoPreviewPage />} />
+        <Route
+          path="events/:eventId/end-of-bingo/preview/content"
+          element={<EndOfBingoPreviewContent />}
+        />
         <Route path="teams" element={<TeamsPage />} />
         <Route path="draft" element={<Navigate to="/admin/teams?tab=draft" replace />} />
         <Route path="cards" element={<CardCatalogPage />} />

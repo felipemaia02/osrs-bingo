@@ -20,7 +20,9 @@ from app.modules.players.models import PlayerDocument
 from app.modules.players.repository import PlayerRepository
 from app.modules.players.roster import to_roster_entry
 from app.modules.players.schemas import ParticipantRole, RegistrationStatus
+from app.modules.profiles.models import ProfileDocument
 from app.modules.profiles.repository import ProfileRepository
+from app.modules.profiles.tier import tier_info
 from app.modules.scoring.adjustment_repository import AdjustmentRepository
 from app.modules.scoring.engine import (
     ZERO,
@@ -46,6 +48,7 @@ from app.modules.scoring.schemas import (
     DropProgressResponse,
     LineProgressResponse,
     PlayerContribution,
+    PodiumContributor,
     PodiumDrop,
     PodiumResponse,
     PodiumTeam,
@@ -74,6 +77,7 @@ VISIBLE_STATUSES = {EventStatus.ACTIVE, EventStatus.FINISHED}
 PODIUM_WINDOW = timedelta(days=7)
 PODIUM_PLACES = 3
 PODIUM_NOT_AVAILABLE = "The podium shows for 7 days after an event finishes"
+PREVIEW_NOT_AVAILABLE = "The preview is available once the event is active"
 ADJUSTMENT_CLOSED = "Progress can only be added or removed while the event is active"
 ADJUSTMENT_TILE_COMPLETE = "This team already completed this tile"
 PLAYER_NOT_ON_TEAM = "That player isn't on this team"
@@ -108,6 +112,16 @@ class TileStanding:
     progress: float
     requirement: float
     complete: bool
+
+
+@dataclass(frozen=True)
+class PodiumCaptain:
+    id: str | None = None
+    name: str | None = None
+    character_version: str | None = None
+
+
+NO_CAPTAIN = PodiumCaptain()
 
 
 def adjusted_drop(adjustment: ProgressAdjustmentDocument) -> AcceptedDrop:
@@ -145,7 +159,7 @@ class ScoringService:
         self._submissions = submissions
         # Manual progress (feature 114); None where no admin can add any (tests, tools).
         self._adjustments = adjustments
-        # Captains' characters on the podium (feature 125); None where no podium is shown.
+        # Characters and tiers on the podium (features 125, 127); None where no podium is shown.
         self._profiles = profiles
 
     async def own_team(self, event_id: str, user: CurrentUser) -> TeamScoreResponse:
@@ -422,11 +436,13 @@ class ScoringService:
         ranked = sorted(teams, key=lambda team: positions[str(team["_id"])][0])
         return [(team, scores[str(team["_id"])], *positions[str(team["_id"])]) for team in ranked]
 
-    async def podium(self, event_id: str, now: datetime | None = None) -> PodiumResponse:
+    async def podium(
+        self, event_id: str, now: datetime | None = None, *, preview: bool = False
+    ) -> PodiumResponse:
         """Top 3 of a finished event with their board, public during PODIUM_WINDOW (071, 125;
-        revises 005)."""
+        revises 005). `preview` is for administrators: any event past its draft (127)."""
         inputs = await self._inputs(event_id)
-        ended = podium_finished_at(inputs.event, now)
+        ended = podium_shown(inputs.event, now, preview=preview)
         assigned = await self._players.list_assigned(event_id)
         names: dict[str, list[str]] = {}
         for player in sorted(assigned, key=lambda item: item["display_name"].lower()):
@@ -438,9 +454,17 @@ class ScoringService:
         }
         ranked = [row for row in await self._ranked(inputs, event_id) if row[2] <= PODIUM_PLACES]
         podium_ids = {str(team["_id"]) for team, *_ in ranked}
-        characters = await self._character_versions(
-            {key: captain for key, captain in captains.items() if key in podium_ids}
+        profiles = await self._profiles_of(
+            [player for player in assigned if str(player["team_id"]) in podium_ids]
         )
+        podium_captains = {
+            key: PodiumCaptain(
+                id=str(captain["_id"]),
+                name=captain["display_name"],
+                character_version=character_version(profiles.get(str(captain["_id"]))),
+            )
+            for key, captain in captains.items()
+        }
         drops = await self._podium_drops(inputs, assigned, podium_ids)
         pending = await self._submissions.pending_counts(inputs.event["_id"])
         return PodiumResponse(
@@ -461,12 +485,11 @@ class ScoringService:
                     completed_tiles=score.completed_tiles,
                     completed_lines=len(score.completed_rows) + len(score.completed_columns),
                     members=names.get(str(team["_id"]), []),
-                    captain=(
-                        captains[str(team["_id"])]["display_name"]
-                        if str(team["_id"]) in captains
-                        else None
-                    ),
-                    character_version=characters.get(str(team["_id"])),
+                    captain=podium_captains.get(str(team["_id"]), NO_CAPTAIN).name,
+                    captain_id=podium_captains.get(str(team["_id"]), NO_CAPTAIN).id,
+                    character_version=podium_captains.get(
+                        str(team["_id"]), NO_CAPTAIN
+                    ).character_version,
                     tiles=[
                         podium_tile(result, drops.get((str(team["_id"]), tile_position), []))
                         for tile_position, result in sorted(score.tiles.items())
@@ -474,6 +497,9 @@ class ScoringService:
                 )
                 for team, score, position, tied in ranked
             ],
+            contributors=podium_contributors(
+                await self._contributions(inputs, assigned), podium_ids, profiles
+            ),
         )
 
     async def require_podium_team(
@@ -487,25 +513,29 @@ class ScoringService:
         if not any(str(row[0]["_id"]) == team_id and row[2] <= PODIUM_PLACES for row in ranked):
             raise NotFoundError("Team")
 
-    async def podium_captain(self, event_id: str, team_id: str, now: datetime | None = None) -> str:
-        """The user id of a team's captain while the podium is public (feature 125)."""
-        podium_finished_at(await self._require_event(event_id), now)
+    async def podium_player(
+        self,
+        event_id: str,
+        player_id: str,
+        now: datetime | None = None,
+        *,
+        preview: bool = False,
+    ) -> str:
+        """The user id of a player on a team while the podium shows (features 125, 127). Only
+        the podium's own answer gives the image version needed to see their character."""
+        podium_shown(await self._require_event(event_id), now, preview=preview)
         for player in await self._players.list_assigned(event_id):
-            if (
-                str(player["team_id"]) == team_id
-                and player.get("role") == ParticipantRole.CAPTAIN
-                and "user_id" in player
-            ):
+            if str(player["_id"]) == player_id and "user_id" in player:
                 return str(player["user_id"])
-        raise NotFoundError("Captain")
+        raise NotFoundError("Player")
 
-    async def _character_versions(self, captains: dict[str, PlayerDocument]) -> dict[str, str]:
-        """Team id -> its captain's character image version, for captains that have one."""
-        users = {key: player["user_id"] for key, player in captains.items() if "user_id" in player}
+    async def _profiles_of(self, players: list[PlayerDocument]) -> dict[str, ProfileDocument]:
+        """Player id -> their profile, for players with an account on the site."""
+        users = {str(player["_id"]): player["user_id"] for player in players if "user_id" in player}
         if self._profiles is None or not users:
             return {}
-        images = await self._profiles.characters(list(users.values()))
-        return {key: images[user]["version"] for key, user in users.items() if user in images}
+        profiles = await self._profiles.showcase(list(users.values()))
+        return {key: profiles[user] for key, user in users.items() if user in profiles}
 
     async def _podium_drops(
         self, inputs: ScoringInputs, assigned: list[PlayerDocument], team_ids: set[str]
@@ -752,6 +782,51 @@ def podium_finished_at(event: EventDocument, now: datetime | None = None) -> dat
     if ended is None or (now or datetime.now(UTC)) - ended.replace(tzinfo=UTC) > PODIUM_WINDOW:
         raise AppException(404, PODIUM_NOT_AVAILABLE)
     return ended
+
+
+def podium_shown(
+    event: EventDocument, now: datetime | None = None, *, preview: bool = False
+) -> datetime | None:
+    """When the event finished. Refused outside the public window or, in a preview, for drafts."""
+    if not preview:
+        return podium_finished_at(event, now)
+    if event["status"] not in VISIBLE_STATUSES:
+        raise AppException(409, PREVIEW_NOT_AVAILABLE)
+    return finished_at(event)
+
+
+def character_version(profile: ProfileDocument | None) -> str | None:
+    image = profile.get("character") if profile else None
+    return image["version"] if image else None
+
+
+def podium_contributors(
+    rows: list[PlayerContribution], team_ids: set[str], profiles: dict[str, ProfileDocument]
+) -> list[PodiumContributor]:
+    """The podium teams' players in the ranking's order (feature 127)."""
+    shown = [(row, row.team_id) for row in rows if row.team_id in team_ids]
+    totals: dict[str | None, float] = {}
+    for row, team_id in shown:
+        totals[team_id] = totals.get(team_id, 0) + row.contribution
+    contributors = []
+    for row, team_id in shown:
+        profile = profiles.get(row.player_id)
+        contributors.append(
+            PodiumContributor(
+                player_id=row.player_id,
+                display_name=row.display_name,
+                team_id=team_id or "",
+                contribution=row.contribution,
+                team_share=row.contribution / totals[team_id] if totals[team_id] else 0,
+                tier=(
+                    tier_info(profile.get("accounts", []), profile.get("tier_override")).tier
+                    if profile
+                    else None
+                ),
+                character_version=character_version(profile),
+            )
+        )
+    return contributors
 
 
 def podium_tile(result: TileResult, drops: list[PodiumDrop]) -> PodiumTile:

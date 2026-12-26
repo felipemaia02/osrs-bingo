@@ -9,7 +9,6 @@ import { AppShell } from '../../../components/common/AppShell'
 import { SegmentedControl } from '../../../components/ui/SegmentedControl'
 import { useIsDesktop } from '../../../hooks/useIsDesktop'
 import { useEvents } from '../../events/hooks/useEvents'
-import { TitledImagesPanel } from '../../infographics/components/TitledImagesPanel'
 import { TeamBoardModal } from '../components/TeamBoardModal'
 import { TeamStandings } from '../components/TeamStandings'
 import { TilesMatrix } from '../components/TilesMatrix'
@@ -229,16 +228,7 @@ export function RankingPage() {
                     {t('ranking.tiesNote')}
                   </span>
                 </div>
-                {ranking.data.teams.length > 0 && (
-                  <TilesMatrix key={ranking.data.event_id} ranking={ranking.data} />
-                )}
-                {/* Images for the end of bingo page (126): not for drafts. */}
-                {ranking.data.event_status !== 'draft' && (
-                  <TitledImagesPanel
-                    key={`images-${ranking.data.event_id}`}
-                    eventId={ranking.data.event_id}
-                  />
-                )}
+                {ranking.data.teams.length > 0 && <TilesMatrix ranking={ranking.data} />}
               </div>
               <Contributions key={ranking.data.event_id} ranking={ranking.data} />
             </div>

@@ -3,9 +3,9 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '../../../../components/ui/Button'
 import { LoadingImage } from '../../../../components/ui/LoadingImage'
 import type { Tile } from '../../../bingo/types'
-import { podiumInfographicUrl } from '../../../infographics/imageUrls'
 import type { TileInfographic } from '../../../infographics/types'
 import type { PodiumDrop, PodiumTeam } from '../../../scoring/types'
+import { useResultImages } from './imageSource'
 import { tileResult } from './results'
 
 function DropRow({ drop }: { drop: PodiumDrop }) {
@@ -57,10 +57,11 @@ export function TileTeamDetails({
   infographic: TileInfographic | undefined
 }) {
   const { t } = useTranslation()
+  const { imageUrl } = useResultImages(eventId)
   const [showDrops, setShowDrops] = useState(false)
   const [failed, setFailed] = useState(false)
   if (!infographic || failed) return <TeamDrops team={team} position={tile.position} />
-  const url = podiumInfographicUrl(eventId, infographic)
+  const url = imageUrl(infographic)
   return (
     <div className="flex flex-col gap-3">
       <a

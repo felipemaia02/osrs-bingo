@@ -6,9 +6,9 @@ import type { BingoEvent } from '../../events/types'
 import { useOwnTeamScore, usePodium } from '../../scoring/hooks/useScoring'
 import type { PodiumTeam } from '../../scoring/types'
 import { useOwnRegistration } from '../../teams/hooks/useTeams'
-import { FinishedBoard } from './finished/FinishedBoard'
-import { OtherImages } from './finished/OtherImages'
 import { PodiumStage } from './finished/PodiumStage'
+import { ResultTabs } from './finished/ResultTabs'
+import { PreviewContext } from './finished/imageSource'
 
 /** The viewer's own final result, when they played (071 FR-003). */
 function OwnResult({ event, podium }: { event: BingoEvent; podium: PodiumTeam[] }) {
@@ -34,12 +34,20 @@ function OwnResult({ event, podium }: { event: BingoEvent; podium: PodiumTeam[] 
   )
 }
 
-/** "Bingo finished": podium and board by team, for 7 days after the event ends (071, 125). */
-export function FinishedEventPodium({ event }: { event: BingoEvent }) {
+/** "Bingo finished": podium and results, for 7 days after the event ends (071, 125, 127).
+ * `preview` is the same page for administrators, at any other moment. */
+export function FinishedEventPodium({
+  event,
+  preview = false,
+}: {
+  event: BingoEvent
+  preview?: boolean
+}) {
   const { t } = useTranslation()
-  const podium = usePodium(event.id)
+  const podium = usePodium(event.id, preview)
   if (!podium.data || !podium.data.teams.length) return null
   const teams = podium.data.teams
+  const confirmed = podium.data.final && Boolean(podium.data.finished_at)
   return (
     <section
       aria-labelledby="home-podium"
@@ -58,14 +66,16 @@ export function FinishedEventPodium({ event }: { event: BingoEvent }) {
           </h2>
           <EventSchedule event={event} />
         </div>
-        <Badge tone={podium.data.final ? 'success' : 'gold'}>
-          {t(podium.data.final ? 'podium.final' : 'podium.provisional')}
+        <Badge tone={confirmed ? 'success' : 'gold'}>
+          {t(confirmed ? 'podium.final' : 'podium.provisional')}
         </Badge>
       </div>
-      <PodiumStage eventId={event.id} teams={teams} />
-      <OwnResult event={event} podium={teams} />
-      <FinishedBoard eventId={event.id} teams={teams} infographics={podium.data.infographics} />
-      <OtherImages eventId={event.id} images={podium.data.images} />
+      <PreviewContext.Provider value={preview}>
+        <PodiumStage eventId={event.id} teams={teams} />
+        {/* Personal to each visitor, so it has no preview. */}
+        {!preview && <OwnResult event={event} podium={teams} />}
+        <ResultTabs podium={podium.data} />
+      </PreviewContext.Provider>
     </section>
   )
 }

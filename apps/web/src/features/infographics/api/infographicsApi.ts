@@ -1,5 +1,11 @@
 import { apiClient } from '../../../lib/api'
-import type { EventInfographics, TileInfographic, TitledImage } from '../types'
+import type {
+  EventInfographics,
+  FixedImage,
+  FixedSlot,
+  TileInfographic,
+  TitledImage,
+} from '../types'
 
 const baseUrl = (eventId: string) => `/admin/events/${eventId}/infographics`
 const MULTIPART = { headers: { 'Content-Type': 'multipart/form-data' } }
@@ -21,25 +27,44 @@ export async function uploadTileInfographic(input: {
   return (await apiClient.post<TileInfographic>(url, form, MULTIPART)).data
 }
 
-export async function addTitledImage(input: {
+/** Adds or replaces the only image of a place of the page. */
+export async function uploadFixedImage(input: {
   eventId: string
-  title: string
+  slot: FixedSlot
   image: File
+}): Promise<FixedImage> {
+  const form = new FormData()
+  form.append('image', input.image)
+  const url = `${baseUrl(input.eventId)}/fixed/${input.slot}`
+  return (await apiClient.post<FixedImage>(url, form, MULTIPART)).data
+}
+
+/** Team id -> GP; null takes the team's amount off the page. */
+export async function saveGpMade(input: {
+  eventId: string
+  amounts: Record<string, number | null>
+}): Promise<EventInfographics> {
+  const url = `${baseUrl(input.eventId)}/gp`
+  return (await apiClient.put<EventInfographics>(url, { amounts: input.amounts })).data
+}
+
+/** Adds a stat, or changes the one with `id`; a change can keep its images. */
+export async function saveTitledImage(input: {
+  eventId: string
+  id: string | null
+  title: string
+  image: File | null
+  card: File | null
 }): Promise<TitledImage> {
   const form = new FormData()
   form.append('title', input.title)
-  form.append('image', input.image)
-  return (await apiClient.post<TitledImage>(`${baseUrl(input.eventId)}/images`, form, MULTIPART))
-    .data
-}
-
-export async function renameTitledImage(input: {
-  eventId: string
-  id: string
-  title: string
-}): Promise<TitledImage> {
-  const url = `${baseUrl(input.eventId)}/${input.id}`
-  return (await apiClient.patch<TitledImage>(url, { title: input.title })).data
+  if (input.image) form.append('image', input.image)
+  if (input.card) form.append('card', input.card)
+  const url = `${baseUrl(input.eventId)}/images`
+  const response = input.id
+    ? await apiClient.put<TitledImage>(`${url}/${input.id}`, form, MULTIPART)
+    : await apiClient.post<TitledImage>(url, form, MULTIPART)
+  return response.data
 }
 
 export async function reorderTitledImages(input: {

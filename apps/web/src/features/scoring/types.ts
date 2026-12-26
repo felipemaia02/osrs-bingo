@@ -1,6 +1,7 @@
-import type { TileInfographic, TitledImage } from '../infographics/types'
+import type { FixedImage, TeamGp, TileInfographic, TitledImage } from '../infographics/types'
 import type { Estimate } from '../cards/types'
 import type { EventStatus } from '../events/types'
+import type { ProgressionTier } from '../profiles/tier'
 
 export interface DropProgress {
   drop_key: string
@@ -132,9 +133,22 @@ export interface PodiumTeam {
   completed_lines: number
   members: string[]
   captain: string | null
+  captain_id: string | null
   /** The captain's character image; null without one. */
   character_version: string | null
   tiles: PodiumTile[]
+}
+
+/** A podium team's player with their contribution (feature 127). */
+export interface PodiumContributor {
+  player_id: string
+  display_name: string
+  team_id: string
+  contribution: number
+  /** Fraction of the team's contributions, from 0 to 1. */
+  team_share: number
+  tier: ProgressionTier | null
+  character_version: string | null
 }
 
 export interface Podium {
@@ -142,13 +156,18 @@ export interface Podium {
   event_name: string
   start_at: string
   end_at: string
-  finished_at: string
+  /** Null only in the preview of an event still running (feature 127). */
+  finished_at: string | null
   /** False while submissions still wait for review. */
   final: boolean
   teams: PodiumTeam[]
-  /** Uploaded images (feature 126). */
+  /** Best first (feature 127). */
+  contributors: PodiumContributor[]
+  /** Uploaded images (features 126, 127). */
   infographics: TileInfographic[]
+  fixed: FixedImage[]
   images: TitledImage[]
+  gp_made: TeamGp[]
 }
 
 /** Progress an admin added to a team's tile by hand (feature 114). */

@@ -1,4 +1,5 @@
 import CheckCircleOutlinedIcon from '@mui/icons-material/CheckCircleOutlined'
+import EmojiEventsOutlinedIcon from '@mui/icons-material/EmojiEventsOutlined'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import GridViewOutlinedIcon from '@mui/icons-material/GridViewOutlined'
 import LockOutlinedIcon from '@mui/icons-material/LockOutlined'
@@ -43,12 +44,33 @@ export function EventActions({
   const missing = (readiness.data?.items ?? []).filter((item) => item.required && !item.done)
   const blocked = missing.length > 0
 
+  const linkSize = mobile ? 'min-h-11 px-3.5 text-sm' : 'min-h-[34px] px-2.5 text-[13px]'
+  const link = (to: string, label: string, Icon: typeof GridViewOutlinedIcon) => (
+    <Link
+      to={to}
+      aria-label={named(label)}
+      className={`inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[3px] border border-rs-border bg-rs-surface text-rs-text hover:border-rs-border-strong ${linkSize} ${grow}`}
+    >
+      <Icon sx={ICON} aria-hidden="true" />
+      {t(label)}
+    </Link>
+  )
+  // The end of bingo page can be prepared before the event finishes (feature 127).
+  const endOfBingo = link(
+    `/admin/events/${event.id}/end-of-bingo`,
+    'events.actions.endOfBingo',
+    EmojiEventsOutlinedIcon,
+  )
+
   if (event.status === 'finished')
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs text-rs-muted">
-        <LockOutlinedIcon sx={{ fontSize: 16 }} aria-hidden="true" />
-        {t('events.readOnly')}
-      </span>
+      <div className={`flex flex-wrap items-center gap-3 ${mobile ? '' : 'justify-end'}`}>
+        <span className="inline-flex items-center gap-1.5 text-xs text-rs-muted">
+          <LockOutlinedIcon sx={{ fontSize: 16 }} aria-hidden="true" />
+          {t('events.readOnly')}
+        </span>
+        {endOfBingo}
+      </div>
     )
   const registrationLabel = event.registration_open
     ? 'events.actions.registrationOpen'
@@ -73,6 +95,7 @@ export function EventActions({
     return (
       <div className={`flex flex-wrap items-center gap-2 ${mobile ? '' : 'justify-end'}`}>
         {registration}
+        {endOfBingo}
         <Button
           size={size}
           className={grow}
@@ -94,7 +117,6 @@ export function EventActions({
         </Button>
       </div>
     )
-  const linkSize = mobile ? 'min-h-11 px-3.5 text-sm' : 'min-h-[34px] px-2.5 text-[13px]'
   return (
     <div className={`flex flex-wrap items-center gap-2 ${mobile ? '' : 'justify-end'}`}>
       {registration}
@@ -107,14 +129,11 @@ export function EventActions({
         <EditOutlinedIcon sx={ICON} aria-hidden="true" />
         {t('events.actions.edit')}
       </Button>
-      <Link
-        to={`/admin/boards?event=${encodeURIComponent(event.id)}`}
-        aria-label={named('events.actions.board')}
-        className={`inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-[3px] border border-rs-border bg-rs-surface text-rs-text hover:border-rs-border-strong ${linkSize} ${grow}`}
-      >
-        <GridViewOutlinedIcon sx={ICON} aria-hidden="true" />
-        {t('events.actions.board')}
-      </Link>
+      {link(
+        `/admin/boards?event=${encodeURIComponent(event.id)}`,
+        'events.actions.board',
+        GridViewOutlinedIcon,
+      )}
       <Button
         size={size}
         className={grow}

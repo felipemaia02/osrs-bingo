@@ -2,27 +2,20 @@ import ArrowDownwardOutlinedIcon from '@mui/icons-material/ArrowDownwardOutlined
 import ArrowUpwardOutlinedIcon from '@mui/icons-material/ArrowUpwardOutlined'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../../components/ui/Button'
-import { adminInfographicUrl } from '../imageUrls'
+import { adminInfographicUrl, statCard } from '../imageUrls'
 import type { TitledImage } from '../types'
 
-interface TitledImageListProps {
+interface StatListProps {
   eventId: string
   images: TitledImage[]
   busy: boolean
   onReorder: (ids: string[]) => void
-  onRename: (image: TitledImage) => void
+  onEdit: (image: TitledImage) => void
   onRemove: (image: TitledImage) => void
 }
 
-/** GP, top scorers and similar, in the order they show below the board. */
-export function TitledImageList({
-  eventId,
-  images,
-  busy,
-  onReorder,
-  onRename,
-  onRemove,
-}: TitledImageListProps) {
+/** The interesting stats, in the order their boxes show on the page. */
+export function StatList({ eventId, images, busy, onReorder, onEdit, onRemove }: StatListProps) {
   const { t } = useTranslation()
   const move = (index: number, step: 1 | -1) => {
     const ids = images.map((image) => image.id)
@@ -31,7 +24,7 @@ export function TitledImageList({
   }
   return (
     <ol
-      aria-label={t('infographics.images.title')}
+      aria-label={t('infographics.stats.title')}
       className="m-0 flex list-none flex-col gap-2 p-0"
     >
       {images.map((image, index) => (
@@ -39,11 +32,17 @@ export function TitledImageList({
           key={image.id}
           className="flex flex-wrap items-center gap-2 rounded border border-rs-border bg-rs-surface p-3 text-sm"
         >
+          <img
+            src={adminInfographicUrl(eventId, statCard(image))}
+            alt=""
+            loading="lazy"
+            className="size-10 shrink-0 object-contain"
+          />
           <strong className="min-w-0 flex-1 basis-40 break-words">{image.title}</strong>
           <Button
             size="icon"
             disabled={busy || index === 0}
-            aria-label={t('infographics.images.up', { name: image.title })}
+            aria-label={t('infographics.stats.up', { name: image.title })}
             onClick={() => move(index, -1)}
           >
             <ArrowUpwardOutlinedIcon fontSize="small" aria-hidden="true" />
@@ -51,7 +50,7 @@ export function TitledImageList({
           <Button
             size="icon"
             disabled={busy || index === images.length - 1}
-            aria-label={t('infographics.images.down', { name: image.title })}
+            aria-label={t('infographics.stats.down', { name: image.title })}
             onClick={() => move(index, 1)}
           >
             <ArrowDownwardOutlinedIcon fontSize="small" aria-hidden="true" />
@@ -67,10 +66,10 @@ export function TitledImageList({
           </a>
           <Button
             size="sm"
-            aria-label={t('infographics.images.renameOf', { name: image.title })}
-            onClick={() => onRename(image)}
+            aria-label={t('infographics.stats.editOf', { name: image.title })}
+            onClick={() => onEdit(image)}
           >
-            {t('infographics.images.rename')}
+            {t('infographics.stats.edit')}
           </Button>
           <Button
             size="sm"

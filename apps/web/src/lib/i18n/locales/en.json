@@ -201,7 +201,8 @@
       "activateShort": "Activate",
       "rules": "Rules",
       "registrationOpen": "Registrations: open",
-      "registrationClosed": "Registrations: closed"
+      "registrationClosed": "Registrations: closed",
+      "endOfBingo": "End of event"
     },
     "form": {
       "createTitle": "Create event",
@@ -1559,7 +1560,7 @@
     },
     "character": {
       "title": "Character image",
-      "description": "Shown on the end-of-bingo podium when you are a team's captain.",
+      "description": "Shown on the end of event page: on the podium when you are a team's captain, and next to your name in Point contributors.",
       "hint": "PNG or WebP, up to 5 MB. Best with a transparent background, full body and at least 600 px tall. Want your pet in it? Include it in the same image.",
       "file": "Character image file",
       "upload": "Upload image",
@@ -2002,9 +2003,10 @@
         "activated": "Event activated",
         "finished": "Event finished",
         "infographic_uploaded": "Infographic uploaded",
-        "infographic_renamed": "Infographic title changed",
+        "infographic_updated": "Infographic changed",
         "infographic_removed": "Infographic removed",
-        "infographics_reordered": "Infographics reordered"
+        "infographics_reordered": "Infographics reordered",
+        "gp_updated": "GP of the teams changed"
       },
       "registration": {
         "requested": "Join request",
@@ -2227,8 +2229,43 @@
       "showDrops": "Show drops",
       "hideDrops": "Hide drops"
     },
-    "images": "More results",
-    "fullSize": "Open full size"
+    "fullSize": "Open full size",
+    "tabs": {
+      "label": "Bingo results",
+      "board": "Board stats",
+      "gp": "GP made",
+      "contributors": "Point contributors",
+      "honourable": "Honourable drops",
+      "driest": "Driest moments",
+      "stats": "Interesting stats"
+    },
+    "gpHint": "Loot from the drops of the bingo.",
+    "honourableHint": "The rarest drops of the bingo.",
+    "driest": {
+      "team": "Team",
+      "individual": "Individual",
+      "teamHint": "The tiles that took far longer than they should have.",
+      "individualHint": "The players who waited longest for a drop."
+    },
+    "stats": {
+      "hint": "Click a box to see the full image."
+    },
+    "imageFailed": "This image couldn't be loaded.",
+    "contributors": {
+      "hint": "Each player's share of the points their team scored.",
+      "top": "Top contributor · {{team}}",
+      "allTeams": "All teams",
+      "allTypes": "All types",
+      "type": "Player type",
+      "search": "Find a player",
+      "count_one": "{{count}} player",
+      "count_other": "{{count}} players",
+      "contribution": "Contribution",
+      "points": "Points",
+      "share": "{{share}} of team",
+      "none": "No players match these filters.",
+      "note": "Contribution is a separate measure and doesn't add to the team score."
+    }
   },
   "dashboard": {
     "mapTitle": "Board map",
@@ -2320,33 +2357,70 @@
       "team": "Choose the team of this name",
       "duplicate": "Another file is for the same team and tile"
     },
-    "images": {
-      "title": "Other images of the end of bingo",
-      "description": "Shown to everyone below the board on the end of bingo page, in this order: GP, top scorers and similar.",
-      "add": "Add image",
-      "rename": "Change title",
-      "renameOf": "Change the title of {{name}}",
-      "name": "Title",
-      "file": "Image file",
-      "hint": "PNG, JPEG or WebP, up to 5 MB.",
-      "up": "Move {{name}} up",
-      "down": "Move {{name}} down"
-    },
     "errors": {
-      "tooMany": "This event already has 30 images. Remove one first.",
+      "tooMany": "This event already has 30 stats. Remove one first.",
       "outdated": "The images changed. Reload the page."
     },
-    "matrixHint": "The image icon holds the infographic of that team and tile for the end of bingo page.",
     "count": "{{done}}/{{total}} images",
-    "add": "Add infographic",
-    "addOf": "Add infographic: {{name}}",
-    "edit": "See or replace infographic",
-    "editOf": "See or replace infographic: {{name}}",
-    "imageOf": "Infographic: {{name}}",
+    "add": "Add image",
+    "addOf": "Add image: {{name}}",
+    "edit": "See or replace image",
+    "editOf": "See or replace image: {{name}}",
+    "imageOf": "Image: {{name}}",
     "unavailable": "The current image can't be shown.",
-    "file": "Infographic file",
+    "file": "Image file",
     "fileHint": "PNG, JPEG or WebP, up to 5 MB. Any file name.",
     "replaceHint": "A new image replaces the current one. PNG, JPEG or WebP, up to 5 MB.",
-    "saved": "Saved: {{name}}"
+    "saved": "Saved: {{name}}",
+    "stats": {
+      "description": "One box per stat on the page, in this order. Add as many as you want, up to 30.",
+      "add": "Add stat",
+      "edit": "Edit",
+      "editOf": "Edit {{name}}",
+      "title": "Interesting stats",
+      "name": "Title",
+      "hint": "PNG, JPEG or WebP, up to 5 MB.",
+      "up": "Move {{name}} up",
+      "down": "Move {{name}} down",
+      "card": "Card image",
+      "cardPurpose": "Small image in the box on the page, like an icon.",
+      "infographic": "Infographic",
+      "infographicPurpose": "The full image that opens when someone clicks the box."
+    }
+  },
+  "endOfBingo": {
+    "title": "End of event",
+    "description": "The images of the page everyone sees for 7 days after the event finishes. A tab without content stays out of it.",
+    "draft": "You can prepare this page once the event is active.",
+    "images_one": "{{count}} image",
+    "images_other": "{{count}} images",
+    "empty": "Empty",
+    "automatic": "Automatic",
+    "tiles": {
+      "title": "Tile infographics",
+      "description": "Each team's image on each tile, shown when someone clicks the tile. Send many at once, or one from its cell.",
+      "missing": "Teams and board cards are needed first."
+    },
+    "gp": "Each team's total and, if you want, one image with the details.",
+    "honourable": "One image with the rarest drops.",
+    "driest": "One image for teams and one for players. Sending just one is fine.",
+    "contributors": "Filled by the site from each player's contribution. Nothing to send.",
+    "preview": {
+      "open": "Preview",
+      "title": "Preview",
+      "hint": "Only administrators see this. The home page doesn’t change.",
+      "width": "Screen width",
+      "desktop": "Desktop",
+      "phone": "Phone",
+      "notFinal": "Preview, not the final result: the event is still running.",
+      "noTeams": "No teams to show yet."
+    },
+    "gpForm": {
+      "title": "GP of each team",
+      "hint": "Write it as 3.48B, 750M or the full number. Leave a team empty to keep it off the page.",
+      "invalid": "Write it as 3.48B, 750M or the full number.",
+      "saved": "GP saved.",
+      "filled": "Filled in"
+    }
   }
 }

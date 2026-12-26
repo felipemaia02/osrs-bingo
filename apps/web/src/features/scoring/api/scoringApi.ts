@@ -21,6 +21,11 @@ export async function fetchPodium(eventId: string): Promise<Podium> {
   return (await apiClient.get<Podium>(`/events/${eventId}/podium`)).data
 }
 
+/** The same answer for administrators, at any moment past the draft (feature 127). */
+export async function fetchPodiumPreview(eventId: string): Promise<Podium> {
+  return (await apiClient.get<Podium>(`/admin/events/${eventId}/podium`)).data
+}
+
 export async function fetchRanking(eventId: string): Promise<Ranking> {
   return (await apiClient.get<Ranking>(`/admin/events/${eventId}/ranking`)).data
 }

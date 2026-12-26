@@ -7,61 +7,56 @@ import { infographicErrorKey } from '../errors'
 import { useInfographicMutations } from '../hooks/useInfographics'
 import { adminInfographicUrl } from '../imageUrls'
 import { imageProblem } from '../matching'
-import type { TileInfographic } from '../types'
 import { FileDrop } from './FileDrop'
 
-interface TileInfographicModalProps {
+interface ImageModalProps {
   eventId: string
-  teamId: string
-  position: number
-  /** "Team · tile", also used in the messages. */
+  /** What the image is for, also used in the messages. */
   name: string
-  infographic: TileInfographic | undefined
+  image: { id: string; version: string } | undefined
+  send: (file: File) => Promise<unknown>
   onDone: (message: string) => void
   onClose: () => void
 }
 
-/** One team's infographic on one tile: see, send, replace or remove (126). Any file name fits. */
-export function TileInfographicModal({
-  eventId,
-  teamId,
-  position,
-  name,
-  infographic,
-  onDone,
-  onClose,
-}: TileInfographicModalProps) {
+/** The only image of one place: see, send, replace or remove (126, 127). Any file name fits. */
+export function ImageModal({ eventId, name, image, send, onDone, onClose }: ImageModalProps) {
   const { t } = useTranslation()
-  const { saveTile, remove } = useInfographicMutations(eventId)
+  const { remove } = useInfographicMutations(eventId)
   const [errorKey, setErrorKey] = useState<string | null>(null)
   const [confirming, setConfirming] = useState(false)
   const [broken, setBroken] = useState(false)
-  const busy = saveTile.isPending || remove.isPending
+  const [sending, setSending] = useState(false)
+  const busy = sending || remove.isPending
   const onError = (error: unknown) => setErrorKey(infographicErrorKey(error))
 
-  const send = ([image]: File[]) => {
-    const problem = imageProblem(image)
+  const pick = async ([file]: File[]) => {
+    const problem = imageProblem(file)
     setErrorKey(problem && `infographics.problems.${problem}`)
     if (problem) return
-    saveTile.mutate(
-      { eventId, teamId, position, image },
-      { onSuccess: () => onDone(t('infographics.saved', { name })), onError },
-    )
+    setSending(true)
+    try {
+      await send(file)
+      onDone(t('infographics.saved', { name }))
+    } catch (error) {
+      onError(error)
+      setSending(false)
+    }
   }
 
   return (
     <FormModal title={name} busy={busy} onClose={onClose}>
       <div className="flex flex-col gap-4">
-        {infographic && !broken && (
+        {image && !broken && (
           <a
-            href={adminInfographicUrl(eventId, infographic)}
+            href={adminInfographicUrl(eventId, image)}
             target="_blank"
             rel="noreferrer"
             title={t('podium.fullSize')}
             className="block min-h-40 rounded-[3px] bg-rs-inset"
           >
             <LoadingImage
-              src={adminInfographicUrl(eventId, infographic)}
+              src={adminInfographicUrl(eventId, image)}
               alt={t('infographics.imageOf', { name })}
               onFail={() => setBroken(true)}
               className="h-auto max-h-[50dvh] max-w-full object-contain"
@@ -71,9 +66,9 @@ export function TileInfographicModal({
         {broken && <p className="m-0 text-sm text-rs-muted">{t('infographics.unavailable')}</p>}
         <FileDrop
           label={t('infographics.file')}
-          hint={t(infographic ? 'infographics.replaceHint' : 'infographics.fileHint')}
+          hint={t(image ? 'infographics.replaceHint' : 'infographics.fileHint')}
           disabled={busy}
-          onFiles={send}
+          onFiles={(files) => void pick(files)}
         />
         {errorKey && (
           <p role="alert" className="m-0 text-sm text-rs-danger-text">
@@ -81,7 +76,7 @@ export function TileInfographicModal({
           </p>
         )}
         <div className="flex flex-wrap items-center justify-end gap-2">
-          {infographic &&
+          {image &&
             (confirming ? (
               <>
                 <span className="mr-auto text-sm">{t('infographics.confirmRemove.short')}</span>
@@ -93,7 +88,7 @@ export function TileInfographicModal({
                   disabled={busy}
                   onClick={() =>
                     remove.mutate(
-                      { eventId, id: infographic.id },
+                      { eventId, id: image.id },
                       { onSuccess: () => onDone(t('infographics.removed', { name })), onError },
                     )
                   }

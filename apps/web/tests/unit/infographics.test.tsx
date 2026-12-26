@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { Route, Routes } from 'react-router-dom'
 import { AxiosError, type AxiosResponse } from 'axios'
 import i18n from '../../src/lib/i18n'
 import { fetchAdminBoard } from '../../src/features/boards/api/boardsApi'
@@ -8,17 +9,22 @@ import type { EventBoard } from '../../src/features/boards/types'
 import { fetchEvents } from '../../src/features/events/api/eventsApi'
 import type { BingoEvent } from '../../src/features/events/types'
 import {
-  addTitledImage,
   fetchInfographics,
   removeInfographic,
   reorderTitledImages,
+  saveGpMade,
+  saveTitledImage,
+  uploadFixedImage,
   uploadTileInfographic,
 } from '../../src/features/infographics/api/infographicsApi'
+import { formatGp, parseGp } from '../../src/features/infographics/gp'
 import { useTileUpload } from '../../src/features/infographics/hooks/useTileUpload'
 import { planFiles, shortNames, suggestTeam } from '../../src/features/infographics/matching'
-import { fetchRanking, fetchTeamScore } from '../../src/features/scoring/api/scoringApi'
-import { RankingPage } from '../../src/features/scoring/pages/RankingPage'
-import type { Ranking, TeamScore } from '../../src/features/scoring/types'
+import { EndOfBingoPage } from '../../src/features/infographics/pages/EndOfBingoPage'
+import { EndOfBingoPreviewContent } from '../../src/features/infographics/pages/EndOfBingoPreviewContent'
+import { EndOfBingoPreviewPage } from '../../src/features/infographics/pages/EndOfBingoPreviewPage'
+import { fetchPodiumPreview, fetchRanking } from '../../src/features/scoring/api/scoringApi'
+import type { Podium, Ranking } from '../../src/features/scoring/types'
 import { renderApp } from '../render'
 
 const TEAMS = [
@@ -65,7 +71,24 @@ describe('Infographic file names (126)', () => {
   })
 })
 
-describe('Infographics on the ranking page (126)', () => {
+describe('GP amounts (127)', () => {
+  it('reads what players write and refuses what is not clear', () => {
+    for (const text of ['3.48B', '3,48b', '3480 M', '3480000000', '3,480,000,000', '3.480.000.000'])
+      expect(parseGp(text)).toBe(3_480_000_000)
+    expect(parseGp('0')).toBe(0)
+    for (const text of ['', '3.48', '-5M', 'lots', '1.2.3B', '99999999B'])
+      expect(parseGp(text)).toBeNull()
+  })
+
+  it('shortens without rounding up', () => {
+    expect(
+      [3_480_000_000, 999_999_999, 750_000_000, 12_500, 900].map((gp) => formatGp(gp, 'en')),
+    ).toEqual(['3.48B', '999.99M', '750M', '12.5K', '900'])
+    expect(formatGp(3_480_000_000, 'pt')).toBe('3,48B')
+  })
+})
+
+describe('End of event screen (127)', () => {
   const ranked = (team_id: string, team_name: string, position: number) => ({
     position,
     tied: false,
@@ -112,18 +135,34 @@ describe('Infographics on the ranking page (126)', () => {
       { id: 'e1', name: 'Summer Bingo', status: 'finished' } as BingoEvent,
     ])
     vi.mocked(fetchRanking).mockResolvedValue(RANKING)
-    vi.mocked(fetchTeamScore).mockResolvedValue({ tiles: [] } as unknown as TeamScore)
     vi.mocked(fetchAdminBoard).mockResolvedValue(BOARD)
     vi.mocked(fetchInfographics).mockResolvedValue({
       tiles: [{ id: 'i1', team_id: 't1', position: 1, version: 'v1' }],
+      fixed: [{ id: 'f1', slot: 'driest_team', version: 'v1' }],
       images: [
-        { id: 'a', title: 'GP', version: 'v1' },
-        { id: 'b', title: 'Top scorers', version: 'v1' },
+        { id: 'a', title: 'GP', version: 'v1', card_version: null },
+        { id: 'b', title: 'Top scorers', version: 'v1', card_version: 'c1' },
       ],
+      gp_made: [{ team_id: 't1', amount: 3_480_000_000 }],
     })
   })
 
-  const open = () => renderApp(<RankingPage />, '/admin/ranking')
+  const SCREEN = '/admin/events/e1/end-of-bingo'
+  const open = (route = SCREEN) =>
+    renderApp(
+      <Routes>
+        <Route path="/admin/events/:eventId/end-of-bingo" element={<EndOfBingoPage />} />
+        <Route
+          path="/admin/events/:eventId/end-of-bingo/preview"
+          element={<EndOfBingoPreviewPage />}
+        />
+        <Route
+          path="/admin/events/:eventId/end-of-bingo/preview/content"
+          element={<EndOfBingoPreviewContent />}
+        />
+      </Routes>,
+      route,
+    )
 
   it('checks the files, keeps going after a failure and retries only that one', async () => {
     vi.mocked(uploadTileInfographic).mockImplementation(async ({ position, teamId }) => {
@@ -198,16 +237,17 @@ describe('Infographics on the ranking page (126)', () => {
     vi.mocked(uploadTileInfographic).mockResolvedValue({} as never)
     open()
     const user = userEvent.setup()
-    const matrix = await screen.findByRole('region', { name: 'Tiles by team' })
-    expect(await within(matrix).findByText('1/2 images')).toBeInTheDocument()
+    const matrix = await screen.findByRole('region', { name: 'Tile infographics' })
+    expect(await within(matrix).findByText('1/4 images')).toBeInTheDocument()
+    expect(within(matrix).getByText('1/2 images')).toBeInTheDocument()
     expect(within(matrix).getByText('0/2 images')).toBeInTheDocument()
 
     await user.click(
-      within(matrix).getByRole('button', { name: 'Add infographic: Mack Daddies · 2. Nex' }),
+      within(matrix).getByRole('button', { name: 'Add image: Mack Daddies · 2. Nex' }),
     )
     const dialog = screen.getByRole('dialog', { name: 'Mack Daddies · 2. Nex' })
     expect(within(dialog).queryByRole('button', { name: 'Remove' })).toBeNull()
-    await user.upload(within(dialog).getByLabelText('Infographic file'), image('whatever.webp'))
+    await user.upload(within(dialog).getByLabelText('Image file'), image('whatever.webp'))
     expect(await screen.findByText('Saved: Mack Daddies · 2. Nex')).toBeInTheDocument()
     expect(vi.mocked(uploadTileInfographic).mock.calls[0][0]).toMatchObject({
       eventId: 'e1',
@@ -222,12 +262,12 @@ describe('Infographics on the ranking page (126)', () => {
     const user = userEvent.setup()
     await user.click(
       await screen.findByRole('button', {
-        name: 'See or replace infographic: Mack Daddies · 1. Barrows',
+        name: 'See or replace image: Mack Daddies · 1. Barrows',
       }),
     )
     const dialog = screen.getByRole('dialog')
     expect(
-      within(dialog).getByRole('img', { name: 'Infographic: Mack Daddies · 1. Barrows' }),
+      within(dialog).getByRole('img', { name: 'Image: Mack Daddies · 1. Barrows' }),
     ).toHaveAttribute('src', expect.stringContaining('/admin/events/e1/infographics/i1/image?v=v1'))
     await user.click(within(dialog).getByRole('button', { name: 'Remove' }))
     expect(removeInfographic).not.toHaveBeenCalled()
@@ -236,9 +276,19 @@ describe('Infographics on the ranking page (126)', () => {
     expect(await screen.findByText('Removed: Mack Daddies · 1. Barrows')).toBeInTheDocument()
   })
 
-  it('adds and orders the titled images', async () => {
-    vi.mocked(addTitledImage).mockResolvedValue({ id: 'c', title: 'Luck', version: 'v1' })
-    vi.mocked(reorderTitledImages).mockResolvedValue({ tiles: [], images: [] })
+  it('adds, orders and edits the interesting stats', async () => {
+    vi.mocked(saveTitledImage).mockResolvedValue({
+      id: 'c',
+      title: 'Luck',
+      version: 'v1',
+      card_version: 'c1',
+    })
+    vi.mocked(reorderTitledImages).mockResolvedValue({
+      tiles: [],
+      fixed: [],
+      images: [],
+      gp_made: [],
+    })
     open()
     const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: 'Move Top scorers up' }))
@@ -247,22 +297,166 @@ describe('Infographics on the ranking page (126)', () => {
       ids: ['b', 'a'],
     })
 
-    await user.click(screen.getByRole('button', { name: 'Add image' }))
-    const dialog = screen.getByRole('dialog')
+    await user.click(screen.getByRole('button', { name: 'Add stat' }))
+    let dialog = screen.getByRole('dialog')
     const save = within(dialog).getByRole('button', { name: 'Save' })
     await user.type(within(dialog).getByLabelText('Title'), ' Luck ')
     expect(save).toBeDisabled()
-    await user.upload(within(dialog).getByLabelText('Image file'), image('luck.webp'))
+    await user.upload(within(dialog).getByLabelText('Infographic'), image('luck.webp'))
+    expect(save).toBeDisabled()
+    await user.upload(within(dialog).getByLabelText('Card image'), image('icon.webp'))
     await user.click(save)
     expect(await screen.findByText('Saved: Luck')).toBeInTheDocument()
-    expect(vi.mocked(addTitledImage).mock.calls[0][0]).toMatchObject({ title: 'Luck' })
+    expect(vi.mocked(saveTitledImage).mock.calls[0][0]).toMatchObject({
+      id: null,
+      title: 'Luck',
+      image: expect.objectContaining({ name: 'luck.webp' }),
+      card: expect.objectContaining({ name: 'icon.webp' }),
+    })
+
+    await user.click(screen.getByRole('button', { name: 'Edit GP' }))
+    dialog = screen.getByRole('dialog')
+    await user.type(within(dialog).getByLabelText('Title'), ' made')
+    await user.click(within(dialog).getByRole('button', { name: 'Save' }))
+    expect(await screen.findByText('Saved: GP made')).toBeInTheDocument()
+    expect(vi.mocked(saveTitledImage).mock.calls[1][0]).toEqual({
+      eventId: 'e1',
+      id: 'a',
+      title: 'GP made',
+      image: null,
+      card: null,
+    })
   })
 
-  it('has no infographic controls for drafts', async () => {
+  it('says which sections have images and sends a fixed one', async () => {
+    vi.mocked(uploadFixedImage).mockResolvedValue({ id: 'x', slot: 'gp', version: 'v' })
+    open()
+    const user = userEvent.setup()
+    const driest = await screen.findByRole('region', { name: 'Driest moments' })
+    expect(await within(driest).findByText('1 image')).toBeInTheDocument()
+    expect(
+      within(driest).getByRole('button', {
+        name: 'Add image: Driest moments · Individual',
+      }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Honourable drops' })).toHaveTextContent('Empty')
+    const contributors = screen.getByRole('region', { name: 'Point contributors' })
+    expect(contributors).toHaveTextContent('Automatic')
+    expect(within(contributors).queryByRole('button')).toBeNull()
+
+    const gp = screen.getByRole('region', { name: 'GP made' })
+    await user.click(within(gp).getByRole('button', { name: /GP made/ }))
+    const dialog = screen.getByRole('dialog', { name: 'GP made' })
+    const input = within(dialog).getByLabelText('Image file')
+    vi.mocked(uploadFixedImage).mockRejectedValueOnce(new Error('Offline'))
+    await user.upload(input, image('gp.webp'))
+    expect(await within(dialog).findByRole('alert')).toBeInTheDocument()
+    await user.upload(input, image('gp.webp'))
+    expect(await screen.findByText('Saved: GP made')).toBeInTheDocument()
+    expect(vi.mocked(uploadFixedImage).mock.calls[1][0]).toMatchObject({
+      eventId: 'e1',
+      slot: 'gp',
+    })
+  })
+
+  it('types the GP of each team', async () => {
+    vi.mocked(saveGpMade).mockResolvedValue({} as never)
+    open()
+    const user = userEvent.setup()
+    const gp = await screen.findByRole('region', { name: 'GP made' })
+    expect(await within(gp).findByText('3.48B')).toBeInTheDocument()
+    expect(gp).toHaveTextContent('Filled in')
+
+    await user.click(within(gp).getByRole('button', { name: 'GP of each team' }))
+    const dialog = screen.getByRole('dialog', { name: 'GP of each team' })
+    const mack = within(dialog).getByLabelText('Mack Daddies')
+    const mines = within(dialog).getByLabelText('Landmines and the Chillers')
+    const save = within(dialog).getByRole('button', { name: 'Save' })
+    expect(mack).toHaveValue('3,480,000,000')
+    await user.type(mines, '3.02')
+    expect(mines).toBeInvalid()
+    expect(save).toBeDisabled()
+    await user.type(mines, 'B')
+    expect(mines).toHaveAccessibleDescription('= 3,020,000,000 gp')
+    await user.clear(mack)
+    await user.click(save)
+    expect(await screen.findByText('GP saved.')).toBeInTheDocument()
+    expect(vi.mocked(saveGpMade).mock.calls[0][0]).toEqual({
+      eventId: 'e1',
+      amounts: { t1: null, t2: 3_020_000_000 },
+    })
+  })
+
+  it('has nothing to prepare for drafts', async () => {
     vi.mocked(fetchRanking).mockResolvedValue({ ...RANKING, event_status: 'draft' })
     open()
-    expect(await screen.findByRole('region', { name: 'Tiles by team' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /infographic|Add image/i })).toBeNull()
+    expect(await screen.findByText(/once the event is active/)).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Preview' })).toBeNull()
     expect(fetchInfographics).not.toHaveBeenCalled()
+  })
+
+  it('previews the page in desktop and phone width', async () => {
+    open()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('link', { name: 'Preview' }))
+    const frame = screen.getByTitle('Preview')
+    expect(frame).toHaveAttribute('src', `${SCREEN}/preview/content`)
+    await user.click(screen.getByRole('button', { name: 'Phone' }))
+    expect(frame).toHaveClass('w-[390px]')
+  })
+
+  it("shows the page of a running bingo with the administrators' images", async () => {
+    vi.mocked(fetchPodiumPreview).mockResolvedValue({
+      event_id: 'e1',
+      event_name: 'Summer Bingo',
+      start_at: '2026-12-06T20:00:00Z',
+      end_at: '2026-12-27T20:00:00Z',
+      finished_at: null,
+      final: true,
+      teams: [
+        {
+          position: 1,
+          tied: false,
+          team_id: 't1',
+          team_name: 'Mack Daddies',
+          team_color: null,
+          total: 10,
+          completed_tiles: 1,
+          completed_lines: 0,
+          members: [],
+          captain: 'Mack',
+          captain_id: 'p1',
+          character_version: 'c1',
+          tiles: [],
+        },
+      ],
+      contributors: [],
+      infographics: [],
+      fixed: [{ id: 'f1', slot: 'gp', version: 'v1' }],
+      images: [],
+      gp_made: [],
+    } as Podium)
+    vi.mocked(fetchEvents).mockResolvedValue([
+      {
+        id: 'e1',
+        name: 'Summer Bingo',
+        status: 'active',
+        start_at: '2026-12-06T20:00:00Z',
+        end_at: '2026-12-27T20:00:00Z',
+      } as BingoEvent,
+    ])
+    open(`${SCREEN}/preview/content`)
+
+    expect(await screen.findByText(/Preview, not the final result/)).toBeInTheDocument()
+    expect(screen.queryByText('Final results')).toBeNull()
+    expect(screen.getByRole('img', { name: 'Mack, captain of Mack Daddies' })).toHaveAttribute(
+      'src',
+      expect.stringContaining('/admin/events/e1/podium/players/p1/character?v=c1'),
+    )
+    await userEvent.setup().click(screen.getByRole('tab', { name: 'GP made' }))
+    expect(screen.getByRole('img', { name: 'GP made' })).toHaveAttribute(
+      'src',
+      expect.stringContaining('/admin/events/e1/infographics/f1/image?v=v1'),
+    )
   })
 })

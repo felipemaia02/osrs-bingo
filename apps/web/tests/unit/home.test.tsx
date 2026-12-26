@@ -318,6 +318,7 @@ describe('Finished event podium (071)', () => {
     completed_lines: 3 - position,
     members: [`${name} player`],
     captain: `${name} captain`,
+    captain_id: `${name.toLowerCase()}-cap`,
     character_version: position === 1 ? 'v1' : null,
     tiles: [
       {
@@ -368,9 +369,21 @@ describe('Finished event podium (071)', () => {
     finished_at: FINISHED.finished_at!,
     final: true,
     teams: [team(1, 'Saradomin', 320), team(2, 'Zamorak', 250), team(3, 'Guthix', 90)],
+    contributors: [],
     infographics: [],
+    fixed: [],
     images: [],
+    gp_made: [],
   }
+  const contributor = (name: string, team_id: string, contribution: number) => ({
+    player_id: name,
+    display_name: name,
+    team_id,
+    contribution,
+    team_share: contribution / 100,
+    tier: contribution > 20 ? ('end' as const) : null,
+    character_version: contribution > 20 ? 'c1' : null,
+  })
 
   beforeEach(() => {
     vi.mocked(fetchPublicBoard).mockResolvedValue(BOARD)
@@ -404,7 +417,7 @@ describe('Finished event podium (071)', () => {
     })
     expect(image).toHaveAttribute(
       'src',
-      expect.stringContaining('/events/done-1/podium/saradomin/character?v=v1'),
+      expect.stringContaining('/events/done-1/podium/players/saradomin-cap/character?v=v1'),
     )
     expect(screen.queryByRole('img', { name: /captain of Zamorak/ })).toBeNull()
     fireEvent.error(image)
@@ -450,16 +463,10 @@ describe('Finished event podium (071)', () => {
     vi.mocked(fetchPodium).mockResolvedValue({
       ...PODIUM,
       infographics: [{ id: 'i1', team_id: 'saradomin', position: 1, version: 'v9' }],
-      images: [{ id: 'i2', title: 'Top scorers', version: 'v3' }],
     })
     renderApp(<HomePage />, '/')
     const user = userEvent.setup()
 
-    const images = await screen.findByRole('region', { name: 'More results' })
-    expect(within(images).getByRole('link', { name: 'Top scorers' })).toHaveAttribute(
-      'href',
-      expect.stringContaining('/events/done-1/podium/infographics/i2?v=v3'),
-    )
     expect(await screen.findByRole('button', { name: /^Nex/ })).not.toHaveAccessibleName(
       /infographic/,
     )
@@ -490,7 +497,133 @@ describe('Finished event podium (071)', () => {
     fireEvent.error(screen.getByRole('img', { name: /Infographic of/ }))
     expect(screen.getByRole('list', { name: /Drops of Saradomin/ })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Show drops' })).toBeNull()
-    expect(screen.queryByText('More results')).toBeNull()
+    expect(screen.queryByRole('tablist')).toBeNull()
+  })
+
+  it('shows a tab for each result that has content (127)', async () => {
+    vi.mocked(fetchPodium).mockResolvedValue({
+      ...PODIUM,
+      contributors: [contributor('Hal', 'saradomin', 40)],
+      fixed: [
+        { id: 'f1', slot: 'gp', version: 'v1' },
+        { id: 'f2', slot: 'driest_individual', version: 'v2' },
+      ],
+      images: [
+        { id: 'i2', title: 'Most EHB', version: 'v3', card_version: 'c3' },
+        { id: 'i3', title: 'Luck', version: 'v4', card_version: null },
+      ],
+    })
+    renderApp(<HomePage />, '/')
+    const user = userEvent.setup()
+
+    const tabs = await screen.findAllByRole('tab')
+    expect(tabs.map((tab) => tab.textContent)).toEqual([
+      'Board stats',
+      'GP made',
+      'Point contributors',
+      'Driest moments',
+      'Interesting stats',
+    ])
+    expect(await screen.findByRole('button', { name: /^Barrows/ })).toBeInTheDocument()
+
+    await user.click(tabs[0])
+    await user.keyboard('{ArrowRight}')
+    expect(tabs[1]).toHaveFocus()
+    const gp = screen.getByRole('img', { name: 'GP made' })
+    expect(gp).toHaveAttribute(
+      'src',
+      expect.stringContaining('/events/done-1/podium/infographics/f1?v=v1'),
+    )
+    expect(screen.queryByRole('button', { name: /^Barrows/ })).toBeNull()
+    fireEvent.error(gp)
+    expect(screen.getByText("This image couldn't be loaded.")).toBeInTheDocument()
+
+    await user.click(tabs[3])
+    expect(screen.getByRole('img', { name: 'Driest moments: Individual' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Team' })).toBeNull()
+
+    await user.click(tabs[4])
+    const box = screen.getByRole('button', { name: 'Most EHB' })
+    expect(box.querySelector('img')?.src).toContain('/i2?v=c3')
+    expect(screen.getByRole('button', { name: 'Luck' }).querySelector('img')?.src).toContain(
+      '/i3?v=v4',
+    )
+    await user.click(box)
+    expect(
+      within(screen.getByRole('dialog', { name: 'Most EHB' })).getByRole('img', {
+        name: 'Most EHB',
+      }),
+    ).toHaveAttribute('src', expect.stringContaining('/podium/infographics/i2?v=v3'))
+  })
+
+  it("shows each team's GP, with or without an image (127)", async () => {
+    vi.mocked(fetchPodium).mockResolvedValue({
+      ...PODIUM,
+      gp_made: [
+        { team_id: 'zamorak', amount: 3_489_900_000 },
+        { team_id: 'saradomin', amount: 750_000_000 },
+      ],
+    })
+    renderApp(<HomePage />, '/')
+    await userEvent.setup().click(await screen.findByRole('tab', { name: 'GP made' }))
+    const cards = within(screen.getByRole('tabpanel')).getAllByRole('listitem')
+    expect(cards.map((card) => card.textContent)).toEqual(['Zamorak3.48B', 'Saradomin750M'])
+    expect(screen.queryByRole('img', { name: 'GP made' })).toBeNull()
+  })
+
+  it('chooses between the driest teams and players when both were sent (127)', async () => {
+    vi.mocked(fetchPodium).mockResolvedValue({
+      ...PODIUM,
+      fixed: [
+        { id: 'f1', slot: 'driest_team', version: 'v1' },
+        { id: 'f2', slot: 'driest_individual', version: 'v2' },
+      ],
+    })
+    renderApp(<HomePage />, '/')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('tab', { name: 'Driest moments' }))
+    expect(screen.getByRole('img', { name: 'Driest moments: Team' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Individual' }))
+    expect(screen.getByRole('img', { name: 'Driest moments: Individual' })).toBeInTheDocument()
+  })
+
+  it('lists and filters the point contributors (127)', async () => {
+    vi.mocked(fetchPodium).mockResolvedValue({
+      ...PODIUM,
+      contributors: [
+        contributor('Holy Hal', 'saradomin', 62.5),
+        contributor('Tumékén', 'zamorak', 30),
+        contributor('Zero Zed', 'saradomin', 0),
+      ],
+    })
+    renderApp(<HomePage />, '/')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('tab', { name: 'Point contributors' }))
+
+    const panel = screen.getByRole('tabpanel')
+    const names = () =>
+      within(panel)
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => within(row).getAllByRole('cell')[1].textContent)
+    expect(panel).toHaveTextContent('Top contributor · SaradominHoly Hal62.5 pts')
+    expect(panel).not.toHaveTextContent('Top contributor · Guthix')
+    expect(names()).toEqual(['Holy HalSaradomin', 'TumékénZamorak', '?Zero ZedSaradomin'])
+    expect(within(panel).getAllByRole('row')[1]).toHaveTextContent('End game62.562.5% of team')
+    expect(panel.querySelector('td img')).toHaveAttribute(
+      'src',
+      expect.stringContaining('/events/done-1/podium/players/Holy Hal/character?v=c1'),
+    )
+
+    await user.click(within(panel).getByRole('button', { name: 'Saradomin' }))
+    expect(names()).toEqual(['Holy HalSaradomin', '?Zero ZedSaradomin'])
+    await user.click(within(panel).getByRole('button', { name: 'End game' }))
+    expect(within(panel).getByRole('status')).toHaveTextContent('1 player')
+    await user.click(within(panel).getByRole('button', { name: 'All teams' }))
+    await user.type(within(panel).getByLabelText('Find a player'), 'tumeken')
+    expect(names()).toEqual(['TumékénZamorak'])
+    await user.type(within(panel).getByLabelText('Find a player'), 'x')
+    expect(panel).toHaveTextContent('No players match these filters.')
   })
 
   it('leaves only the live event beside the result, and the usual home without one (125)', async () => {

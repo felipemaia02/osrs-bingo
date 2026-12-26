@@ -5,9 +5,9 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.modules.boards.schemas import BonusScoring
 from app.modules.events.schemas import EventStatus
-from app.modules.infographics.schemas import TileInfographic, TitledImage
+from app.modules.infographics.schemas import FixedImage, TeamGp, TileInfographic, TitledImage
 from app.modules.players.schemas import ParticipantRole
-from app.modules.profiles.schemas import Activity
+from app.modules.profiles.schemas import Activity, ProgressionTier
 from app.modules.scoring.estimates import Estimate
 
 
@@ -125,9 +125,23 @@ class PodiumTeam(BaseModel):
     completed_lines: int
     members: list[str]
     captain: str | None
+    captain_id: str | None
     # The captain's character image; None without one.
     character_version: str | None
     tiles: list[PodiumTile]
+
+
+class PodiumContributor(BaseModel):
+    """A podium team's player with their individual contribution (feature 127)."""
+
+    player_id: str
+    display_name: str
+    team_id: str
+    contribution: float
+    # Fraction of what the whole team's players contributed, from 0 to 1.
+    team_share: float
+    tier: ProgressionTier | None
+    character_version: str | None
 
 
 class PodiumResponse(BaseModel):
@@ -137,13 +151,18 @@ class PodiumResponse(BaseModel):
     event_name: str
     start_at: datetime
     end_at: datetime
-    finished_at: datetime
+    # None only in an administrator's preview of an event still running (127).
+    finished_at: datetime | None
     # False while submissions still wait for review (071 FR-004).
     final: bool
     teams: list[PodiumTeam]
-    # Uploaded images (feature 126); empty when there are none.
+    # Best first (feature 127).
+    contributors: list[PodiumContributor]
+    # Uploaded images (features 126, 127); empty when there are none.
     infographics: list[TileInfographic] = []
+    fixed: list[FixedImage] = []
     images: list[TitledImage] = []
+    gp_made: list[TeamGp] = []
 
 
 class PlayerContribution(BaseModel):

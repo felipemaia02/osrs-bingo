@@ -99,13 +99,25 @@ async def test_the_podium_character_is_public_only_with_its_version(
     client: AsyncClient, services: dict[str, AsyncMock]
 ) -> None:
     services["auth"].current_user.side_effect = AppException(401, "Log in")
-    services["scoring"].podium_captain.return_value = OTHER_ID
+    services["scoring"].podium_player.return_value = OTHER_ID
 
-    shown = await client.get("/events/e1/podium/t1/character", params={"v": "abc"})
+    shown = await client.get("/events/e1/podium/players/p1/character", params={"v": "abc"})
     assert shown.content == PNG
     services["characters"].image.assert_awaited_once_with(OTHER_ID, "abc")
-    assert (await client.get("/events/e1/podium/t1/character")).status_code == 422
+    assert (await client.get("/events/e1/podium/players/p1/character")).status_code == 422
 
-    services["scoring"].podium_captain.side_effect = NotFoundError("Captain")
-    hidden = await client.get("/events/e1/podium/t1/character", params={"v": "abc"})
+    services["scoring"].podium_player.side_effect = NotFoundError("Player")
+    hidden = await client.get("/events/e1/podium/players/p1/character", params={"v": "abc"})
     assert hidden.status_code == 404
+
+
+async def test_only_admins_see_a_character_in_the_preview(
+    client: AsyncClient, services: dict[str, AsyncMock]
+) -> None:
+    services["scoring"].podium_player.return_value = OTHER_ID
+    path = "/admin/events/e1/podium/players/p1/character"
+    assert (await client.get(path, params={"v": "abc"})).status_code == 403
+
+    services["auth"].current_user.return_value = user(is_admin=True)
+    assert (await client.get(path, params={"v": "abc"})).content == PNG
+    services["scoring"].podium_player.assert_awaited_once_with("e1", "p1", preview=True)

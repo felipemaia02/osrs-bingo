@@ -109,7 +109,7 @@ def deps() -> dict[str, Any]:
     adjustments = AsyncMock(spec=AdjustmentRepository)
     adjustments.active.return_value = []
     profiles = AsyncMock(spec=ProfileRepository)
-    profiles.characters.return_value = {}
+    profiles.showcase.return_value = {}
     service = ScoringService(events, boards, teams, players, submissions, adjustments, profiles)
     return {
         "service": service,
@@ -389,7 +389,9 @@ async def test_podium_teams_show_their_captains_character_and_bingos(
         captain(HAL, SA, "Holy Hal", hal_user),
         captain(PETE, ZA, "Prayer Pete", pete_user),
     ]
-    deps["profiles"].characters.return_value = {hal_user: {"version": "v1"}}
+    deps["profiles"].showcase.return_value = {
+        hal_user: {"_id": hal_user, "accounts": [], "character": {"version": "v1"}}
+    }
     deps["service"]._submissions.pending_counts.return_value = {}
 
     podium = await deps["service"].podium(str(EVENT_ID))
@@ -453,22 +455,88 @@ async def test_podium_leaves_out_the_fourth_place(deps: dict[str, Any]) -> None:
     assert len(podium.teams) == 3 and "Armadyl" not in podium.model_dump_json()
 
 
-async def test_podium_captain_only_while_the_podium_is_public(deps: dict[str, Any]) -> None:
+async def test_a_podium_player_is_found_only_while_the_podium_shows(deps: dict[str, Any]) -> None:
     user_id = ObjectId()
     deps["players"].list_assigned.return_value = [captain(HAL, SA, "Holy Hal", user_id)]
     service = deps["service"]
     with pytest.raises(AppException) as active:
-        await service.podium_captain(str(EVENT_ID), str(SA))
+        await service.podium_player(str(EVENT_ID), str(HAL))
     assert active.value.status_code == 404
+    assert await service.podium_player(str(EVENT_ID), str(HAL), preview=True) == str(user_id)
 
     finished(deps, 2)
-    assert await service.podium_captain(str(EVENT_ID), str(SA)) == str(user_id)
+    assert await service.podium_player(str(EVENT_ID), str(HAL)) == str(user_id)
     with pytest.raises(NotFoundError):
-        await service.podium_captain(str(EVENT_ID), str(ZA))
+        await service.podium_player(str(EVENT_ID), str(PETE))
 
     finished(deps, 8)
     with pytest.raises(AppException):
-        await service.podium_captain(str(EVENT_ID), str(SA))
+        await service.podium_player(str(EVENT_ID), str(HAL))
+
+
+async def test_contributors_match_the_ranking_and_leave_out_other_teams(
+    deps: dict[str, Any],
+) -> None:
+    finished(deps, 2)
+    service = deps["service"]
+    service._submissions.pending_counts.return_value = {}
+    armadyl, zero = ObjectId(), ObjectId()
+    user = ObjectId()
+    service._teams.list.return_value = [
+        *service._teams.list.return_value,
+        {"_id": armadyl, "name": "Armadyl", "color": None},
+    ]
+    service._submissions.accepted_drops.return_value = [
+        *(accepted(SA, HAL, position, 2) for position in (1, 2, 3)),
+        accepted(SA, zero, 4, 2),
+        *(accepted(ZA, PETE, position, 2) for position in (1, 2)),
+        accepted(GU, GONE, 5, 2),
+    ]
+    fourth = player(ObjectId(), armadyl, "Fourth Fay")
+    deps["players"].list_assigned.return_value = [
+        {**player(HAL, SA, "Holy Hal"), "user_id": user},
+        player(zero, SA, "Second Sue"),
+        player(ObjectId(), SA, "Zero Zed"),
+        player(PETE, ZA, "Prayer Pete"),
+        fourth,
+    ]
+    deps["profiles"].showcase.return_value = {
+        user: {
+            "_id": user,
+            "accounts": [{"is_main": True, "wom_status": "tracked", "total_level": 2250}],
+            "character": {"version": "v7"},
+        }
+    }
+
+    podium = await service.podium(str(EVENT_ID))
+    ranking = await service.ranking(str(EVENT_ID))
+
+    shown = {row.player_id: row for row in podium.contributors}
+    assert str(fourth["_id"]) not in shown and str(GONE) not in shown
+    in_ranking = [(row.player_id, row.contribution) for row in ranking.players]
+    assert [(row.player_id, row.contribution) for row in podium.contributors] == [
+        row for row in in_ranking if row[0] in shown
+    ]
+    hal = shown[str(HAL)]
+    assert (hal.tier, hal.character_version, hal.team_share) == ("end", "v7", 0.75)
+    names = {row.display_name: row for row in podium.contributors}
+    assert names["Zero Zed"].contribution == 0 and names["Zero Zed"].tier is None
+    assert str(user) not in podium.model_dump_json()
+
+
+async def test_the_preview_works_before_and_after_the_public_window(deps: dict[str, Any]) -> None:
+    service = deps["service"]
+    service._submissions.pending_counts.return_value = {}
+    running = await service.podium(str(EVENT_ID), preview=True)
+    assert running.finished_at is None and len(running.teams) == 3
+
+    finished(deps, 30)
+    assert (await service.podium(str(EVENT_ID), preview=True)).finished_at is not None
+
+    deps["events"].get.return_value = {**deps["events"].get.return_value, "status": "draft"}
+    with pytest.raises(AppException) as draft:
+        await service.podium(str(EVENT_ID), preview=True)
+    assert draft.value.status_code == 409
 
 
 def with_per_drop_bonus_card(document: dict[str, Any], cap: int) -> dict[str, Any]:

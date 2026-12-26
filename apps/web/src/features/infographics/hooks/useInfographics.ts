@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  addTitledImage,
   fetchInfographics,
   removeInfographic,
-  renameTitledImage,
   reorderTitledImages,
+  saveGpMade,
+  saveTitledImage,
+  uploadFixedImage,
   uploadTileInfographic,
 } from '../api/infographicsApi'
 
@@ -32,8 +33,9 @@ export function useInfographicMutations(eventId: string) {
   const onSuccess = useRefreshInfographics(eventId)
   return {
     saveTile: useMutation({ mutationFn: uploadTileInfographic, onSuccess }),
-    add: useMutation({ mutationFn: addTitledImage, onSuccess }),
-    rename: useMutation({ mutationFn: renameTitledImage, onSuccess }),
+    saveFixed: useMutation({ mutationFn: uploadFixedImage, onSuccess }),
+    saveGp: useMutation({ mutationFn: saveGpMade, onSuccess }),
+    saveStat: useMutation({ mutationFn: saveTitledImage, onSuccess }),
     reorder: useMutation({ mutationFn: reorderTitledImages, onSuccess }),
     remove: useMutation({ mutationFn: removeInfographic, onSuccess }),
   }

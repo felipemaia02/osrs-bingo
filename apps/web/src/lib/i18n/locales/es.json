@@ -201,7 +201,8 @@
       "activateShort": "Activar",
       "rules": "Reglas",
       "registrationOpen": "Inscripciones: abiertas",
-      "registrationClosed": "Inscripciones: cerradas"
+      "registrationClosed": "Inscripciones: cerradas",
+      "endOfBingo": "Fin del evento"
     },
     "form": {
       "createTitle": "Crear evento",
@@ -1557,7 +1558,7 @@
     },
     "character": {
       "title": "Imagen del personaje",
-      "description": "Aparece en el podio del final del bingo cuando eres capitán de un equipo.",
+      "description": "Aparece en la página de fin del evento: en el podio cuando eres capitán de un equipo, y junto a tu nombre en Quién aportó más.",
       "hint": "PNG o WebP, hasta 5 MB. Mejor con fondo transparente, cuerpo entero y al menos 600 px de alto. ¿Quieres a tu mascota? Inclúyela en la misma imagen.",
       "file": "Archivo de la imagen del personaje",
       "upload": "Subir imagen",
@@ -2000,9 +2001,10 @@
         "activated": "Evento activado",
         "finished": "Evento terminado",
         "infographic_uploaded": "Infografía subida",
-        "infographic_renamed": "Título de infografía cambiado",
+        "infographic_updated": "Infografía cambiada",
         "infographic_removed": "Infografía quitada",
-        "infographics_reordered": "Infografías reordenadas"
+        "infographics_reordered": "Infografías reordenadas",
+        "gp_updated": "GP de los equipos cambiado"
       },
       "registration": {
         "requested": "Solicitud de inscripción",
@@ -2225,8 +2227,43 @@
       "showDrops": "Ver drops",
       "hideDrops": "Ocultar drops"
     },
-    "images": "Más resultados",
-    "fullSize": "Abrir a tamaño completo"
+    "fullSize": "Abrir a tamaño completo",
+    "tabs": {
+      "label": "Resultados del bingo",
+      "board": "Tablero",
+      "gp": "GP conseguido",
+      "contributors": "Quién aportó más",
+      "honourable": "Drops de honor",
+      "driest": "Mayores sequías",
+      "stats": "Datos interesantes"
+    },
+    "gpHint": "El valor de los drops del bingo.",
+    "honourableHint": "Los drops más raros del bingo.",
+    "driest": {
+      "team": "Equipo",
+      "individual": "Individual",
+      "teamHint": "Las casillas que tardaron mucho más de lo normal.",
+      "individualHint": "Los jugadores que más esperaron un drop."
+    },
+    "stats": {
+      "hint": "Haz clic en una caja para ver la imagen completa."
+    },
+    "imageFailed": "No se pudo cargar esta imagen.",
+    "contributors": {
+      "hint": "La parte de cada jugador en los puntos de su equipo.",
+      "top": "Quien aportó más · {{team}}",
+      "allTeams": "Todos los equipos",
+      "allTypes": "Todos los tipos",
+      "type": "Tipo de jugador",
+      "search": "Buscar jugador",
+      "count_one": "{{count}} jugador",
+      "count_other": "{{count}} jugadores",
+      "contribution": "Contribución",
+      "points": "Puntos",
+      "share": "{{share}} del equipo",
+      "none": "Ningún jugador con esos filtros.",
+      "note": "La contribución es una medida aparte y no suma a la puntuación del equipo."
+    }
   },
   "dashboard": {
     "mapTitle": "Mapa del tablero",
@@ -2318,33 +2355,70 @@
       "team": "Elige el equipo de este nombre",
       "duplicate": "Otro archivo es del mismo equipo y casilla"
     },
-    "images": {
-      "title": "Otras imágenes del fin de bingo",
-      "description": "Se muestran a todos debajo del tablero en la página de fin de bingo, en este orden: GP, máximos anotadores y similares.",
-      "add": "Añadir imagen",
-      "rename": "Cambiar título",
-      "renameOf": "Cambiar el título de {{name}}",
-      "name": "Título",
-      "file": "Archivo de la imagen",
-      "hint": "PNG, JPEG o WebP, hasta 5 MB.",
-      "up": "Subir {{name}}",
-      "down": "Bajar {{name}}"
-    },
     "errors": {
-      "tooMany": "Este evento ya tiene 30 imágenes. Quita una primero.",
+      "tooMany": "Este evento ya tiene 30 datos. Quita uno primero.",
       "outdated": "Las imágenes cambiaron. Recarga la página."
     },
-    "matrixHint": "El icono de imagen guarda la infografía de ese equipo y casilla para la página de fin de bingo.",
     "count": "{{done}}/{{total}} imágenes",
-    "add": "Añadir infografía",
-    "addOf": "Añadir infografía: {{name}}",
-    "edit": "Ver o cambiar infografía",
-    "editOf": "Ver o cambiar infografía: {{name}}",
-    "imageOf": "Infografía: {{name}}",
+    "add": "Añadir imagen",
+    "addOf": "Añadir imagen: {{name}}",
+    "edit": "Ver o cambiar imagen",
+    "editOf": "Ver o cambiar imagen: {{name}}",
+    "imageOf": "Imagen: {{name}}",
     "unavailable": "No se puede mostrar la imagen actual.",
-    "file": "Archivo de la infografía",
+    "file": "Archivo de la imagen",
     "fileHint": "PNG, JPEG o WebP, hasta 5 MB. Cualquier nombre de archivo.",
     "replaceHint": "Una imagen nueva reemplaza la actual. PNG, JPEG o WebP, hasta 5 MB.",
-    "saved": "Guardada: {{name}}"
+    "saved": "Guardada: {{name}}",
+    "stats": {
+      "description": "Una caja por dato en la página, en este orden. Añade los que quieras, hasta 30.",
+      "add": "Añadir dato",
+      "edit": "Editar",
+      "editOf": "Editar {{name}}",
+      "title": "Datos interesantes",
+      "name": "Título",
+      "hint": "PNG, JPEG o WebP, hasta 5 MB.",
+      "up": "Subir {{name}}",
+      "down": "Bajar {{name}}",
+      "card": "Imagen de la tarjeta",
+      "cardPurpose": "Imagen pequeña en la caja de la página, como un icono.",
+      "infographic": "Infografía",
+      "infographicPurpose": "La imagen completa que se abre al hacer clic en la caja."
+    }
+  },
+  "endOfBingo": {
+    "title": "Fin del evento",
+    "description": "Las imágenes de la página que todos ven durante 7 días después de que termina el evento. Una pestaña sin contenido no aparece.",
+    "draft": "Puedes preparar esta página cuando el evento esté activo.",
+    "images_one": "{{count}} imagen",
+    "images_other": "{{count}} imágenes",
+    "empty": "Vacío",
+    "automatic": "Automático",
+    "tiles": {
+      "title": "Infografías de las casillas",
+      "description": "La imagen de cada equipo en cada casilla, que se ve al hacer clic en ella. Sube varias a la vez o una desde su celda.",
+      "missing": "Antes hacen falta equipos y cartas en el tablero."
+    },
+    "gp": "El total de cada equipo y, si quieres, una imagen con los detalles.",
+    "honourable": "Una imagen con los drops más raros.",
+    "driest": "Una imagen de equipos y otra de jugadores. Con una sola también vale.",
+    "contributors": "El sitio la completa con la contribución de cada jugador. Nada que subir.",
+    "preview": {
+      "open": "Vista previa",
+      "title": "Vista previa",
+      "hint": "Solo la ven los administradores. La página de inicio no cambia.",
+      "width": "Ancho de pantalla",
+      "desktop": "Ordenador",
+      "phone": "Móvil",
+      "notFinal": "Vista previa, no es el resultado final: el evento sigue en curso.",
+      "noTeams": "Aún no hay equipos para mostrar."
+    },
+    "gpForm": {
+      "title": "GP de cada equipo",
+      "hint": "Escríbelo como 3.48B, 750M o el número completo. Deja un equipo vacío para que no aparezca.",
+      "invalid": "Escríbelo como 3.48B, 750M o el número completo.",
+      "saved": "GP guardado.",
+      "filled": "Completado"
+    }
   }
 }

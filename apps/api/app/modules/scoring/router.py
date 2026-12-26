@@ -8,6 +8,7 @@ from app.modules.auth.dependencies import AdminDependency, UserDependency
 from app.modules.boards.repository import BoardRepository
 from app.modules.events.repository import EventRepository
 from app.modules.infographics.router import ImageVersion, InfographicServiceDependency
+from app.modules.infographics.service import InfographicService
 from app.modules.players.repository import PlayerRepository
 from app.modules.profiles.character_routes import (
     CharacterServiceDependency,
@@ -67,11 +68,23 @@ async def podium(
     service: ScoringServiceDependency,
     infographics: InfographicServiceDependency,
 ) -> PodiumResponse:
-    """Public, no login: top 3 and their board for 7 days after the event finishes (071, 125),
-    with the uploaded infographics (126)."""
-    result = await service.podium(event_id)
-    uploaded = await infographics.published(event_id, {team.team_id for team in result.teams})
-    return result.model_copy(update={"infographics": uploaded.tiles, "images": uploaded.images})
+    """Public, no login: top 3, their board and contributors for 7 days after the event finishes
+    (071, 125, 127), with the uploaded images (126)."""
+    return await _with_images(await service.podium(event_id), infographics)
+
+
+async def _with_images(podium: PodiumResponse, infographics: InfographicService) -> PodiumResponse:
+    uploaded = await infographics.published(
+        podium.event_id, {team.team_id for team in podium.teams}
+    )
+    return podium.model_copy(
+        update={
+            "infographics": uploaded.tiles,
+            "fixed": uploaded.fixed,
+            "images": uploaded.images,
+            "gp_made": uploaded.gp_made,
+        }
+    )
 
 
 @player_router.get("/events/{event_id}/podium/infographics/{infographic_id}")
@@ -88,17 +101,41 @@ async def podium_infographic(
     return character_response(await infographics.image(event_id, infographic_id, version))
 
 
-@player_router.get("/events/{event_id}/podium/{team_id}/character")
+@player_router.get("/events/{event_id}/podium/players/{player_id}/character")
 async def podium_character(
     event_id: str,
-    team_id: str,
+    player_id: str,
     service: ScoringServiceDependency,
     characters: CharacterServiceDependency,
-    version: Annotated[str, Query(alias="v", max_length=64)],
+    version: ImageVersion,
 ) -> Response:
-    """Public like the podium: only its response gives the captain's image version."""
-    captain = await service.podium_captain(event_id, team_id)
-    return character_response(await characters.image(captain, version))
+    """Public like the podium: only its response gives the image's version."""
+    user_id = await service.podium_player(event_id, player_id)
+    return character_response(await characters.image(user_id, version))
+
+
+@admin_router.get("/events/{event_id}/podium", response_model=PodiumResponse)
+async def podium_preview(
+    event_id: str,
+    admin: AdminDependency,
+    service: ScoringServiceDependency,
+    infographics: InfographicServiceDependency,
+) -> PodiumResponse:
+    """What visitors see or will see, at any moment past the draft (feature 127)."""
+    return await _with_images(await service.podium(event_id, preview=True), infographics)
+
+
+@admin_router.get("/events/{event_id}/podium/players/{player_id}/character")
+async def podium_preview_character(
+    event_id: str,
+    player_id: str,
+    admin: AdminDependency,
+    service: ScoringServiceDependency,
+    characters: CharacterServiceDependency,
+    version: ImageVersion,
+) -> Response:
+    user_id = await service.podium_player(event_id, player_id, preview=True)
+    return character_response(await characters.image(user_id, version))
 
 
 @player_router.get("/events/{event_id}/team/me", response_model=TeamHomeResponse)

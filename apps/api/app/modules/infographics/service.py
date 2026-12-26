@@ -1,8 +1,8 @@
-"""Images made by the clan for the end of bingo page (feature 126). They are illustration only:
-nothing here changes or checks a score."""
+"""Images made by the clan for the end of bingo page (features 126, 127). They are illustration
+only: nothing here changes or checks a score."""
 
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, cast
 from uuid import uuid4
 
 from bson import ObjectId
@@ -15,12 +15,19 @@ from app.modules.boards.repository import BoardRepository
 from app.modules.events.models import EventDocument
 from app.modules.events.repository import EventRepository
 from app.modules.events.schemas import EventStatus
-from app.modules.infographics.models import InfographicDocument, InfographicKind
+from app.modules.infographics.models import (
+    FixedSlot,
+    InfographicDocument,
+    InfographicKind,
+    StoredImage,
+)
 from app.modules.infographics.repository import InfographicRepository
 from app.modules.infographics.schemas import (
     MAX_OTHER_IMAGES,
     EventInfographics,
+    FixedImage,
     SavedTileInfographic,
+    TeamGp,
     TileInfographic,
     TitledImage,
 )
@@ -56,13 +63,33 @@ class InfographicService:
     async def listing(self, event_id: str) -> EventInfographics:
         """Everything uploaded for the event, for administrators."""
         event = await self._open_event(event_id)
-        return _to_listing(await self._infographics.list(event["_id"]))
+        listing = _to_listing(await self._infographics.list(event["_id"]))
+        listing.gp_made = await self._gp_made(event_id)
+        return listing
 
     async def published(self, event_id: str, team_ids: set[str]) -> EventInfographics:
-        """What the end of bingo page shows: the podium teams' tiles and the other images."""
+        """What the end of bingo page shows: every image, but only the podium teams' tiles
+        and GP."""
         listing = _to_listing(await self._infographics.list(ObjectId(event_id)))
         listing.tiles = [tile for tile in listing.tiles if tile.team_id in team_ids]
+        listing.gp_made = [row for row in await self._gp_made(event_id) if row.team_id in team_ids]
         return listing
+
+    async def set_gp_made(self, event_id: str, amounts: dict[str, int | None]) -> EventInfographics:
+        await self._open_event(event_id)
+        teams = {str(team["_id"]): team["_id"] for team in await self._teams.list(event_id)}
+        if not amounts.keys() <= teams.keys():
+            raise NotFoundError("Team")
+        await self._teams.set_gp_made({teams[key]: amount for key, amount in amounts.items()})
+        return await self.listing(event_id)
+
+    async def _gp_made(self, event_id: str) -> list[TeamGp]:
+        rows = [
+            TeamGp(team_id=str(team["_id"]), amount=team["gp_made"])
+            for team in await self._teams.list(event_id)
+            if "gp_made" in team
+        ]
+        return sorted(rows, key=lambda row: -row.amount)
 
     async def save_tile(
         self, event_id: str, team_id: str, position: int, data: bytes, admin: CurrentUser
@@ -76,39 +103,77 @@ class InfographicService:
         document = await self._infographics.save_tile(event["_id"], team["_id"], position, image)
         return SavedTileInfographic(**_to_tile(document).model_dump(), card_name=card_name)
 
-    async def add_image(
-        self, event_id: str, title: str, data: bytes, admin: CurrentUser
+    async def save_fixed(
+        self, event_id: str, slot: FixedSlot, data: bytes, admin: CurrentUser
+    ) -> FixedImage:
+        event = await self._open_event(event_id)
+        image = await self._store(f"{event['_id']}/{slot}", data, admin)
+        return _to_fixed(await self._infographics.save_fixed(event["_id"], slot, image))
+
+    async def add_stat(
+        self, event_id: str, title: str, data: bytes, card: bytes, admin: CurrentUser
     ) -> TitledImage:
         event = await self._open_event(event_id)
         others = await self._others(event["_id"])
         if len(others) >= MAX_OTHER_IMAGES:
             raise AppException(409, TOO_MANY_IMAGES)
         infographic_id = ObjectId()
-        image = await self._store(f"{event['_id']}/{infographic_id}", data, admin)
-        document: InfographicDocument = {
-            "_id": infographic_id,
-            "event_id": event["_id"],
-            "kind": InfographicKind.OTHER,
-            "team_id": None,
-            "position": None,
-            "title": title,
-            "order": max((item["order"] or 0 for item in others), default=-1) + 1,
-            "key": image["key"],
-            "content_type": image["content_type"],
-            "version": image["version"],
-            "updated_at": image["updated_at"],
-            "updated_by": image["updated_by"],
-        }
+        images = await self._stat_images(event["_id"], infographic_id, data, card, admin)
+        document = cast(
+            InfographicDocument,
+            {
+                "_id": infographic_id,
+                "event_id": event["_id"],
+                "kind": InfographicKind.OTHER,
+                "team_id": None,
+                "position": None,
+                "title": title,
+                "order": max((item["order"] or 0 for item in others), default=-1) + 1,
+                **images,
+            },
+        )
         await self._infographics.insert(document)
         return _to_image(document)
 
-    async def rename(self, event_id: str, infographic_id: str, title: str) -> TitledImage:
-        await self._open_event(event_id)
+    async def update_stat(
+        self,
+        event_id: str,
+        infographic_id: str,
+        title: str,
+        data: bytes | None,
+        card: bytes | None,
+        admin: CurrentUser,
+    ) -> TitledImage:
+        """Changes the title and whichever of the two images is given."""
+        event = await self._open_event(event_id)
         document = await self._require(event_id, infographic_id)
         if document["kind"] != InfographicKind.OTHER:
             raise NotFoundError("Image")
-        await self._infographics.rename(document["_id"], title)
-        return _to_image({**document, "title": title})
+        images = await self._stat_images(event["_id"], document["_id"], data, card, admin)
+        changes = {"title": title, **images}
+        await self._infographics.update(document["_id"], changes)
+        return _to_image(cast(InfographicDocument, {**document, **changes}))
+
+    async def _stat_images(
+        self,
+        event_id: ObjectId,
+        infographic_id: ObjectId,
+        data: bytes | None,
+        card: bytes | None,
+        admin: CurrentUser,
+    ) -> dict[str, Any]:
+        """Stores the given images and returns their fields. Both are checked before either is
+        stored, so a bad one never leaves the other half replaced."""
+        for image in (data, card):
+            if image is not None:
+                self._content_type(image)
+        fields: dict[str, Any] = {}
+        if data is not None:
+            fields |= await self._store(f"{event_id}/{infographic_id}", data, admin)
+        if card is not None:
+            stored = await self._store(f"{event_id}/{infographic_id}-card", card, admin)
+            fields["card"] = {key: stored[key] for key in ("key", "content_type", "version")}
+        return fields
 
     async def reorder(self, event_id: str, infographic_ids: list[str]) -> EventInfographics:
         event = await self._open_event(event_id)
@@ -123,12 +188,13 @@ class InfographicService:
         document = await self._require(event_id, infographic_id)
         # Hidden first: nobody gets the image any more even if the file can't be deleted now.
         await self._infographics.delete(document["_id"])
-        try:
-            await self._storage.delete(document["key"])
-        except AppException as error:
-            log_event(
-                logger, 40, "infographic_delete_failed", id=infographic_id, error=error.detail
-            )
+        for image in _stored_images(document):
+            try:
+                await self._storage.delete(image["key"])
+            except AppException as error:
+                log_event(
+                    logger, 40, "infographic_delete_failed", id=infographic_id, error=error.detail
+                )
 
     async def owner_team(self, event_id: str, infographic_id: str) -> str | None:
         """The team a tile infographic is about; None for the other images."""
@@ -140,12 +206,13 @@ class InfographicService:
     ) -> tuple[str | None, bytes | None, str]:
         """A signed URL or the bytes to serve, plus the content type, of that exact upload."""
         document = await self._require(event_id, infographic_id)
-        if document["version"] != version:
+        image = next((row for row in _stored_images(document) if row["version"] == version), None)
+        if image is None:
             raise NotFoundError("Image")
-        url = await self._storage.signed_url(document["key"])
+        url = await self._storage.signed_url(image["key"])
         if url is not None:
-            return url, None, document["content_type"]
-        return None, await self._storage.read(document["key"]), document["content_type"]
+            return url, None, image["content_type"]
+        return None, await self._storage.read(image["key"]), image["content_type"]
 
     async def _open_event(self, event_id: str) -> EventDocument:
         event = await self._events.get(event_id)
@@ -177,11 +244,7 @@ class InfographicService:
 
     async def _store(self, name: str, data: bytes, admin: CurrentUser) -> dict[str, Any]:
         """Checks the image from its content, stores it and returns its fields."""
-        if len(data) > self._max_bytes:
-            raise AppException(413, IMAGE_TOO_LARGE)
-        content_type = sniff_image_type(data)
-        if content_type is None:
-            raise AppException(422, IMAGE_INVALID)
+        content_type = self._content_type(data)
         key = f"infographics/{name}"
         await self._storage.put(key, data, content_type)
         return {
@@ -192,10 +255,29 @@ class InfographicService:
             "updated_by": admin.id,
         }
 
+    def _content_type(self, data: bytes) -> str:
+        if len(data) > self._max_bytes:
+            raise AppException(413, IMAGE_TOO_LARGE)
+        content_type = sniff_image_type(data)
+        if content_type is None:
+            raise AppException(422, IMAGE_INVALID)
+        return content_type
+
+
+def _stored_images(document: InfographicDocument) -> list[StoredImage]:
+    """Its files: the image and, on a stat, its card."""
+    image: StoredImage = {
+        "key": document["key"],
+        "content_type": document["content_type"],
+        "version": document["version"],
+    }
+    return [image, document["card"]] if "card" in document else [image]
+
 
 def _to_listing(documents: list[InfographicDocument]) -> EventInfographics:
     return EventInfographics(
         tiles=[_to_tile(item) for item in documents if item["kind"] == InfographicKind.TILE],
+        fixed=[_to_fixed(item) for item in documents if item["kind"] == InfographicKind.FIXED],
         images=[_to_image(item) for item in documents if item["kind"] == InfographicKind.OTHER],
     )
 
@@ -209,7 +291,16 @@ def _to_tile(document: InfographicDocument) -> TileInfographic:
     )
 
 
+def _to_fixed(document: InfographicDocument) -> FixedImage:
+    return FixedImage(
+        id=str(document["_id"]), slot=FixedSlot(document["slot"]), version=document["version"]
+    )
+
+
 def _to_image(document: InfographicDocument) -> TitledImage:
     return TitledImage(
-        id=str(document["_id"]), title=document["title"] or "", version=document["version"]
+        id=str(document["_id"]),
+        title=document["title"] or "",
+        version=document["version"],
+        card_version=document["card"]["version"] if "card" in document else None,
     )

@@ -9,6 +9,12 @@ from pymongo.errors import DuplicateKeyError
 
 from app.modules.profiles.models import CharacterImage, LinkedAccount, ProfileDocument
 
+SHOWCASE_FIELDS = {
+    "character": 1,
+    "tier_override": 1,
+    **{f"accounts.{field}": 1 for field in ("is_main", "wom_status", "total_level", "ehb")},
+}
+
 
 class RsnTakenError(Exception):
     """Another user already linked this RSN (unique `accounts.normalized`)."""
@@ -86,6 +92,11 @@ class ProfileRepository:
             {"_id": {"$in": user_ids}, "character": {"$ne": None}}, {"character": 1}
         )
         return {profile["_id"]: profile["character"] async for profile in cursor}
+
+    async def showcase(self, user_ids: list[ObjectId]) -> dict[ObjectId, ProfileDocument]:
+        """What the end of bingo page needs of each profile: character and tier (127)."""
+        cursor = self._collection.find({"_id": {"$in": user_ids}}, SHOWCASE_FIELDS)
+        return {profile["_id"]: cast(ProfileDocument, profile) async for profile in cursor}
 
     async def _set(self, user_id: str, changes: dict[str, Any]) -> ProfileDocument:
         try:

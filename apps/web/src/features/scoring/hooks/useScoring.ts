@@ -4,6 +4,7 @@ import {
   fetchAdjustments,
   fetchOwnTeamScore,
   fetchPodium,
+  fetchPodiumPreview,
   fetchRanking,
   fetchTeamScore,
   removeAdjustment,
@@ -30,10 +31,10 @@ export function useTeamScore(eventId: string, teamId: string) {
   })
 }
 
-export function usePodium(eventId: string | null) {
+export function usePodium(eventId: string | null, preview = false) {
   return useQuery({
-    queryKey: [...SCORING_KEY, 'podium', eventId],
-    queryFn: () => fetchPodium(eventId!),
+    queryKey: [...SCORING_KEY, 'podium', eventId, preview],
+    queryFn: () => (preview ? fetchPodiumPreview : fetchPodium)(eventId!),
     enabled: Boolean(eventId),
     retry: false,
   })

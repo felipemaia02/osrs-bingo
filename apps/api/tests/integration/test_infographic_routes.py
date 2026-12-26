@@ -11,7 +11,12 @@ from app.main import app
 from app.modules.auth.dependencies import get_auth_service
 from app.modules.auth.schemas import CurrentUser
 from app.modules.infographics.router import get_infographic_service
-from app.modules.infographics.schemas import EventInfographics, SavedTileInfographic, TitledImage
+from app.modules.infographics.schemas import (
+    EventInfographics,
+    FixedImage,
+    SavedTileInfographic,
+    TitledImage,
+)
 from app.modules.scoring.router import get_scoring_service
 from app.modules.submissions.images import PNG_SIGNATURE
 
@@ -19,6 +24,7 @@ ORIGIN = {"Origin": "http://localhost:5173"}
 # Larger than the default body limit: only the upload routes accept it.
 PNG = PNG_SIGNATURE + b"\x00" * 200_000
 FILE = {"image": ("mack-12.png", PNG, "image/png")}
+STAT_FILES = {**FILE, "card": ("card.png", PNG, "image/png")}
 ADMIN_BASE = "/admin/events/e1/infographics"
 
 
@@ -32,7 +38,9 @@ def services() -> Iterator[dict[str, AsyncMock]]:
     mocks["infographics"].save_tile.return_value = SavedTileInfographic(
         id="i1", team_id="t1", position=12, version="v1", card_name="Barrows"
     )
-    mocks["infographics"].add_image.return_value = TitledImage(id="i2", title="GP", version="v1")
+    mocks["infographics"].add_stat.return_value = TitledImage(id="i2", title="GP", version="v1")
+    mocks["infographics"].save_fixed.return_value = FixedImage(id="i3", slot="gp", version="v1")
+    mocks["infographics"].update_stat.return_value = TitledImage(id="i2", title="EHB", version="v2")
     providers = {
         get_auth_service: "auth",
         get_infographic_service: "infographics",
@@ -66,15 +74,59 @@ async def test_an_admin_uploads_and_lists(
     assert services["infographics"].save_tile.await_args.args[:4] == ("e1", "t1", 12, PNG)
 
     added = await client.post(
-        f"{ADMIN_BASE}/images", files=FILE, data={"title": "  GP  "}, headers=ORIGIN
+        f"{ADMIN_BASE}/images", files=STAT_FILES, data={"title": "  GP  "}, headers=ORIGIN
     )
     assert added.status_code == 201
-    assert services["infographics"].add_image.await_args.args[:3] == ("e1", "GP", PNG)
+    assert services["infographics"].add_stat.await_args.args[:4] == ("e1", "GP", PNG, PNG)
     blank = await client.post(
-        f"{ADMIN_BASE}/images", files=FILE, data={"title": "  "}, headers=ORIGIN
+        f"{ADMIN_BASE}/images", files=STAT_FILES, data={"title": "  "}, headers=ORIGIN
     )
     assert blank.status_code == 422
-    assert (await client.get(ADMIN_BASE)).json() == {"tiles": [], "images": []}
+    no_card = await client.post(
+        f"{ADMIN_BASE}/images", files=FILE, data={"title": "GP"}, headers=ORIGIN
+    )
+    assert no_card.status_code == 422
+    assert (await client.get(ADMIN_BASE)).json() == {
+        "tiles": [],
+        "fixed": [],
+        "images": [],
+        "gp_made": [],
+    }
+
+
+async def test_an_admin_sends_fixed_images_and_changes_a_stat(
+    client: AsyncClient, services: dict[str, AsyncMock]
+) -> None:
+    sent = await client.post(f"{ADMIN_BASE}/fixed/gp", files=FILE, headers=ORIGIN)
+    assert sent.status_code == 200 and sent.json()["slot"] == "gp"
+    unknown = await client.post(f"{ADMIN_BASE}/fixed/other", files=FILE, headers=ORIGIN)
+    assert unknown.status_code == 422
+
+    path = f"{ADMIN_BASE}/images/i2"
+    assert (await client.put(path, data={"title": "EHB"}, headers=ORIGIN)).status_code == 200
+    assert services["infographics"].update_stat.await_args.args[:5] == (
+        "e1",
+        "i2",
+        "EHB",
+        None,
+        None,
+    )
+    await client.put(path, data={"title": "EHB"}, files=FILE, headers=ORIGIN)
+    assert services["infographics"].update_stat.await_args.args[3:5] == (PNG, None)
+
+
+async def test_the_gp_must_be_a_whole_positive_amount(
+    client: AsyncClient, services: dict[str, AsyncMock]
+) -> None:
+    services["infographics"].set_gp_made.return_value = EventInfographics(tiles=[], images=[])
+    path = f"{ADMIN_BASE}/gp"
+    amounts = {"t1": 3_480_000_000, "t2": None}
+    sent = await client.put(path, json={"amounts": amounts}, headers=ORIGIN)
+    assert sent.status_code == 200
+    services["infographics"].set_gp_made.assert_awaited_once_with("e1", amounts)
+    for wrong in (-1, 1.5, 10**16, "3.48B"):
+        answer = await client.put(path, json={"amounts": {"t1": wrong}}, headers=ORIGIN)
+        assert answer.status_code == 422
 
 
 async def test_players_are_refused_everywhere(
@@ -85,9 +137,14 @@ async def test_players_are_refused_everywhere(
         await client.get(ADMIN_BASE),
         await client.get(f"{ADMIN_BASE}/i1/image", params={"v": "v1"}),
         await client.post(f"{ADMIN_BASE}/tiles/t1/12", files=FILE, headers=ORIGIN),
-        await client.post(f"{ADMIN_BASE}/images", files=FILE, data={"title": "GP"}, headers=ORIGIN),
+        await client.post(
+            f"{ADMIN_BASE}/images", files=STAT_FILES, data={"title": "GP"}, headers=ORIGIN
+        ),
         await client.put(f"{ADMIN_BASE}/images/order", json={"ids": []}, headers=ORIGIN),
-        await client.patch(f"{ADMIN_BASE}/i1", json={"title": "GP"}, headers=ORIGIN),
+        await client.post(f"{ADMIN_BASE}/fixed/gp", files=FILE, headers=ORIGIN),
+        await client.put(f"{ADMIN_BASE}/images/i2", data={"title": "GP"}, headers=ORIGIN),
+        await client.get("/admin/events/e1/podium"),
+        await client.put(f"{ADMIN_BASE}/gp", json={"amounts": {}}, headers=ORIGIN),
         await client.delete(f"{ADMIN_BASE}/i1", headers=ORIGIN),
     ]
     assert {answer.status_code for answer in answers} == {403}

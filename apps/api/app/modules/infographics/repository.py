@@ -43,11 +43,26 @@ class InfographicRepository:
         )
         return cast(InfographicDocument, document)
 
+    async def save_fixed(
+        self, event_id: ObjectId, slot: str, image: dict[str, Any]
+    ) -> InfographicDocument:
+        """Adds or replaces the image of that place of the page."""
+        document = await self._collection.find_one_and_update(
+            {"event_id": event_id, "kind": InfographicKind.FIXED, "slot": slot},
+            {
+                "$set": image,
+                "$setOnInsert": {"team_id": None, "position": None, "title": None, "order": None},
+            },
+            upsert=True,
+            return_document=ReturnDocument.AFTER,
+        )
+        return cast(InfographicDocument, document)
+
     async def insert(self, document: InfographicDocument) -> None:
         await self._collection.insert_one(document)
 
-    async def rename(self, infographic_id: ObjectId, title: str) -> None:
-        await self._collection.update_one({"_id": infographic_id}, {"$set": {"title": title}})
+    async def update(self, infographic_id: ObjectId, changes: dict[str, Any]) -> None:
+        await self._collection.update_one({"_id": infographic_id}, {"$set": changes})
 
     async def reorder(self, infographic_ids: builtins.list[ObjectId]) -> None:
         if infographic_ids:

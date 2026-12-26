@@ -201,7 +201,8 @@
       "activateShort": "Ativar",
       "rules": "Regras",
       "registrationOpen": "Inscrições: abertas",
-      "registrationClosed": "Inscrições: encerradas"
+      "registrationClosed": "Inscrições: encerradas",
+      "endOfBingo": "Fim do evento"
     },
     "form": {
       "createTitle": "Criar evento",
@@ -1557,7 +1558,7 @@
     },
     "character": {
       "title": "Imagem do personagem",
-      "description": "Aparece no pódio do fim do bingo quando você é capitão de um time.",
+      "description": "Aparece na página de fim do evento: no pódio quando você é capitão de um time, e ao lado do seu nome em Quem mais pontuou.",
       "hint": "PNG ou WebP, até 5 MB. Melhor com fundo transparente, corpo inteiro e pelo menos 600 px de altura. Quer seu pet junto? Inclua na mesma imagem.",
       "file": "Arquivo da imagem do personagem",
       "upload": "Enviar imagem",
@@ -2000,9 +2001,10 @@
         "activated": "Evento ativado",
         "finished": "Evento encerrado",
         "infographic_uploaded": "Infográfico enviado",
-        "infographic_renamed": "Título de infográfico alterado",
+        "infographic_updated": "Infográfico alterado",
         "infographic_removed": "Infográfico removido",
-        "infographics_reordered": "Infográficos reordenados"
+        "infographics_reordered": "Infográficos reordenados",
+        "gp_updated": "GP dos times alterado"
       },
       "registration": {
         "requested": "Pedido de inscrição",
@@ -2225,8 +2227,43 @@
       "showDrops": "Ver drops",
       "hideDrops": "Esconder drops"
     },
-    "images": "Mais resultados",
-    "fullSize": "Abrir em tamanho real"
+    "fullSize": "Abrir em tamanho real",
+    "tabs": {
+      "label": "Resultados do bingo",
+      "board": "Board",
+      "gp": "GP feito",
+      "contributors": "Quem mais pontuou",
+      "honourable": "Drops de honra",
+      "driest": "Maiores secas",
+      "stats": "Stats interessantes"
+    },
+    "gpHint": "O valor dos drops do bingo.",
+    "honourableHint": "Os drops mais raros do bingo.",
+    "driest": {
+      "team": "Time",
+      "individual": "Individual",
+      "teamHint": "Os tiles que demoraram muito mais do que deveriam.",
+      "individualHint": "Os jogadores que mais esperaram por um drop."
+    },
+    "stats": {
+      "hint": "Clique em uma caixa para ver a imagem inteira."
+    },
+    "imageFailed": "Não foi possível carregar esta imagem.",
+    "contributors": {
+      "hint": "A parte de cada jogador nos pontos do seu time.",
+      "top": "Quem mais pontuou · {{team}}",
+      "allTeams": "Todos os times",
+      "allTypes": "Todos os tipos",
+      "type": "Tipo de jogador",
+      "search": "Buscar jogador",
+      "count_one": "{{count}} jogador",
+      "count_other": "{{count}} jogadores",
+      "contribution": "Contribuição",
+      "points": "Pontos",
+      "share": "{{share}} do time",
+      "none": "Nenhum jogador com esses filtros.",
+      "note": "A contribuição é uma medida separada e não soma no placar do time."
+    }
   },
   "dashboard": {
     "mapTitle": "Mapa do board",
@@ -2318,33 +2355,70 @@
       "team": "Escolha o time deste nome",
       "duplicate": "Outro arquivo é do mesmo time e tile"
     },
-    "images": {
-      "title": "Outras imagens do fim de bingo",
-      "description": "Aparecem para todos abaixo do tabuleiro na tela de fim de bingo, nesta ordem: GP, maiores pontuadores e parecidas.",
-      "add": "Adicionar imagem",
-      "rename": "Mudar título",
-      "renameOf": "Mudar o título de {{name}}",
-      "name": "Título",
-      "file": "Arquivo da imagem",
-      "hint": "PNG, JPEG ou WebP, até 5 MB.",
-      "up": "Mover {{name}} para cima",
-      "down": "Mover {{name}} para baixo"
-    },
     "errors": {
-      "tooMany": "Este evento já tem 30 imagens. Remova uma antes.",
+      "tooMany": "Este evento já tem 30 stats. Remova um antes.",
       "outdated": "As imagens mudaram. Recarregue a página."
     },
-    "matrixHint": "O ícone de imagem guarda o infográfico daquele time e tile para a tela de fim de bingo.",
     "count": "{{done}}/{{total}} imagens",
-    "add": "Adicionar infográfico",
-    "addOf": "Adicionar infográfico: {{name}}",
-    "edit": "Ver ou trocar infográfico",
-    "editOf": "Ver ou trocar infográfico: {{name}}",
-    "imageOf": "Infográfico: {{name}}",
+    "add": "Adicionar imagem",
+    "addOf": "Adicionar imagem: {{name}}",
+    "edit": "Ver ou trocar imagem",
+    "editOf": "Ver ou trocar imagem: {{name}}",
+    "imageOf": "Imagem: {{name}}",
     "unavailable": "Não foi possível mostrar a imagem atual.",
-    "file": "Arquivo do infográfico",
+    "file": "Arquivo da imagem",
     "fileHint": "PNG, JPEG ou WebP, até 5 MB. Qualquer nome de arquivo.",
     "replaceHint": "Uma nova imagem substitui a atual. PNG, JPEG ou WebP, até 5 MB.",
-    "saved": "Salvo: {{name}}"
+    "saved": "Salvo: {{name}}",
+    "stats": {
+      "description": "Uma caixa por stat na página, nesta ordem. Adicione quantos quiser, até 30.",
+      "add": "Adicionar stat",
+      "edit": "Editar",
+      "editOf": "Editar {{name}}",
+      "title": "Stats interessantes",
+      "name": "Título",
+      "hint": "PNG, JPEG ou WebP, até 5 MB.",
+      "up": "Mover {{name}} para cima",
+      "down": "Mover {{name}} para baixo",
+      "card": "Imagem do card",
+      "cardPurpose": "Imagem pequena na caixa da página, como um ícone.",
+      "infographic": "Infográfico",
+      "infographicPurpose": "A imagem inteira que abre ao clicar na caixa."
+    }
+  },
+  "endOfBingo": {
+    "title": "Fim do evento",
+    "description": "As imagens da página que todos veem por 7 dias depois que o evento termina. Aba sem conteúdo não aparece.",
+    "draft": "Você pode preparar esta página quando o evento estiver ativo.",
+    "images_one": "{{count}} imagem",
+    "images_other": "{{count}} imagens",
+    "empty": "Vazio",
+    "automatic": "Automático",
+    "tiles": {
+      "title": "Infográficos dos tiles",
+      "description": "A imagem de cada time em cada tile, que aparece ao clicar no tile. Envie várias de uma vez ou uma pela célula.",
+      "missing": "Antes é preciso ter times e cartas no tabuleiro."
+    },
+    "gp": "O total de cada time e, se quiser, uma imagem com os detalhes.",
+    "honourable": "Uma imagem com os drops mais raros.",
+    "driest": "Uma imagem de times e uma de jogadores. Se tiver só uma, tudo bem.",
+    "contributors": "O site preenche com a contribuição de cada jogador. Nada para enviar.",
+    "preview": {
+      "open": "Pré-visualizar",
+      "title": "Pré-visualização",
+      "hint": "Só administradores veem. A página inicial não muda.",
+      "width": "Largura da tela",
+      "desktop": "Computador",
+      "phone": "Celular",
+      "notFinal": "Pré-visualização, não é o resultado final: o evento ainda está rolando.",
+      "noTeams": "Ainda não há times para mostrar."
+    },
+    "gpForm": {
+      "title": "GP de cada time",
+      "hint": "Escreva como 3.48B, 750M ou o número inteiro. Deixe um time vazio para ele não aparecer.",
+      "invalid": "Escreva como 3.48B, 750M ou o número inteiro.",
+      "saved": "GP salvo.",
+      "filled": "Preenchido"
+    }
   }
 }
