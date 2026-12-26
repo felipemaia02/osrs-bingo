@@ -2000,7 +2000,11 @@
         "registration_set": "Registrations opened or closed",
         "addendum_added": "Clarification added",
         "activated": "Event activated",
-        "finished": "Event finished"
+        "finished": "Event finished",
+        "infographic_uploaded": "Infographic uploaded",
+        "infographic_renamed": "Infographic title changed",
+        "infographic_removed": "Infographic removed",
+        "infographics_reordered": "Infographics reordered"
       },
       "registration": {
         "requested": "Join request",
@@ -2205,7 +2209,8 @@
       "legendMissing": "Not completed",
       "bonusRow": "Bonus row · scores on its own, outside rows and columns",
       "doneBy": "Completed by {{teams}}",
-      "doneByNobody": "Not completed by any podium team"
+      "doneByNobody": "Not completed by any podium team",
+      "illustrated": "Has an infographic"
     },
     "tile": {
       "done": "Completed",
@@ -2217,8 +2222,13 @@
       "team": "Team",
       "drops": "Drops of {{team}} that counted",
       "manual": "Manual progress +{{progress}}",
-      "empty": "No drops counted for {{team}} on this tile."
-    }
+      "empty": "No drops counted for {{team}} on this tile.",
+      "infographic": "Infographic of {{team}} on {{tile}}",
+      "showDrops": "Show drops",
+      "hideDrops": "Hide drops"
+    },
+    "images": "More results",
+    "fullSize": "Open full size"
   },
   "dashboard": {
     "mapTitle": "Board map",
@@ -2258,5 +2268,85 @@
     "mvps": "Top players",
     "matrixEmpty": "The matrix appears once the event board has its cards.",
     "noPointsYet": "No points yet"
+  },
+  "infographics": {
+    "pickMany": "Choose images",
+    "pickOne": "Choose image",
+    "view": "View",
+    "viewOf": "View {{name}} in a new tab",
+    "remove": "Remove",
+    "removeOf": "Remove {{name}}",
+    "removed": "Removed: {{name}}",
+    "confirmRemove": {
+      "title": "Remove image",
+      "message": "Remove the image of {{name}}?",
+      "short": "Remove this image?",
+      "yes": "Yes, remove"
+    },
+    "import": {
+      "title": "Upload infographics",
+      "files": "Infographic files",
+      "hint": "Choose or drop all the files at once. Name them team-tile number, like mack-12.webp. PNG, JPEG or WebP, up to 5 MB each.",
+      "teams": "Check the team of each name",
+      "shortName_one": "{{name}} ({{count}} file)",
+      "shortName_other": "{{name}} ({{count}} files)",
+      "chooseTeam": "Choose a team",
+      "list": "Files",
+      "ready_one": "{{count}} image ready to send",
+      "ready_other": "{{count}} images ready to send",
+      "problems_one": "{{count}} file won't be sent",
+      "problems_other": "{{count}} files won't be sent",
+      "progress": "{{sent}} of {{total}} sent",
+      "send_one": "Send {{count}} image",
+      "send_other": "Send {{count}} images",
+      "retry_one": "Try again ({{count}})",
+      "retry_other": "Try again ({{count}})",
+      "stop": "Stop",
+      "done_one": "{{count}} infographic saved.",
+      "done_other": "{{count}} infographics saved."
+    },
+    "status": {
+      "ready": "Ready",
+      "replaces": "Replaces the current image",
+      "sending": "Sending…",
+      "waiting": "Waiting for the server limit…",
+      "sent": "Sent"
+    },
+    "problems": {
+      "type": "Not a PNG, JPEG or WebP image",
+      "size": "Larger than 5 MB",
+      "name": "Name isn't team-tile number",
+      "tile": "This tile isn't on the board",
+      "team": "Choose the team of this name",
+      "duplicate": "Another file is for the same team and tile"
+    },
+    "images": {
+      "title": "Other images of the end of bingo",
+      "description": "Shown to everyone below the board on the end of bingo page, in this order: GP, top scorers and similar.",
+      "add": "Add image",
+      "rename": "Change title",
+      "renameOf": "Change the title of {{name}}",
+      "name": "Title",
+      "file": "Image file",
+      "hint": "PNG, JPEG or WebP, up to 5 MB.",
+      "up": "Move {{name}} up",
+      "down": "Move {{name}} down"
+    },
+    "errors": {
+      "tooMany": "This event already has 30 images. Remove one first.",
+      "outdated": "The images changed. Reload the page."
+    },
+    "matrixHint": "The image icon holds the infographic of that team and tile for the end of bingo page.",
+    "count": "{{done}}/{{total}} images",
+    "add": "Add infographic",
+    "addOf": "Add infographic: {{name}}",
+    "edit": "See or replace infographic",
+    "editOf": "See or replace infographic: {{name}}",
+    "imageOf": "Infographic: {{name}}",
+    "unavailable": "The current image can't be shown.",
+    "file": "Infographic file",
+    "fileHint": "PNG, JPEG or WebP, up to 5 MB. Any file name.",
+    "replaceHint": "A new image replaces the current one. PNG, JPEG or WebP, up to 5 MB.",
+    "saved": "Saved: {{name}}"
   }
 }

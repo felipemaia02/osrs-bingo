@@ -5,6 +5,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.modules.boards.schemas import BonusScoring
 from app.modules.events.schemas import EventStatus
+from app.modules.infographics.schemas import TileInfographic, TitledImage
 from app.modules.players.schemas import ParticipantRole
 from app.modules.profiles.schemas import Activity
 from app.modules.scoring.estimates import Estimate
@@ -140,6 +141,9 @@ class PodiumResponse(BaseModel):
     # False while submissions still wait for review (071 FR-004).
     final: bool
     teams: list[PodiumTeam]
+    # Uploaded images (feature 126); empty when there are none.
+    infographics: list[TileInfographic] = []
+    images: list[TitledImage] = []
 
 
 class PlayerContribution(BaseModel):

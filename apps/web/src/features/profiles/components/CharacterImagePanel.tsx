@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import PersonOutlinedIcon from '@mui/icons-material/PersonOutlined'
 import UploadOutlinedIcon from '@mui/icons-material/UploadOutlined'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../../components/ui/Button'
@@ -38,19 +39,10 @@ export function CharacterImagePanel({ version }: { version: string | null }) {
     <Panel
       as="section"
       aria-labelledby="profile-character-title"
-      className="flex flex-col gap-3 p-4"
+      className="flex flex-col gap-4 !border-rs-gold p-4 sm:flex-row sm:items-center md:gap-5 md:p-5"
     >
-      <div className="flex flex-col gap-0.5">
-        <h2
-          id="profile-character-title"
-          className="m-0 font-display text-lg font-bold text-rs-gold-bright"
-        >
-          {t('profile.character.title')}
-        </h2>
-        <span className="text-[13px] text-rs-muted">{t('profile.character.description')}</span>
-      </div>
       {version && version !== brokenVersion ? (
-        <span className="block h-60 overflow-hidden rounded-[3px] bg-rs-inset p-2">
+        <span className="block h-60 shrink-0 overflow-hidden rounded-[3px] bg-rs-inset p-2 sm:w-48">
           <LoadingImage
             src={ownCharacterUrl(version)}
             alt={t('profile.character.preview')}
@@ -59,61 +51,78 @@ export function CharacterImagePanel({ version }: { version: string | null }) {
           />
         </span>
       ) : (
-        <p className="m-0 rounded-[3px] border border-dashed border-rs-border px-3 py-6 text-center text-[13px] text-rs-muted">
+        <div className="flex shrink-0 flex-col items-center justify-center gap-1 rounded-[3px] border border-dashed border-rs-gold bg-rs-inset px-3 py-5 text-center text-[13px] text-rs-muted sm:h-44 sm:w-48">
+          <PersonOutlinedIcon className="!text-[56px] text-rs-gold" aria-hidden="true" />
           {t(version ? 'profile.character.unavailable' : 'profile.character.empty')}
-        </p>
+        </div>
       )}
-      <span className="text-xs text-rs-muted">{t('profile.character.hint')}</span>
-      <div className="flex flex-wrap gap-2">
-        <input
-          ref={input}
-          type="file"
-          accept={CHARACTER_TYPES.join(',')}
-          aria-label={t('profile.character.file')}
-          className="sr-only"
-          tabIndex={-1}
-          onChange={(change) => {
-            const file = change.target.files?.[0]
-            if (file) pick(file)
-            change.target.value = ''
-          }}
-        />
-        <Button disabled={busy} onClick={() => input.current?.click()}>
-          <UploadOutlinedIcon fontSize="small" aria-hidden="true" />
-          {t(
-            upload.isPending
-              ? 'common.saving'
-              : version
-                ? 'profile.character.replace'
-                : 'profile.character.upload',
-          )}
-        </Button>
-        {version && (
-          <Button
-            variant="ghost"
-            disabled={busy}
-            onClick={() => {
-              start()
-              remove.mutate(undefined, {
-                onSuccess: () => setDoneKey('profile.character.removed'),
-                onError: fail,
-              })
-            }}
+      <div className="flex min-w-0 flex-1 flex-col gap-3">
+        <div className="flex flex-col gap-0.5">
+          <h2
+            id="profile-character-title"
+            className="m-0 font-display text-xl font-bold text-rs-gold-bright"
           >
-            {t('profile.character.remove')}
+            {t('profile.character.title')}
+          </h2>
+          <span className="text-[13px] text-rs-muted">{t('profile.character.description')}</span>
+        </div>
+        <span className="text-xs text-rs-muted">{t('profile.character.hint')}</span>
+        <div className="flex flex-wrap gap-2">
+          <input
+            ref={input}
+            type="file"
+            accept={CHARACTER_TYPES.join(',')}
+            aria-label={t('profile.character.file')}
+            className="sr-only"
+            tabIndex={-1}
+            onChange={(change) => {
+              const file = change.target.files?.[0]
+              if (file) pick(file)
+              change.target.value = ''
+            }}
+          />
+          <Button
+            variant={version ? 'default' : 'primary'}
+            disabled={busy}
+            className="max-md:w-full"
+            onClick={() => input.current?.click()}
+          >
+            <UploadOutlinedIcon fontSize="small" aria-hidden="true" />
+            {t(
+              upload.isPending
+                ? 'common.saving'
+                : version
+                  ? 'profile.character.replace'
+                  : 'profile.character.upload',
+            )}
           </Button>
+          {version && (
+            <Button
+              variant="ghost"
+              disabled={busy}
+              onClick={() => {
+                start()
+                remove.mutate(undefined, {
+                  onSuccess: () => setDoneKey('profile.character.removed'),
+                  onError: fail,
+                })
+              }}
+            >
+              {t('profile.character.remove')}
+            </Button>
+          )}
+        </div>
+        {doneKey && (
+          <p role="status" className="m-0 text-[13px] text-rs-success-text">
+            {t(doneKey)}
+          </p>
+        )}
+        {errorKey && (
+          <p role="alert" className="m-0 text-[13px] text-rs-danger-text">
+            {t(errorKey)}
+          </p>
         )}
       </div>
-      {doneKey && (
-        <p role="status" className="m-0 text-[13px] text-rs-success-text">
-          {t(doneKey)}
-        </p>
-      )}
-      {errorKey && (
-        <p role="alert" className="m-0 text-[13px] text-rs-danger-text">
-          {t(errorKey)}
-        </p>
-      )}
     </Panel>
   )
 }

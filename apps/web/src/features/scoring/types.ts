@@ -1,3 +1,4 @@
+import type { TileInfographic, TitledImage } from '../infographics/types'
 import type { Estimate } from '../cards/types'
 import type { EventStatus } from '../events/types'
 
@@ -145,6 +146,9 @@ export interface Podium {
   /** False while submissions still wait for review. */
   final: boolean
   teams: PodiumTeam[]
+  /** Uploaded images (feature 126). */
+  infographics: TileInfographic[]
+  images: TitledImage[]
 }
 
 /** Progress an admin added to a team's tile by hand (feature 114). */

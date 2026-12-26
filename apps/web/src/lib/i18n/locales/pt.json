@@ -1998,7 +1998,11 @@
         "registration_set": "Inscrições abertas ou encerradas",
         "addendum_added": "Esclarecimento adicionado",
         "activated": "Evento ativado",
-        "finished": "Evento encerrado"
+        "finished": "Evento encerrado",
+        "infographic_uploaded": "Infográfico enviado",
+        "infographic_renamed": "Título de infográfico alterado",
+        "infographic_removed": "Infográfico removido",
+        "infographics_reordered": "Infográficos reordenados"
       },
       "registration": {
         "requested": "Pedido de inscrição",
@@ -2203,7 +2207,8 @@
       "legendMissing": "Não completado",
       "bonusRow": "Linha bônus · pontua sozinha, fora das linhas e colunas",
       "doneBy": "Completado por {{teams}}",
-      "doneByNobody": "Nenhum time do pódio completou"
+      "doneByNobody": "Nenhum time do pódio completou",
+      "illustrated": "Tem infográfico"
     },
     "tile": {
       "done": "Completo",
@@ -2215,8 +2220,13 @@
       "team": "Time",
       "drops": "Drops de {{team}} que contaram",
       "manual": "Progresso manual +{{progress}}",
-      "empty": "Nenhum drop contou para {{team}} neste tile."
-    }
+      "empty": "Nenhum drop contou para {{team}} neste tile.",
+      "infographic": "Infográfico de {{team}} em {{tile}}",
+      "showDrops": "Ver drops",
+      "hideDrops": "Esconder drops"
+    },
+    "images": "Mais resultados",
+    "fullSize": "Abrir em tamanho real"
   },
   "dashboard": {
     "mapTitle": "Mapa do board",
@@ -2256,5 +2266,85 @@
     "mvps": "Melhores players",
     "matrixEmpty": "A matriz aparece quando o board do evento tiver os cards.",
     "noPointsYet": "Sem pontos ainda"
+  },
+  "infographics": {
+    "pickMany": "Escolher imagens",
+    "pickOne": "Escolher imagem",
+    "view": "Ver",
+    "viewOf": "Ver {{name}} em uma nova aba",
+    "remove": "Remover",
+    "removeOf": "Remover {{name}}",
+    "removed": "Removido: {{name}}",
+    "confirmRemove": {
+      "title": "Remover imagem",
+      "message": "Remover a imagem de {{name}}?",
+      "short": "Remover esta imagem?",
+      "yes": "Sim, remover"
+    },
+    "import": {
+      "title": "Enviar infográficos",
+      "files": "Arquivos dos infográficos",
+      "hint": "Escolha ou solte todos os arquivos de uma vez. O nome deve ser time-número do tile, como mack-12.webp. PNG, JPEG ou WebP, até 5 MB cada.",
+      "teams": "Confira o time de cada nome",
+      "shortName_one": "{{name}} ({{count}} arquivo)",
+      "shortName_other": "{{name}} ({{count}} arquivos)",
+      "chooseTeam": "Escolha um time",
+      "list": "Arquivos",
+      "ready_one": "{{count}} imagem pronta para enviar",
+      "ready_other": "{{count}} imagens prontas para enviar",
+      "problems_one": "{{count}} arquivo não será enviado",
+      "problems_other": "{{count}} arquivos não serão enviados",
+      "progress": "{{sent}} de {{total}} enviadas",
+      "send_one": "Enviar {{count}} imagem",
+      "send_other": "Enviar {{count}} imagens",
+      "retry_one": "Tentar de novo ({{count}})",
+      "retry_other": "Tentar de novo ({{count}})",
+      "stop": "Parar",
+      "done_one": "{{count}} infográfico salvo.",
+      "done_other": "{{count}} infográficos salvos."
+    },
+    "status": {
+      "ready": "Pronto",
+      "replaces": "Substitui a imagem atual",
+      "sending": "Enviando…",
+      "waiting": "Aguardando o limite do servidor…",
+      "sent": "Enviado"
+    },
+    "problems": {
+      "type": "Não é uma imagem PNG, JPEG ou WebP",
+      "size": "Maior que 5 MB",
+      "name": "O nome não é time-número do tile",
+      "tile": "Este tile não está no tabuleiro",
+      "team": "Escolha o time deste nome",
+      "duplicate": "Outro arquivo é do mesmo time e tile"
+    },
+    "images": {
+      "title": "Outras imagens do fim de bingo",
+      "description": "Aparecem para todos abaixo do tabuleiro na tela de fim de bingo, nesta ordem: GP, maiores pontuadores e parecidas.",
+      "add": "Adicionar imagem",
+      "rename": "Mudar título",
+      "renameOf": "Mudar o título de {{name}}",
+      "name": "Título",
+      "file": "Arquivo da imagem",
+      "hint": "PNG, JPEG ou WebP, até 5 MB.",
+      "up": "Mover {{name}} para cima",
+      "down": "Mover {{name}} para baixo"
+    },
+    "errors": {
+      "tooMany": "Este evento já tem 30 imagens. Remova uma antes.",
+      "outdated": "As imagens mudaram. Recarregue a página."
+    },
+    "matrixHint": "O ícone de imagem guarda o infográfico daquele time e tile para a tela de fim de bingo.",
+    "count": "{{done}}/{{total}} imagens",
+    "add": "Adicionar infográfico",
+    "addOf": "Adicionar infográfico: {{name}}",
+    "edit": "Ver ou trocar infográfico",
+    "editOf": "Ver ou trocar infográfico: {{name}}",
+    "imageOf": "Infográfico: {{name}}",
+    "unavailable": "Não foi possível mostrar a imagem atual.",
+    "file": "Arquivo do infográfico",
+    "fileHint": "PNG, JPEG ou WebP, até 5 MB. Qualquer nome de arquivo.",
+    "replaceHint": "Uma nova imagem substitui a atual. PNG, JPEG ou WebP, até 5 MB.",
+    "saved": "Salvo: {{name}}"
   }
 }

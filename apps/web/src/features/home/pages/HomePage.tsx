@@ -8,7 +8,7 @@ import { OPEN_EVENT_STATUSES, recentlyFinished, sortOpenEvents } from '../../eve
 import { useEvents } from '../../events/hooks/useEvents'
 import { canJoin } from '../../events/rules'
 import { JOINED_STATE } from '../../join/state'
-import { useOwnTeamScore } from '../../scoring/hooks/useScoring'
+import { useOwnTeamScore, usePodium } from '../../scoring/hooks/useScoring'
 import { useOwnSubmissions } from '../../submissions/hooks/useSubmissions'
 import { useOwnTeamHome } from '../../team/hooks/useOwnTeamHome'
 import { useOwnRegistration } from '../../teams/hooks/useTeams'
@@ -31,6 +31,10 @@ export function HomePage() {
   const finished = useEvents('finished')
   const now = useNow()
   const celebrated = recentlyFinished(finished.data ?? [], now)
+  const podium = usePodium(celebrated?.id ?? null)
+  // The result has the page to itself, besides a live event (125); without a podium to show, the
+  // usual home stays.
+  const showsResult = Boolean(celebrated && podium.data?.teams.length)
   const openEvents = sortOpenEvents(events.data ?? [])
   const event = openEvents.find((candidate) => candidate.status === 'active') ?? null
   const joinable = openEvents.find(canJoin) ?? null
@@ -42,7 +46,9 @@ export function HomePage() {
   const team = useOwnTeamHome(event?.id ?? null, onTeam)
   const submissions = useOwnSubmissions(event && registered ? event.id : null)
   const me = team.data?.members.find((member) => member.player_id === own?.id) ?? null
-  const loading = session.isLoading || events.isLoading
+  // Only the podium's first answer is waited for: a failed one read again keeps the page as it is.
+  const waitsPodium = Boolean(celebrated) && !podium.isFetched
+  const loading = session.isLoading || events.isLoading || finished.isLoading || waitsPodium
   const rulesEvent = event ?? openEvents[0] ?? null
 
   return (
@@ -66,24 +72,26 @@ export function HomePage() {
           <p role="alert">{t('common.apiError')}</p>
         ) : (
           <>
-            {celebrated && <FinishedEventPodium event={celebrated} />}
+            {celebrated && showsResult && <FinishedEventPodium event={celebrated} />}
             {event && <ActiveEventStrip event={event} />}
-            {joinable && <JoinBanner event={joinable} />}
-            {!event && !joinable && !celebrated && <NoOpenEvent />}
-            <div className="grid gap-3 md:gap-4 lg:grid-cols-2">
-              {score.data && <TeamSummary score={score.data} me={me} />}
-              {registered && (
-                <PlayerShortcuts counts={submissions.data?.counts ?? null} canSubmit={onTeam} />
-              )}
-              <div className="lg:col-span-2">
-                <HomeRules event={rulesEvent} />
-              </div>
-              {!onTeam && (
+            {!showsResult && joinable && <JoinBanner event={joinable} />}
+            {!event && !joinable && !showsResult && <NoOpenEvent />}
+            {!showsResult && (
+              <div className="grid gap-3 md:gap-4 lg:grid-cols-2">
+                {score.data && <TeamSummary score={score.data} me={me} />}
+                {registered && (
+                  <PlayerShortcuts counts={submissions.data?.counts ?? null} canSubmit={onTeam} />
+                )}
                 <div className="lg:col-span-2">
-                  <HowItWorks loggedIn={Boolean(user)} />
+                  <HomeRules event={rulesEvent} />
                 </div>
-              )}
-            </div>
+                {!onTeam && (
+                  <div className="lg:col-span-2">
+                    <HowItWorks loggedIn={Boolean(user)} />
+                  </div>
+                )}
+              </div>
+            )}
           </>
         )}
       </div>

@@ -1,4 +1,5 @@
 import { useMemo, useState, type CSSProperties } from 'react'
+import ImageOutlinedIcon from '@mui/icons-material/ImageOutlined'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '../../../../components/ui/Badge'
 import { CardImage } from '../../../../components/ui/CardImage'
@@ -6,6 +7,7 @@ import { boardToTiles } from '../../../bingo/boardTiles'
 import { TIER_TONE } from '../../../bingo/tierTone'
 import type { Tile } from '../../../bingo/types'
 import { usePublicBoard } from '../../../boards/hooks/useBoards'
+import type { TileInfographic } from '../../../infographics/types'
 import type { PodiumTeam } from '../../../scoring/types'
 import { FinishedTileModal } from './FinishedTileModal'
 import { TeamMarker } from './TeamMarker'
@@ -14,10 +16,13 @@ import { completedBy } from './results'
 function BoardTile({
   tile,
   teams,
+  illustrated,
   onOpen,
 }: {
   tile: Tile
   teams: PodiumTeam[]
+  /** Some team has an infographic on it (feature 126). */
+  illustrated: boolean
   onOpen: () => void
 }) {
   const { t } = useTranslation()
@@ -30,7 +35,7 @@ function BoardTile({
       type="button"
       onClick={onOpen}
       aria-haspopup="dialog"
-      aria-label={`${tile.name}, ${t(`tile.tier.${tile.tier}`)}, ${t('tile.points', { count: tile.points })}. ${result}`}
+      aria-label={`${tile.name}, ${t(`tile.tier.${tile.tier}`)}, ${t('tile.points', { count: tile.points })}. ${result}${illustrated ? `. ${t('podium.board.illustrated')}` : ''}`}
       className={`relative flex min-w-0 flex-col gap-1 rounded border p-[3px] text-left text-rs-text hover:border-rs-gold-bright md:gap-1.5 md:p-[7px] ${
         done.length ? 'bg-rs-success-bg' : 'bg-rs-inset'
       } ${tile.bonus ? 'border-rs-gold' : done.length ? 'border-rs-success' : 'border-rs-border'}`}
@@ -39,6 +44,11 @@ function BoardTile({
       <span className="absolute left-1.5 top-1.5 max-md:hidden">
         <Badge tone={TIER_TONE[tile.tier]}>{t(`tile.tier.${tile.tier}`)}</Badge>
       </span>
+      {illustrated && (
+        <span className="absolute right-1 top-1 flex rounded-[3px] bg-rs-canvas/80 p-0.5 text-rs-gold-bright md:right-1.5 md:top-1.5">
+          <ImageOutlinedIcon className="!text-[12px] md:!text-[18px]" aria-hidden="true" />
+        </span>
+      )}
       <span className="line-clamp-2 break-words text-[10px] font-semibold leading-tight md:min-h-8 md:text-[13px]">
         {tile.name}
       </span>
@@ -57,7 +67,15 @@ function BoardTile({
 }
 
 /** The whole board with what each podium team completed; a tile opens its details (125). */
-export function FinishedBoard({ eventId, teams }: { eventId: string; teams: PodiumTeam[] }) {
+export function FinishedBoard({
+  eventId,
+  teams,
+  infographics,
+}: {
+  eventId: string
+  teams: PodiumTeam[]
+  infographics: TileInfographic[]
+}) {
   const { t } = useTranslation()
   const board = usePublicBoard(eventId)
   const [openPosition, setOpenPosition] = useState<number | null>(null)
@@ -87,6 +105,7 @@ export function FinishedBoard({ eventId, teams }: { eventId: string; teams: Podi
         key={tile.position}
         tile={tile}
         teams={teams}
+        illustrated={infographics.some((item) => item.position === tile.position)}
         onOpen={() => setOpenPosition(tile.position)}
       />
     ))
@@ -132,6 +151,8 @@ export function FinishedBoard({ eventId, teams }: { eventId: string; teams: Podi
       )}
       {openIndex >= 0 && (
         <FinishedTileModal
+          eventId={eventId}
+          infographics={infographics}
           tile={tiles[openIndex]}
           teams={teams}
           onStep={(step) =>

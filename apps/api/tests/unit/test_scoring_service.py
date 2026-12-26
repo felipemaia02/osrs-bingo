@@ -642,3 +642,22 @@ async def test_removing_manual_progress_stops_it_counting(deps: dict[str, Any]) 
     deps["adjustments"].get.return_value = {**added, "removed_at": datetime.now(UTC)}
     with pytest.raises(NotFoundError):
         await deps["service"].remove_adjustment(str(added["_id"]), ADMIN)
+
+
+async def test_infographics_are_public_only_for_podium_teams_in_the_window(
+    deps: dict[str, Any],
+) -> None:
+    service = deps["service"]
+    for days in (None, 8):  # still active, then finished too long ago
+        if days:
+            finished(deps, days)
+        for team_id in (None, str(SA)):
+            with pytest.raises(AppException) as hidden:
+                await service.require_podium_team(str(EVENT_ID), team_id)
+            assert hidden.value.status_code == 404
+
+    finished(deps, 2)
+    await service.require_podium_team(str(EVENT_ID), None)
+    await service.require_podium_team(str(EVENT_ID), str(SA))
+    with pytest.raises(NotFoundError):
+        await service.require_podium_team(str(EVENT_ID), str(ObjectId()))

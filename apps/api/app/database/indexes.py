@@ -197,6 +197,16 @@ class IndexManager:
                 "partialFilterExpression": {"preverification_gate": {"$exists": True}},
             },
         ),
+        (
+            "event_infographics",
+            [("event_id", 1), ("team_id", 1), ("position", 1)],
+            {
+                # One image per team and tile (feature 126).
+                "name": "event_infographics_tile_unique",
+                "unique": True,
+                "partialFilterExpression": {"kind": "tile"},
+            },
+        ),
         # Audit log (feature 059): newest first, per event or action, removed after expires_at.
         ("audit_log", [("at", -1), ("_id", -1)], {"name": "audit_log_at"}),
         ("audit_log", [("event_id", 1), ("at", -1)], {"name": "audit_log_event_at"}),

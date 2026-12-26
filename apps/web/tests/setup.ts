@@ -146,6 +146,15 @@ vi.mock('../src/features/profiles/api/profileApi', () => ({
   searchMembers: vi.fn().mockResolvedValue([]),
 }))
 
+vi.mock('../src/features/infographics/api/infographicsApi', () => ({
+  fetchInfographics: vi.fn().mockResolvedValue({ tiles: [], images: [] }),
+  uploadTileInfographic: vi.fn(),
+  addTitledImage: vi.fn(),
+  renameTitledImage: vi.fn(),
+  reorderTitledImages: vi.fn(),
+  removeInfographic: vi.fn(),
+}))
+
 vi.mock('../src/features/maintenance/siteStatusApi', () => ({
   fetchSiteStatus: vi
     .fn()

@@ -1,0 +1,175 @@
+"""Images uploaded for the end of bingo page (feature 126)."""
+
+from pathlib import Path
+from typing import Any, cast
+from unittest.mock import AsyncMock
+
+import pytest
+from bson import ObjectId
+
+from app.core.exceptions import AppException, NotFoundError
+from app.core.storage import LocalScreenshotStorage
+from app.modules.auth.schemas import CurrentUser
+from app.modules.infographics.repository import InfographicRepository
+from app.modules.infographics.schemas import MAX_OTHER_IMAGES
+from app.modules.infographics.service import InfographicService
+from app.modules.submissions.images import JPEG_SIGNATURE, PNG_SIGNATURE
+
+EVENT_ID, MACK, MINES = ObjectId(), ObjectId(), ObjectId()
+EVENT = str(EVENT_ID)
+PNG = PNG_SIGNATURE + b"\x00" * 64
+JPEG = JPEG_SIGNATURE + b"\x00" * 64
+MAX_BYTES = 1024
+ADMIN = CurrentUser(id=str(ObjectId()), discord_id="1", username="Admin", is_admin=True)
+
+
+class FakeInfographics:
+    """The collection in memory."""
+
+    def __init__(self) -> None:
+        self.items: dict[ObjectId, dict[str, Any]] = {}
+
+    async def list(self, event_id: ObjectId) -> Any:
+        found = [item for item in self.items.values() if item["event_id"] == event_id]
+        return sorted(found, key=lambda item: (item["position"] or 0, item["order"] or 0))
+
+    async def get(self, event_id: str, infographic_id: str) -> Any:
+        item = self.items.get(ObjectId(infographic_id))
+        return item if item and str(item["event_id"]) == event_id else None
+
+    async def save_tile(
+        self, event_id: ObjectId, team_id: ObjectId, position: int, image: dict[str, Any]
+    ) -> Any:
+        place = {"event_id": event_id, "kind": "tile", "team_id": team_id, "position": position}
+        for item in self.items.values():
+            if place.items() <= item.items():
+                item.update(image)
+                return item
+        document = {"_id": ObjectId(), **place, "title": None, "order": None, **image}
+        self.items[document["_id"]] = document
+        return document
+
+    async def insert(self, document: Any) -> None:
+        self.items[document["_id"]] = document
+
+    async def rename(self, infographic_id: ObjectId, title: str) -> None:
+        self.items[infographic_id]["title"] = title
+
+    async def reorder(self, infographic_ids: Any) -> None:
+        for order, key in enumerate(infographic_ids):
+            self.items[key]["order"] = order
+
+    async def delete(self, infographic_id: ObjectId) -> None:
+        del self.items[infographic_id]
+
+
+@pytest.fixture
+def events() -> AsyncMock:
+    mock = AsyncMock()
+    mock.get.return_value = {"_id": EVENT_ID, "status": "finished"}
+    return mock
+
+
+@pytest.fixture
+def service(events: AsyncMock, tmp_path: Path) -> InfographicService:
+    teams, boards = AsyncMock(), AsyncMock()
+    known = {str(MACK): {"_id": MACK}, str(MINES): {"_id": MINES}}
+    teams.get.side_effect = lambda event_id, team_id: known.get(team_id)
+    boards.get_by_event.return_value = {
+        "positions": [{"position": n, "card": {"name": f"Tile {n}"}} for n in (1, 2)]
+    }
+    return InfographicService(
+        cast(InfographicRepository, FakeInfographics()),
+        events,
+        teams,
+        boards,
+        LocalScreenshotStorage(tmp_path),
+        MAX_BYTES,
+    )
+
+
+async def test_sending_the_same_tile_again_replaces_its_image(
+    service: InfographicService, tmp_path: Path
+) -> None:
+    first = await service.save_tile(EVENT, str(MACK), 1, PNG, ADMIN)
+    second = await service.save_tile(EVENT, str(MACK), 1, JPEG, ADMIN)
+
+    assert first.id == second.id and first.version != second.version
+    assert second.card_name == "Tile 1"
+    assert len((await service.listing(EVENT)).tiles) == 1
+    assert len([path for path in tmp_path.rglob("*") if path.is_file()]) == 1
+    assert await service.image(EVENT, second.id, second.version) == (None, JPEG, "image/jpeg")
+    with pytest.raises(NotFoundError):
+        await service.image(EVENT, first.id, first.version)
+
+
+@pytest.mark.parametrize(
+    ("team", "position", "data", "status_code"),
+    [
+        (str(ObjectId()), 1, PNG, 404),
+        (str(MACK), 3, PNG, 404),
+        (str(MACK), 1, b"GIF89a", 422),
+        (str(MACK), 1, PNG + b"\x00" * MAX_BYTES, 413),
+    ],
+)
+async def test_a_file_that_does_not_fit_is_refused(
+    service: InfographicService, team: str, position: int, data: bytes, status_code: int
+) -> None:
+    with pytest.raises(AppException) as error:
+        await service.save_tile(EVENT, team, position, data, ADMIN)
+
+    assert error.value.status_code == status_code
+    assert not (await service.listing(EVENT)).tiles
+
+
+async def test_drafts_take_no_images_and_active_events_do(
+    service: InfographicService, events: AsyncMock
+) -> None:
+    events.get.return_value = {"_id": EVENT_ID, "status": "draft"}
+    with pytest.raises(AppException) as error:
+        await service.save_tile(EVENT, str(MACK), 1, PNG, ADMIN)
+    assert error.value.status_code == 409
+
+    events.get.return_value = {"_id": EVENT_ID, "status": "active"}
+    assert (await service.save_tile(EVENT, str(MACK), 1, PNG, ADMIN)).position == 1
+
+
+async def test_only_the_podium_teams_tiles_are_published(service: InfographicService) -> None:
+    await service.save_tile(EVENT, str(MACK), 1, PNG, ADMIN)
+    await service.save_tile(EVENT, str(MINES), 1, PNG, ADMIN)
+    await service.add_image(EVENT, "Top scorers", PNG, ADMIN)
+
+    published = await service.published(EVENT, {str(MACK)})
+
+    assert [tile.team_id for tile in published.tiles] == [str(MACK)]
+    assert [image.title for image in published.images] == ["Top scorers"]
+
+
+async def test_titled_images_are_renamed_ordered_and_removed(
+    service: InfographicService, tmp_path: Path
+) -> None:
+    tile = await service.save_tile(EVENT, str(MACK), 1, PNG, ADMIN)
+    gp = await service.add_image(EVENT, "GP", PNG, ADMIN)
+    top = await service.add_image(EVENT, "Top", PNG, ADMIN)
+    await service.rename(EVENT, gp.id, "GP earned")
+
+    listing = await service.reorder(EVENT, [top.id, gp.id])
+    assert [image.title for image in listing.images] == ["Top", "GP earned"]
+    for outdated in ([top.id], [top.id, gp.id, tile.id]):
+        with pytest.raises(AppException) as error:
+            await service.reorder(EVENT, outdated)
+        assert error.value.status_code == 409
+    with pytest.raises(NotFoundError):
+        await service.rename(EVENT, tile.id, "Not a titled image")
+
+    await service.remove(EVENT, top.id)
+    assert [image.title for image in (await service.listing(EVENT)).images] == ["GP earned"]
+    assert not list(tmp_path.rglob(top.id))
+
+
+async def test_the_number_of_titled_images_is_limited(service: InfographicService) -> None:
+    for number in range(MAX_OTHER_IMAGES):
+        await service.add_image(EVENT, f"Image {number}", PNG, ADMIN)
+    with pytest.raises(AppException) as error:
+        await service.add_image(EVENT, "One more", PNG, ADMIN)
+    assert error.value.status_code == 409

@@ -7,6 +7,7 @@ import { useOwnTeamScore, usePodium } from '../../scoring/hooks/useScoring'
 import type { PodiumTeam } from '../../scoring/types'
 import { useOwnRegistration } from '../../teams/hooks/useTeams'
 import { FinishedBoard } from './finished/FinishedBoard'
+import { OtherImages } from './finished/OtherImages'
 import { PodiumStage } from './finished/PodiumStage'
 
 /** The viewer's own final result, when they played (071 FR-003). */
@@ -63,7 +64,8 @@ export function FinishedEventPodium({ event }: { event: BingoEvent }) {
       </div>
       <PodiumStage eventId={event.id} teams={teams} />
       <OwnResult event={event} podium={teams} />
-      <FinishedBoard eventId={event.id} teams={teams} />
+      <FinishedBoard eventId={event.id} teams={teams} infographics={podium.data.infographics} />
+      <OtherImages eventId={event.id} images={podium.data.images} />
     </section>
   )
 }

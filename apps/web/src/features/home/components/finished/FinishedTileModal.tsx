@@ -9,40 +9,29 @@ import { FormModal } from '../../../../components/ui/FormModal'
 import { SegmentedControl } from '../../../../components/ui/SegmentedControl'
 import { TIER_TONE } from '../../../bingo/tierTone'
 import type { Tile } from '../../../bingo/types'
-import type { PodiumDrop, PodiumTeam } from '../../../scoring/types'
+import type { TileInfographic } from '../../../infographics/types'
+import type { PodiumTeam } from '../../../scoring/types'
 import { TeamMarker } from './TeamMarker'
+import { TileTeamDetails } from './TileTeamDetails'
 import { tileResult } from './results'
 
 type Step = 1 | -1
 
 const STEP_OF_KEY: Record<string, Step | undefined> = { ArrowLeft: -1, ArrowRight: 1 }
 
-function DropRow({ drop }: { drop: PodiumDrop }) {
-  const { t, i18n } = useTranslation()
-  const number = new Intl.NumberFormat(i18n.language)
-  return (
-    <li className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-rs-border/40 py-2 last:border-b-0">
-      <span className="min-w-0 break-words">
-        <strong className="text-rs-gold-bright">
-          {drop.manual
-            ? t('podium.tile.manual', { progress: number.format(drop.progress) })
-            : `${number.format(drop.quantity)}× ${drop.name}`}
-        </strong>
-      </span>
-      {drop.player && <span className="text-[13px] text-rs-muted">{drop.player}</span>}
-    </li>
-  )
-}
-
 /** How each podium team did on one tile (feature 125). Arrow keys move between tiles. */
 export function FinishedTileModal({
+  eventId,
   tile,
   teams,
+  infographics,
   onStep,
   onClose,
 }: {
+  eventId: string
   tile: Tile
   teams: PodiumTeam[]
+  infographics: TileInfographic[]
   onStep: (step: Step) => void
   onClose: () => void
 }) {
@@ -51,7 +40,6 @@ export function FinishedTileModal({
   // Kept while moving between tiles, to follow one team across the board.
   const [teamId, setTeamId] = useState(teams[0].team_id)
   const team = teams.find((candidate) => candidate.team_id === teamId) ?? teams[0]
-  const drops = tileResult(team, tile.position)?.drops ?? []
 
   useEffect(() => {
     const move = (event: KeyboardEvent) => {
@@ -72,7 +60,13 @@ export function FinishedTileModal({
   }
 
   return (
-    <FormModal title={tile.name} busy={false} onClose={onClose}>
+    <FormModal
+      title={tile.name}
+      busy={false}
+      // Same width on every tile, so moving between them doesn't jump.
+      size={infographics.length ? 'xl' : 'lg'}
+      onClose={onClose}
+    >
       <div className="flex flex-col gap-4">
         <div className="flex items-center gap-3">
           <CardImage
@@ -134,20 +128,15 @@ export function FinishedTileModal({
             options={teams.map((item) => ({ value: item.team_id, label: item.team_name }))}
           />
         )}
-        {drops.length ? (
-          <ul
-            aria-label={t('podium.tile.drops', { team: team.team_name })}
-            className="m-0 list-none rounded-[3px] border border-rs-border/60 bg-rs-inset px-3 py-1 text-sm"
-          >
-            {drops.map((drop, index) => (
-              <DropRow key={index} drop={drop} />
-            ))}
-          </ul>
-        ) : (
-          <p className="m-0 rounded-[3px] border border-dashed border-rs-border px-3 py-5 text-center text-sm text-rs-muted">
-            {t('podium.tile.empty', { team: team.team_name })}
-          </p>
-        )}
+        <TileTeamDetails
+          key={`${team.team_id}:${tile.position}`}
+          eventId={eventId}
+          tile={tile}
+          team={team}
+          infographic={infographics.find(
+            (item) => item.team_id === team.team_id && item.position === tile.position,
+          )}
+        />
       </div>
     </FormModal>
   )

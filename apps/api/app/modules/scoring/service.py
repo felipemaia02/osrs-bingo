@@ -476,6 +476,17 @@ class ScoringService:
             ],
         )
 
+    async def require_podium_team(
+        self, event_id: str, team_id: str | None, now: datetime | None = None
+    ) -> None:
+        """404 unless the podium is public now and `team_id`, when given, is on it (126)."""
+        podium_finished_at(await self._require_event(event_id), now)
+        if team_id is None:
+            return
+        ranked = await self._ranked(await self._inputs(event_id), event_id)
+        if not any(str(row[0]["_id"]) == team_id and row[2] <= PODIUM_PLACES for row in ranked):
+            raise NotFoundError("Team")
+
     async def podium_captain(self, event_id: str, team_id: str, now: datetime | None = None) -> str:
         """The user id of a team's captain while the podium is public (feature 125)."""
         podium_finished_at(await self._require_event(event_id), now)

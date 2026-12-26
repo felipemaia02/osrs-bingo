@@ -1,0 +1,62 @@
+import builtins
+from typing import Any, cast
+
+from bson import ObjectId
+from bson.errors import InvalidId
+from motor.motor_asyncio import AsyncIOMotorDatabase
+from pymongo import ReturnDocument, UpdateOne
+
+from app.modules.infographics.models import InfographicDocument, InfographicKind
+
+
+class InfographicRepository:
+    def __init__(self, database: AsyncIOMotorDatabase) -> None:  # type: ignore[type-arg]
+        self._collection = database["event_infographics"]
+
+    async def list(self, event_id: ObjectId) -> list[InfographicDocument]:
+        cursor = self._collection.find({"event_id": event_id}).sort(
+            [("kind", 1), ("position", 1), ("order", 1), ("_id", 1)]
+        )
+        return cast(list[InfographicDocument], await cursor.to_list(length=None))
+
+    async def get(self, event_id: str, infographic_id: str) -> InfographicDocument | None:
+        try:
+            query = {"_id": ObjectId(infographic_id), "event_id": ObjectId(event_id)}
+        except InvalidId:
+            return None
+        return cast(InfographicDocument | None, await self._collection.find_one(query))
+
+    async def save_tile(
+        self, event_id: ObjectId, team_id: ObjectId, position: int, image: dict[str, Any]
+    ) -> InfographicDocument:
+        """Adds or replaces the team's image on that tile."""
+        document = await self._collection.find_one_and_update(
+            {
+                "event_id": event_id,
+                "kind": InfographicKind.TILE,
+                "team_id": team_id,
+                "position": position,
+            },
+            {"$set": image, "$setOnInsert": {"title": None, "order": None}},
+            upsert=True,
+            return_document=ReturnDocument.AFTER,
+        )
+        return cast(InfographicDocument, document)
+
+    async def insert(self, document: InfographicDocument) -> None:
+        await self._collection.insert_one(document)
+
+    async def rename(self, infographic_id: ObjectId, title: str) -> None:
+        await self._collection.update_one({"_id": infographic_id}, {"$set": {"title": title}})
+
+    async def reorder(self, infographic_ids: builtins.list[ObjectId]) -> None:
+        if infographic_ids:
+            await self._collection.bulk_write(
+                [
+                    UpdateOne({"_id": key}, {"$set": {"order": order}})
+                    for order, key in enumerate(infographic_ids)
+                ]
+            )
+
+    async def delete(self, infographic_id: ObjectId) -> None:
+        await self._collection.delete_one({"_id": infographic_id})

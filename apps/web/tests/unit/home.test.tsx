@@ -368,9 +368,12 @@ describe('Finished event podium (071)', () => {
     finished_at: FINISHED.finished_at!,
     final: true,
     teams: [team(1, 'Saradomin', 320), team(2, 'Zamorak', 250), team(3, 'Guthix', 90)],
+    infographics: [],
+    images: [],
   }
 
   beforeEach(() => {
+    vi.mocked(fetchPublicBoard).mockResolvedValue(BOARD)
     vi.mocked(fetchSession).mockResolvedValue(null as never)
     vi.mocked(fetchEvents).mockImplementation(async (status) =>
       status === 'finished' ? [FINISHED] : [],
@@ -411,7 +414,6 @@ describe('Finished event podium (071)', () => {
 
   it('marks the tiles each team completed and opens their details (125)', async () => {
     vi.mocked(fetchPodium).mockResolvedValue(PODIUM)
-    vi.mocked(fetchPublicBoard).mockResolvedValue(BOARD)
     renderApp(<HomePage />, '/')
     const user = userEvent.setup()
 
@@ -442,6 +444,79 @@ describe('Finished event podium (071)', () => {
     expect(screen.getByRole('dialog', { name: 'Barrows' })).toBeInTheDocument()
     await user.keyboard('{Escape}')
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  it('shows a team infographic with its drops on request, else the drops (126)', async () => {
+    vi.mocked(fetchPodium).mockResolvedValue({
+      ...PODIUM,
+      infographics: [{ id: 'i1', team_id: 'saradomin', position: 1, version: 'v9' }],
+      images: [{ id: 'i2', title: 'Top scorers', version: 'v3' }],
+    })
+    renderApp(<HomePage />, '/')
+    const user = userEvent.setup()
+
+    const images = await screen.findByRole('region', { name: 'More results' })
+    expect(within(images).getByRole('link', { name: 'Top scorers' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('/events/done-1/podium/infographics/i2?v=v3'),
+    )
+    expect(await screen.findByRole('button', { name: /^Nex/ })).not.toHaveAccessibleName(
+      /infographic/,
+    )
+    await user.click(await screen.findByRole('button', { name: /^Barrows.*Has an infographic/ }))
+    const dialog = screen.getByRole('dialog', { name: 'Barrows' })
+    const image = within(dialog).getByRole('img', { name: 'Infographic of Saradomin on Barrows' })
+    expect(image).toHaveAttribute(
+      'src',
+      expect.stringContaining('/events/done-1/podium/infographics/i1?v=v9'),
+    )
+    expect(within(dialog).queryByRole('list', { name: /Drops of/ })).toBeNull()
+    await user.click(within(dialog).getByRole('button', { name: 'Show drops' }))
+    expect(within(dialog).getByRole('list', { name: /Drops of Saradomin/ })).toBeInTheDocument()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Zamorak' }))
+    expect(within(dialog).queryByRole('img', { name: /Infographic/ })).toBeNull()
+    expect(dialog).toHaveTextContent('Manual progress +0.5')
+  })
+
+  it("shows the drops when the infographic can't load, and no extras without images (126)", async () => {
+    vi.mocked(fetchPodium).mockResolvedValue({
+      ...PODIUM,
+      infographics: [{ id: 'i1', team_id: 'saradomin', position: 1, version: 'v9' }],
+    })
+    renderApp(<HomePage />, '/')
+    await userEvent.setup().click(await screen.findByRole('button', { name: /^Barrows/ }))
+
+    fireEvent.error(screen.getByRole('img', { name: /Infographic of/ }))
+    expect(screen.getByRole('list', { name: /Drops of Saradomin/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Show drops' })).toBeNull()
+    expect(screen.queryByText('More results')).toBeNull()
+  })
+
+  it('leaves only the live event beside the result, and the usual home without one (125)', async () => {
+    vi.mocked(fetchEvents).mockImplementation(async (status) =>
+      status === 'finished'
+        ? [FINISHED]
+        : [
+            { ...EVENT, id: 'live', name: 'Live bingo', status: 'active' },
+            { ...EVENT, id: 'next', name: 'Next bingo', status: 'draft', registration_open: true },
+          ],
+    )
+    vi.mocked(fetchPodium).mockResolvedValue(PODIUM)
+    const { unmount } = renderApp(<HomePage />, '/')
+
+    const page = await screen.findByRole('main')
+    expect(await within(page).findByRole('region', { name: 'Summer Bingo' })).toBeInTheDocument()
+    expect(page).toHaveTextContent('Live bingo')
+    for (const name of [/Registration open/, 'Rules', 'How it works'])
+      expect(within(page).queryByRole('heading', { name })).toBeNull()
+    unmount()
+
+    vi.mocked(fetchPodium).mockClear().mockRejectedValue(new Error('No podium'))
+    renderApp(<HomePage />, '/')
+    for (const name of [/Registration open/, 'Rules', 'How it works'])
+      expect(await screen.findByRole('heading', { name })).toBeInTheDocument()
+    expect(fetchPodium).toHaveBeenCalledTimes(1)
   })
 
   it('says results are being confirmed and shows the own team result', async () => {

@@ -7,6 +7,7 @@ from app.modules.audit.decorator import audited
 from app.modules.auth.dependencies import AdminDependency, UserDependency
 from app.modules.boards.repository import BoardRepository
 from app.modules.events.repository import EventRepository
+from app.modules.infographics.router import ImageVersion, InfographicServiceDependency
 from app.modules.players.repository import PlayerRepository
 from app.modules.profiles.character_routes import (
     CharacterServiceDependency,
@@ -61,9 +62,30 @@ async def own_team_score(
 
 
 @player_router.get("/events/{event_id}/podium", response_model=PodiumResponse)
-async def podium(event_id: str, service: ScoringServiceDependency) -> PodiumResponse:
-    """Public, no login: top 3 and their board for 7 days after the event finishes (071, 125)."""
-    return await service.podium(event_id)
+async def podium(
+    event_id: str,
+    service: ScoringServiceDependency,
+    infographics: InfographicServiceDependency,
+) -> PodiumResponse:
+    """Public, no login: top 3 and their board for 7 days after the event finishes (071, 125),
+    with the uploaded infographics (126)."""
+    result = await service.podium(event_id)
+    uploaded = await infographics.published(event_id, {team.team_id for team in result.teams})
+    return result.model_copy(update={"infographics": uploaded.tiles, "images": uploaded.images})
+
+
+@player_router.get("/events/{event_id}/podium/infographics/{infographic_id}")
+async def podium_infographic(
+    event_id: str,
+    infographic_id: str,
+    service: ScoringServiceDependency,
+    infographics: InfographicServiceDependency,
+    version: ImageVersion,
+) -> Response:
+    """Public while the podium is; a tile infographic only while its team is on it (126)."""
+    team_id = await infographics.owner_team(event_id, infographic_id)
+    await service.require_podium_team(event_id, team_id)
+    return character_response(await infographics.image(event_id, infographic_id, version))
 
 
 @player_router.get("/events/{event_id}/podium/{team_id}/character")
