@@ -16,6 +16,7 @@ from app.modules.infographics.schemas import (
     FixedImage,
     GpUpdate,
     ImageOrder,
+    PlayerGpUpdate,
     SavedTileInfographic,
     Title,
     TitledImage,
@@ -82,6 +83,18 @@ async def set_gp_made(
 ) -> EventInfographics:
     """The GP each team made, typed by an administrator (feature 127)."""
     return await service.set_gp_made(event_id, payload.amounts)
+
+
+@router.put("/gp/players", response_model=EventInfographics)
+@audited("event.player_gp_updated", resource_id="event_id")
+async def set_gp_players(
+    event_id: str,
+    payload: PlayerGpUpdate,
+    admin: AdminDependency,
+    service: InfographicServiceDependency,
+) -> EventInfographics:
+    """The GP each player made, pasted by an administrator (feature 130)."""
+    return await service.set_gp_players(event_id, payload.players)
 
 
 @router.post("/fixed/{slot}", response_model=FixedImage)

@@ -2,7 +2,13 @@ import type { PodiumTeam } from '../../../scoring/types'
 
 /** One podium team on a tile: filled when it completed the tile, outlined when not. Teams keep
  * the legend's order on every tile, and the tile's label names them. */
-export function TeamMarker({ team, done }: { team: PodiumTeam; done: boolean }) {
+export function TeamMarker({
+  team,
+  done,
+}: {
+  team: Pick<PodiumTeam, 'team_color'>
+  done: boolean
+}) {
   const color = team.team_color ?? undefined
   return (
     <span

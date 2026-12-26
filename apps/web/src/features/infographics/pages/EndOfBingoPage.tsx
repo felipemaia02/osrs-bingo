@@ -19,9 +19,10 @@ export function EndOfBingoPage() {
   const ranking = useRanking(eventId)
   const draft = ranking.data?.event_status === 'draft'
   const infographics = useInfographics(ranking.data && !draft ? eventId : null)
-  const gpState = infographics.data?.gp_made.length ? (
-    <Badge tone="success">{t('endOfBingo.gpForm.filled')}</Badge>
-  ) : undefined
+  const gpState =
+    infographics.data?.gp_made.length || infographics.data?.gp_players.length ? (
+      <Badge tone="success">{t('endOfBingo.gpForm.filled')}</Badge>
+    ) : undefined
   return (
     <AppShell desktopPadding="md:px-8 md:pt-6">
       <div className="mx-auto flex max-w-6xl flex-col gap-3 md:gap-4">
@@ -68,15 +69,17 @@ export function EndOfBingoPage() {
           <>
             <TileInfographicsPart eventId={eventId} teams={ranking.data.teams} />
             <div className="grid gap-3 md:grid-cols-2 md:gap-4">
-              <FixedImagesPart
-                eventId={eventId}
+              <PagePart
                 title={t('podium.tabs.gp')}
                 description={t('endOfBingo.gp')}
-                slots={[{ slot: 'gp' }]}
                 state={gpState}
               >
-                <GpAmounts eventId={eventId} teams={ranking.data.teams} />
-              </FixedImagesPart>
+                <GpAmounts
+                  eventId={eventId}
+                  teams={ranking.data.teams}
+                  players={ranking.data.players}
+                />
+              </PagePart>
               <FixedImagesPart
                 eventId={eventId}
                 title={t('podium.tabs.honourable')}

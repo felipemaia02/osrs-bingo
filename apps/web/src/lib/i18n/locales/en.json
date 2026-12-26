@@ -2022,7 +2022,8 @@
         "infographic_updated": "Infographic changed",
         "infographic_removed": "Infographic removed",
         "infographics_reordered": "Infographics reordered",
-        "gp_updated": "GP of the teams changed"
+        "gp_updated": "GP of the teams changed",
+        "player_gp_updated": "GP of the players changed"
       },
       "registration": {
         "requested": "Join request",
@@ -2282,6 +2283,10 @@
       "share": "{{share}} of team",
       "none": "No players match these filters.",
       "note": "Contribution is a separate measure and doesn't add to the team score."
+    },
+    "playerGp": {
+      "all": "Show all ({{count}})",
+      "less": "Show top {{count}}"
     }
   },
   "dashboard": {
@@ -2418,7 +2423,7 @@
       "description": "Each team's image on each tile, shown when someone clicks the tile. Send many at once, or one from its cell.",
       "missing": "Teams and board cards are needed first."
     },
-    "gp": "Each team's total and, if you want, one image with the details.",
+    "gp": "Each team's total and each player's GP.",
     "honourable": "One image with the rarest drops.",
     "driest": "One image for teams and one for players. Sending just one is fine.",
     "contributors": "Filled by the site from each player's contribution. Nothing to send.",
@@ -2438,6 +2443,21 @@
       "invalid": "Write it as 3.48B, 750M or the full number.",
       "saved": "GP saved.",
       "filled": "Filled in"
+    },
+    "playerGp": {
+      "title": "GP of each player",
+      "label": "One player per line: name and GP",
+      "hint": "Paste the two columns from your spreadsheet, or type them. GP can be 3.48B, 750M or the full number. Saving replaces the whole list.",
+      "found_one": "{{found}} of {{count}} player found in the event.",
+      "found_other": "{{found}} of {{count}} players found in the event.",
+      "header": "Title line ignored: {{text}}",
+      "problems_one": "{{count}} line to fix before saving",
+      "problems_other": "{{count}} lines to fix before saving",
+      "unreadable": "Line {{line}}: no name and GP in “{{text}}”",
+      "repeated": "Line {{line}}: repeated player in “{{text}}”",
+      "missing_one": "{{count}} name not found. You can save it anyway, without a team.",
+      "missing_other": "{{count}} names not found. You can save them anyway, without a team.",
+      "tooMany": "The list can have up to {{max}} players."
     }
   }
 }

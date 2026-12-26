@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 import AddPhotoAlternateOutlinedIcon from '@mui/icons-material/AddPhotoAlternateOutlined'
 import { useTranslation } from 'react-i18next'
 import { LoadingImage } from '../../../components/ui/LoadingImage'
@@ -57,18 +57,12 @@ export function FixedImagesPart({
   title,
   description,
   slots,
-  state,
-  children,
 }: {
   eventId: string
   title: string
   description: string
   /** With their labels, when the tab has more than one. */
   slots: { slot: FixedSlot; label?: string }[]
-  /** Replaces the image count, for a tab with more than images. */
-  state?: ReactNode
-  /** Shown above the images. */
-  children?: ReactNode
 }) {
   const infographics = useInfographics(eventId)
   const { saveFixed } = useInfographicMutations(eventId)
@@ -83,10 +77,8 @@ export function FixedImagesPart({
     <PagePart
       title={title}
       description={description}
-      state={state}
       count={slots.filter(({ slot }) => imageOf(slot)).length}
     >
-      {children}
       {feedback && (
         <p role="status" className="m-0 text-sm text-rs-success-text">
           {feedback}

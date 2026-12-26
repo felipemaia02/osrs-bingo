@@ -19,6 +19,7 @@ from app.modules.infographics.models import (
     FixedSlot,
     InfographicDocument,
     InfographicKind,
+    PlayerGpRow,
     StoredImage,
 )
 from app.modules.infographics.repository import InfographicRepository
@@ -26,6 +27,8 @@ from app.modules.infographics.schemas import (
     MAX_OTHER_IMAGES,
     EventInfographics,
     FixedImage,
+    PlayerGp,
+    PlayerGpEntry,
     SavedTileInfographic,
     TeamGp,
     TileInfographic,
@@ -65,14 +68,16 @@ class InfographicService:
         event = await self._open_event(event_id)
         listing = _to_listing(await self._infographics.list(event["_id"]))
         listing.gp_made = await self._gp_made(event_id)
+        listing.gp_players = await self._gp_players(event_id)
         return listing
 
     async def published(self, event_id: str, team_ids: set[str]) -> EventInfographics:
-        """What the end of bingo page shows: every image, but only the podium teams' tiles
-        and GP."""
+        """What the end of bingo page shows: every image and every player's GP, but only the
+        podium teams' tiles and totals."""
         listing = _to_listing(await self._infographics.list(ObjectId(event_id)))
         listing.tiles = [tile for tile in listing.tiles if tile.team_id in team_ids]
         listing.gp_made = [row for row in await self._gp_made(event_id) if row.team_id in team_ids]
+        listing.gp_players = await self._gp_players(event_id)
         return listing
 
     async def set_gp_made(self, event_id: str, amounts: dict[str, int | None]) -> EventInfographics:
@@ -82,6 +87,43 @@ class InfographicService:
             raise NotFoundError("Team")
         await self._teams.set_gp_made({teams[key]: amount for key, amount in amounts.items()})
         return await self.listing(event_id)
+
+    async def set_gp_players(
+        self, event_id: str, players: list[PlayerGpEntry]
+    ) -> EventInfographics:
+        """Replaces the list of what each player made (feature 130)."""
+        event = await self._open_event(event_id)
+        teams = {str(team["_id"]): team["_id"] for team in await self._teams.list(event_id)}
+        if not {player.team_id for player in players if player.team_id} <= teams.keys():
+            raise NotFoundError("Team")
+        rows: list[PlayerGpRow] = [
+            {
+                "name": player.name,
+                "team_id": teams[player.team_id] if player.team_id else None,
+                "amount": player.amount,
+            }
+            for player in players
+        ]
+        await self._infographics.set_player_gp(event["_id"], rows)
+        return await self.listing(event_id)
+
+    async def _gp_players(self, event_id: str) -> list[PlayerGp]:
+        rows = await self._infographics.player_gp(ObjectId(event_id))
+        if not rows:
+            return []
+        teams = {team["_id"]: team for team in await self._teams.list(event_id)}
+        players = []
+        for row in rows:
+            team = teams.get(row["team_id"]) if row["team_id"] else None
+            players.append(
+                PlayerGp(
+                    name=row["name"],
+                    team_name=team["name"] if team else None,
+                    team_color=team["color"] if team else None,
+                    amount=row["amount"],
+                )
+            )
+        return sorted(players, key=lambda player: (-player.amount, player.name.casefold()))
 
     async def _gp_made(self, event_id: str) -> list[TeamGp]:
         rows = [
@@ -277,7 +319,12 @@ def _stored_images(document: InfographicDocument) -> list[StoredImage]:
 def _to_listing(documents: list[InfographicDocument]) -> EventInfographics:
     return EventInfographics(
         tiles=[_to_tile(item) for item in documents if item["kind"] == InfographicKind.TILE],
-        fixed=[_to_fixed(item) for item in documents if item["kind"] == InfographicKind.FIXED],
+        # GP made had an image before its table (130): the ones already sent are left out.
+        fixed=[
+            _to_fixed(item)
+            for item in documents
+            if item["kind"] == InfographicKind.FIXED and item["slot"] in set(FixedSlot)
+        ],
         images=[_to_image(item) for item in documents if item["kind"] == InfographicKind.OTHER],
     )
 

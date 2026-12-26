@@ -48,6 +48,15 @@ export async function saveGpMade(input: {
   return (await apiClient.put<EventInfographics>(url, { amounts: input.amounts })).data
 }
 
+/** Replaces what each player made; an empty list takes the table off the page. */
+export async function saveGpPlayers(input: {
+  eventId: string
+  players: { name: string; team_id: string | null; amount: number }[]
+}): Promise<EventInfographics> {
+  const url = `${baseUrl(input.eventId)}/gp/players`
+  return (await apiClient.put<EventInfographics>(url, { players: input.players })).data
+}
+
 /** Adds a stat, or changes the one with `id`; a change can keep its images. */
 export async function saveTitledImage(input: {
   eventId: string

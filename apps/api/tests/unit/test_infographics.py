@@ -12,7 +12,7 @@ from app.core.storage import LocalScreenshotStorage
 from app.modules.auth.schemas import CurrentUser
 from app.modules.infographics.models import FixedSlot
 from app.modules.infographics.repository import InfographicRepository
-from app.modules.infographics.schemas import MAX_OTHER_IMAGES
+from app.modules.infographics.schemas import MAX_OTHER_IMAGES, PlayerGpEntry
 from app.modules.infographics.service import InfographicService
 from app.modules.submissions.images import JPEG_SIGNATURE, PNG_SIGNATURE
 
@@ -29,6 +29,13 @@ class FakeInfographics:
 
     def __init__(self) -> None:
         self.items: dict[ObjectId, dict[str, Any]] = {}
+        self.players: list[Any] = []
+
+    async def player_gp(self, event_id: ObjectId) -> Any:
+        return self.players
+
+    async def set_player_gp(self, event_id: ObjectId, players: Any) -> None:
+        self.players = players
 
     async def list(self, event_id: ObjectId) -> Any:
         found = [item for item in self.items.values() if item["event_id"] == event_id]
@@ -85,11 +92,16 @@ def events() -> AsyncMock:
 @pytest.fixture
 def service(events: AsyncMock, tmp_path: Path) -> InfographicService:
     teams, boards = AsyncMock(), AsyncMock()
-    known: dict[str, dict[str, Any]] = {str(key): {"_id": key} for key in (MACK, MINES)}
+    known: dict[str, dict[str, Any]] = {
+        str(key): {"_id": key, "name": name, "color": None}
+        for key, name in ((MACK, "Mack"), (MINES, "Mines"))
+    }
 
     async def set_gp_made(amounts: dict[ObjectId, int | None]) -> None:
         for key, amount in amounts.items():
-            known[str(key)] = {"_id": key} if amount is None else {"_id": key, "gp_made": amount}
+            known[str(key)].pop("gp_made", None)
+            if amount is not None:
+                known[str(key)]["gp_made"] = amount
 
     teams.set_gp_made.side_effect = set_gp_made
     teams.list.side_effect = lambda event_id: list(known.values())
@@ -165,16 +177,23 @@ async def test_only_the_podium_teams_tiles_are_published(service: InfographicSer
 
 
 async def test_each_fixed_place_keeps_one_image(service: InfographicService) -> None:
-    first = await service.save_fixed(EVENT, FixedSlot.GP, PNG, ADMIN)
-    second = await service.save_fixed(EVENT, FixedSlot.GP, JPEG, ADMIN)
+    first = await service.save_fixed(EVENT, FixedSlot.HONOURABLE, PNG, ADMIN)
+    second = await service.save_fixed(EVENT, FixedSlot.HONOURABLE, JPEG, ADMIN)
     await service.save_fixed(EVENT, FixedSlot.DRIEST_TEAM, PNG, ADMIN)
 
     assert first.id == second.id and first.version != second.version
     published = await service.published(EVENT, set())
-    assert {image.slot for image in published.fixed} == {"gp", "driest_team"}
+    assert {image.slot for image in published.fixed} == {"honourable", "driest_team"}
     assert not published.images and await service.owner_team(EVENT, second.id) is None
     await service.remove(EVENT, second.id)
     assert [image.slot for image in (await service.listing(EVENT)).fixed] == ["driest_team"]
+
+
+async def test_a_gp_image_sent_before_the_table_is_left_out(service: InfographicService) -> None:
+    await service.save_fixed(EVENT, FixedSlot.HONOURABLE, PNG, ADMIN)
+    fake = cast(FakeInfographics, service._infographics)
+    next(iter(fake.items.values()))["slot"] = "gp"
+    assert (await service.listing(EVENT)).fixed == []
 
 
 async def test_the_gp_of_each_team_is_typed_changed_and_removed(
@@ -241,3 +260,25 @@ async def test_the_number_of_titled_images_is_limited(service: InfographicServic
     with pytest.raises(AppException) as error:
         await service.add_stat(EVENT, "One more", PNG, PNG, ADMIN)
     assert error.value.status_code == 409
+
+
+async def test_the_gp_of_every_player_is_public_whatever_their_team(
+    service: InfographicService,
+) -> None:
+    players = [
+        PlayerGpEntry(name="Frangud", team_id=str(MACK), amount=5),
+        PlayerGpEntry(name="Zed", team_id=None, amount=9),
+        PlayerGpEntry(name="Ozzy", team_id=str(MINES), amount=9),
+    ]
+    await service.set_gp_players(EVENT, players)
+    published = await service.published(EVENT, {str(MACK)})
+    assert [(row.name, row.team_name, row.amount) for row in published.gp_players] == [
+        ("Ozzy", "Mines", 9),
+        ("Zed", None, 9),
+        ("Frangud", "Mack", 5),
+    ]
+    with pytest.raises(NotFoundError):
+        await service.set_gp_players(
+            EVENT, [PlayerGpEntry(name="A", team_id=str(ObjectId()), amount=1)]
+        )
+    assert (await service.set_gp_players(EVENT, [])).gp_players == []

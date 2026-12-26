@@ -5,7 +5,13 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.modules.boards.schemas import BonusScoring
 from app.modules.events.schemas import EventStatus
-from app.modules.infographics.schemas import FixedImage, TeamGp, TileInfographic, TitledImage
+from app.modules.infographics.schemas import (
+    FixedImage,
+    PlayerGp,
+    TeamGp,
+    TileInfographic,
+    TitledImage,
+)
 from app.modules.players.schemas import ParticipantRole
 from app.modules.profiles.schemas import Activity, ProgressionTier
 from app.modules.scoring.estimates import Estimate
@@ -163,6 +169,8 @@ class PodiumResponse(BaseModel):
     fixed: list[FixedImage] = []
     images: list[TitledImage] = []
     gp_made: list[TeamGp] = []
+    # Players of every team, not only the podium ones (feature 130).
+    gp_players: list[PlayerGp] = []
 
 
 class PlayerContribution(BaseModel):

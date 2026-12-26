@@ -149,11 +149,14 @@ vi.mock('../src/features/profiles/api/profileApi', () => ({
 }))
 
 vi.mock('../src/features/infographics/api/infographicsApi', () => ({
-  fetchInfographics: vi.fn().mockResolvedValue({ tiles: [], fixed: [], images: [], gp_made: [] }),
+  fetchInfographics: vi
+    .fn()
+    .mockResolvedValue({ tiles: [], fixed: [], images: [], gp_made: [], gp_players: [] }),
   uploadTileInfographic: vi.fn(),
   uploadFixedImage: vi.fn(),
   saveTitledImage: vi.fn(),
   saveGpMade: vi.fn(),
+  saveGpPlayers: vi.fn(),
   reorderTitledImages: vi.fn(),
   removeInfographic: vi.fn(),
 }))

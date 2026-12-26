@@ -2,48 +2,75 @@ import { useState } from 'react'
 import EditOutlinedIcon from '@mui/icons-material/EditOutlined'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../../components/ui/Button'
-import type { RankingTeam } from '../../scoring/types'
+import type { PlayerContribution, RankingTeam } from '../../scoring/types'
 import { useInfographics } from '../hooks/useInfographics'
 import { GpCards } from './GpCards'
 import { GpModal } from './GpModal'
+import { PlayerGpModal } from './PlayerGpModal'
 
-/** The GP of each team as it will show, with the button to type it (127). */
-export function GpAmounts({ eventId, teams }: { eventId: string; teams: RankingTeam[] }) {
+/** The GP of each team as it will show, with the buttons to type it and each player's (127, 130). */
+export function GpAmounts({
+  eventId,
+  teams,
+  players,
+}: {
+  eventId: string
+  teams: RankingTeam[]
+  players: PlayerContribution[]
+}) {
   const { t } = useTranslation()
   const infographics = useInfographics(eventId)
-  const [editing, setEditing] = useState(false)
+  const [editing, setEditing] = useState<'teams' | 'players' | null>(null)
   const [saved, setSaved] = useState(false)
   const amounts = infographics.data?.gp_made ?? []
+  const playerAmounts = infographics.data?.gp_players ?? []
+  const open = (form: 'teams' | 'players') => () => {
+    setSaved(false)
+    setEditing(form)
+  }
+  const done = () => {
+    setEditing(null)
+    setSaved(true)
+  }
   return (
     <div className="flex flex-col gap-3">
       {amounts.length > 0 && <GpCards teams={teams} amounts={amounts} />}
       <div className="flex flex-wrap items-center gap-3">
-        <Button
-          disabled={!infographics.data || !teams.length}
-          onClick={() => {
-            setSaved(false)
-            setEditing(true)
-          }}
-        >
+        <Button disabled={!infographics.data || !teams.length} onClick={open('teams')}>
           <EditOutlinedIcon fontSize="small" aria-hidden="true" />
           {t('endOfBingo.gpForm.title')}
         </Button>
+        <Button disabled={!infographics.data} onClick={open('players')}>
+          <EditOutlinedIcon fontSize="small" aria-hidden="true" />
+          {t('endOfBingo.playerGp.title')}
+        </Button>
+        {playerAmounts.length > 0 && (
+          <span className="text-[13px] text-rs-muted">
+            {t('podium.contributors.count', { count: playerAmounts.length })}
+          </span>
+        )}
         {saved && (
           <span role="status" className="text-sm text-rs-success-text">
             {t('endOfBingo.gpForm.saved')}
           </span>
         )}
       </div>
-      {editing && (
+      {editing === 'teams' && (
         <GpModal
           eventId={eventId}
           teams={teams}
           amounts={amounts}
-          onSaved={() => {
-            setEditing(false)
-            setSaved(true)
-          }}
-          onClose={() => setEditing(false)}
+          onSaved={done}
+          onClose={() => setEditing(null)}
+        />
+      )}
+      {editing === 'players' && (
+        <PlayerGpModal
+          eventId={eventId}
+          players={players}
+          current={playerAmounts}
+          onSaved={done}
+          onClose={() => setEditing(null)}
         />
       )}
     </div>

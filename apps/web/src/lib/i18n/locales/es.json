@@ -2020,7 +2020,8 @@
         "infographic_updated": "Infografía cambiada",
         "infographic_removed": "Infografía quitada",
         "infographics_reordered": "Infografías reordenadas",
-        "gp_updated": "GP de los equipos cambiado"
+        "gp_updated": "GP de los equipos cambiado",
+        "player_gp_updated": "GP de los jugadores cambiado"
       },
       "registration": {
         "requested": "Solicitud de inscripción",
@@ -2280,6 +2281,10 @@
       "share": "{{share}} del equipo",
       "none": "Ningún jugador con esos filtros.",
       "note": "La contribución es una medida aparte y no suma a la puntuación del equipo."
+    },
+    "playerGp": {
+      "all": "Mostrar todos ({{count}})",
+      "less": "Mostrar top {{count}}"
     }
   },
   "dashboard": {
@@ -2416,7 +2421,7 @@
       "description": "La imagen de cada equipo en cada casilla, que se ve al hacer clic en ella. Sube varias a la vez o una desde su celda.",
       "missing": "Antes hacen falta equipos y cartas en el tablero."
     },
-    "gp": "El total de cada equipo y, si quieres, una imagen con los detalles.",
+    "gp": "El total de cada equipo y el GP de cada jugador.",
     "honourable": "Una imagen con los drops más raros.",
     "driest": "Una imagen de equipos y otra de jugadores. Con una sola también vale.",
     "contributors": "El sitio la completa con la contribución de cada jugador. Nada que subir.",
@@ -2436,6 +2441,21 @@
       "invalid": "Escríbelo como 3.48B, 750M o el número completo.",
       "saved": "GP guardado.",
       "filled": "Completado"
+    },
+    "playerGp": {
+      "title": "GP de cada jugador",
+      "label": "Un jugador por línea: nombre y GP",
+      "hint": "Pega las dos columnas de tu hoja de cálculo o escríbelas. El GP puede ser 3.48B, 750M o el número completo. Al guardar se reemplaza toda la lista.",
+      "found_one": "{{found}} de {{count}} jugador encontrado en el evento.",
+      "found_other": "{{found}} de {{count}} jugadores encontrados en el evento.",
+      "header": "Línea de títulos ignorada: {{text}}",
+      "problems_one": "{{count}} línea por corregir antes de guardar",
+      "problems_other": "{{count}} líneas por corregir antes de guardar",
+      "unreadable": "Línea {{line}}: falta nombre y GP en “{{text}}”",
+      "repeated": "Línea {{line}}: jugador repetido en “{{text}}”",
+      "missing_one": "{{count}} nombre no encontrado. Puedes guardarlo igual, sin equipo.",
+      "missing_other": "{{count}} nombres no encontrados. Puedes guardarlos igual, sin equipo.",
+      "tooMany": "La lista puede tener hasta {{max}} jugadores."
     }
   }
 }

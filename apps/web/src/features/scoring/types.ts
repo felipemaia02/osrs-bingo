@@ -1,4 +1,10 @@
-import type { FixedImage, TeamGp, TileInfographic, TitledImage } from '../infographics/types'
+import type {
+  FixedImage,
+  PlayerGp,
+  TeamGp,
+  TileInfographic,
+  TitledImage,
+} from '../infographics/types'
 import type { Estimate } from '../cards/types'
 import type { EventStatus } from '../events/types'
 import type { ProgressionTier } from '../profiles/tier'
@@ -168,6 +174,8 @@ export interface Podium {
   fixed: FixedImage[]
   images: TitledImage[]
   gp_made: TeamGp[]
+  /** Players of every team, highest first (feature 130). */
+  gp_players: PlayerGp[]
 }
 
 /** Progress an admin added to a team's tile by hand (feature 114). */

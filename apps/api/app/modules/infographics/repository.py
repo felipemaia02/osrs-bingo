@@ -6,18 +6,27 @@ from bson.errors import InvalidId
 from motor.motor_asyncio import AsyncIOMotorDatabase
 from pymongo import ReturnDocument, UpdateOne
 
-from app.modules.infographics.models import InfographicDocument, InfographicKind
+from app.modules.infographics.models import InfographicDocument, InfographicKind, PlayerGpRow
 
 
 class InfographicRepository:
     def __init__(self, database: AsyncIOMotorDatabase) -> None:  # type: ignore[type-arg]
         self._collection = database["event_infographics"]
+        self._player_gp = database["event_player_gp"]
 
     async def list(self, event_id: ObjectId) -> list[InfographicDocument]:
         cursor = self._collection.find({"event_id": event_id}).sort(
             [("kind", 1), ("position", 1), ("order", 1), ("_id", 1)]
         )
         return cast(list[InfographicDocument], await cursor.to_list(length=None))
+
+    async def player_gp(self, event_id: ObjectId) -> builtins.list[PlayerGpRow]:
+        document = await self._player_gp.find_one({"_id": event_id})
+        return cast(builtins.list[PlayerGpRow], document["players"]) if document else []
+
+    async def set_player_gp(self, event_id: ObjectId, players: builtins.list[PlayerGpRow]) -> None:
+        """Replaces the event's whole list (feature 130)."""
+        await self._player_gp.replace_one({"_id": event_id}, {"players": players}, upsert=True)
 
     async def get(self, event_id: str, infographic_id: str) -> InfographicDocument | None:
         try:

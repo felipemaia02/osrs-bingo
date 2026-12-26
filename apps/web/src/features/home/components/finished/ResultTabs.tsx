@@ -1,11 +1,12 @@
 import { useId, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { GpCards } from '../../../infographics/components/GpCards'
-import type { FixedImage, FixedSlot } from '../../../infographics/types'
+import type { FixedSlot } from '../../../infographics/types'
 import type { Podium } from '../../../scoring/types'
 import { DriestMoments } from './DriestMoments'
 import { FinishedBoard } from './FinishedBoard'
 import { InterestingStats } from './InterestingStats'
+import { PlayerGpTable } from './PlayerGpTable'
 import { PointContributors } from './PointContributors'
 import { ResultImage } from './ResultImage'
 import { ResultPanel } from './ResultPanel'
@@ -23,21 +24,17 @@ export function ResultTabs({ podium }: { podium: Podium }) {
   const { imageUrl } = useResultImages(eventId)
   const [chosen, setChosen] = useState<ResultTab>('board')
   const fixed = (slot: FixedSlot) => podium.fixed.find((image) => image.slot === slot)
-  const gp = fixed('gp')
   const honourable = fixed('honourable')
-  const image = (slot: 'gp' | 'honourable', item: FixedImage) => (
-    <ResultImage key={item.id} src={imageUrl(item)} alt={t(`podium.tabs.${slot}`)} />
-  )
   const team = fixed('driest_team')
   const individual = fixed('driest_individual')
   const content: Record<ResultTab, ReactNode> = {
     board: (
       <FinishedBoard eventId={eventId} teams={podium.teams} infographics={podium.infographics} />
     ),
-    gp: (gp || podium.gp_made.length > 0) && (
+    gp: (podium.gp_made.length > 0 || podium.gp_players.length > 0) && (
       <ResultPanel title={t('podium.tabs.gp')} description={t('podium.gpHint')}>
         {podium.gp_made.length > 0 && <GpCards teams={podium.teams} amounts={podium.gp_made} />}
-        {gp && image('gp', gp)}
+        {podium.gp_players.length > 0 && <PlayerGpTable players={podium.gp_players} />}
       </ResultPanel>
     ),
     contributors: podium.contributors.some((row) => row.contribution > 0) && (
@@ -49,7 +46,7 @@ export function ResultTabs({ podium }: { podium: Podium }) {
     ),
     honourable: honourable && (
       <ResultPanel title={t('podium.tabs.honourable')} description={t('podium.honourableHint')}>
-        {image('honourable', honourable)}
+        <ResultImage src={imageUrl(honourable)} alt={t('podium.tabs.honourable')} />
       </ResultPanel>
     ),
     driest: (team || individual) && (

@@ -13,11 +13,13 @@ import {
   removeInfographic,
   reorderTitledImages,
   saveGpMade,
+  saveGpPlayers,
   saveTitledImage,
   uploadFixedImage,
   uploadTileInfographic,
 } from '../../src/features/infographics/api/infographicsApi'
 import { formatGp, parseGp } from '../../src/features/infographics/gp'
+import { readPlayerGp } from '../../src/features/infographics/playerGp'
 import { useTileUpload } from '../../src/features/infographics/hooks/useTileUpload'
 import { planFiles, shortNames, suggestTeam } from '../../src/features/infographics/matching'
 import { EndOfBingoPage } from '../../src/features/infographics/pages/EndOfBingoPage'
@@ -144,6 +146,7 @@ describe('End of event screen (127)', () => {
         { id: 'b', title: 'Top scorers', version: 'v1', card_version: 'c1' },
       ],
       gp_made: [{ team_id: 't1', amount: 3_480_000_000 }],
+      gp_players: [],
     })
   })
 
@@ -288,6 +291,7 @@ describe('End of event screen (127)', () => {
       fixed: [],
       images: [],
       gp_made: [],
+      gp_players: [],
     })
     open()
     const user = userEvent.setup()
@@ -329,7 +333,7 @@ describe('End of event screen (127)', () => {
   })
 
   it('says which sections have images and sends a fixed one', async () => {
-    vi.mocked(uploadFixedImage).mockResolvedValue({ id: 'x', slot: 'gp', version: 'v' })
+    vi.mocked(uploadFixedImage).mockResolvedValue({ id: 'x', slot: 'honourable', version: 'v' })
     open()
     const user = userEvent.setup()
     const driest = await screen.findByRole('region', { name: 'Driest moments' })
@@ -344,18 +348,18 @@ describe('End of event screen (127)', () => {
     expect(contributors).toHaveTextContent('Automatic')
     expect(within(contributors).queryByRole('button')).toBeNull()
 
-    const gp = screen.getByRole('region', { name: 'GP made' })
-    await user.click(within(gp).getByRole('button', { name: /GP made/ }))
-    const dialog = screen.getByRole('dialog', { name: 'GP made' })
+    const drops = screen.getByRole('region', { name: 'Honourable drops' })
+    await user.click(within(drops).getByRole('button', { name: /Honourable drops/ }))
+    const dialog = screen.getByRole('dialog', { name: 'Honourable drops' })
     const input = within(dialog).getByLabelText('Image file')
     vi.mocked(uploadFixedImage).mockRejectedValueOnce(new Error('Offline'))
-    await user.upload(input, image('gp.webp'))
+    await user.upload(input, image('drops.webp'))
     expect(await within(dialog).findByRole('alert')).toBeInTheDocument()
-    await user.upload(input, image('gp.webp'))
-    expect(await screen.findByText('Saved: GP made')).toBeInTheDocument()
+    await user.upload(input, image('drops.webp'))
+    expect(await screen.findByText('Saved: Honourable drops')).toBeInTheDocument()
     expect(vi.mocked(uploadFixedImage).mock.calls[1][0]).toMatchObject({
       eventId: 'e1',
-      slot: 'gp',
+      slot: 'honourable',
     })
   })
 
@@ -384,6 +388,46 @@ describe('End of event screen (127)', () => {
     expect(vi.mocked(saveGpMade).mock.calls[0][0]).toEqual({
       eventId: 'e1',
       amounts: { t1: null, t2: 3_020_000_000 },
+    })
+  })
+
+  it('pastes the GP of each player and checks it before saving (130)', async () => {
+    vi.mocked(fetchRanking).mockResolvedValue({
+      ...RANKING,
+      players: [
+        { player_id: 'p1', display_name: 'Flock Cam 26', team_id: 't1', contribution: 1 },
+        { player_id: 'p2', display_name: 'Frangud', team_id: 't2', contribution: 1 },
+      ],
+    })
+    vi.mocked(saveGpPlayers).mockResolvedValue({} as never)
+    open()
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'GP of each player' }))
+    const dialog = screen.getByRole('dialog', { name: 'GP of each player' })
+    const box = within(dialog).getByLabelText('One player per line: name and GP')
+    const save = within(dialog).getByRole('button', { name: 'Save' })
+    expect(save).toBeDisabled()
+
+    await user.click(box)
+    await user.paste('RSN\tGP\nflock_cam 26\t1,200,000,000\nFrangud 750M\nFrangud 1M\nOzzy 2.5')
+    expect(dialog).toHaveTextContent('2 of 2 players found in the event.')
+    expect(dialog).toHaveTextContent('2 lines to fix before saving')
+    expect(dialog).toHaveTextContent('Line 4: repeated player')
+    expect(dialog).toHaveTextContent('Line 5: no name and GP')
+    expect(save).toBeDisabled()
+
+    await user.clear(box)
+    await user.paste('flock_cam 26\t1,200,000,000\nFrangud 750M\nOzzy 2.5B')
+    expect(dialog).toHaveTextContent('1 name not found.')
+    await user.click(save)
+    expect(await screen.findByText('GP saved.')).toBeInTheDocument()
+    expect(vi.mocked(saveGpPlayers).mock.calls[0][0]).toEqual({
+      eventId: 'e1',
+      players: [
+        { name: 'flock_cam 26', amount: 1_200_000_000, team_id: 't1' },
+        { name: 'Frangud', amount: 750_000_000, team_id: 't2' },
+        { name: 'Ozzy', amount: 2_500_000_000, team_id: null },
+      ],
     })
   })
 
@@ -432,9 +476,10 @@ describe('End of event screen (127)', () => {
       ],
       contributors: [],
       infographics: [],
-      fixed: [{ id: 'f1', slot: 'gp', version: 'v1' }],
+      fixed: [{ id: 'f1', slot: 'honourable', version: 'v1' }],
       images: [],
       gp_made: [],
+      gp_players: [],
     } as Podium)
     vi.mocked(fetchEvents).mockResolvedValue([
       {
@@ -453,10 +498,28 @@ describe('End of event screen (127)', () => {
       'src',
       expect.stringContaining('/admin/events/e1/podium/players/p1/character?v=c1'),
     )
-    await userEvent.setup().click(screen.getByRole('tab', { name: 'GP made' }))
-    expect(screen.getByRole('img', { name: 'GP made' })).toHaveAttribute(
+    await userEvent.setup().click(screen.getByRole('tab', { name: 'Honourable drops' }))
+    expect(screen.getByRole('img', { name: 'Honourable drops' })).toHaveAttribute(
       'src',
       expect.stringContaining('/admin/events/e1/infographics/f1/image?v=v1'),
     )
+  })
+})
+
+describe('readPlayerGp (130)', () => {
+  it('reads names with spaces and numbers, in the ways a sheet or a person writes them', () => {
+    const { rows, problems, header } = readPlayerGp(
+      'Player GP\n\nFlock Cam 26 1.2B\nZezima, 750m gp\nB A L D Y Y\t12,500\n007 3\nTie n: 1.5 M',
+      [],
+    )
+    expect(header).toBe('Player GP')
+    expect(problems).toEqual([])
+    expect(rows.map((row) => [row.name, row.amount])).toEqual([
+      ['Flock Cam 26', 1_200_000_000],
+      ['Zezima', 750_000_000],
+      ['B A L D Y Y', 12_500],
+      ['007', 3],
+      ['Tie n', 1_500_000],
+    ])
   })
 })

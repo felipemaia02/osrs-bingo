@@ -7,7 +7,7 @@ export interface TileInfographic {
 }
 
 /** The places of the page that take exactly one image (feature 127). */
-export type FixedSlot = 'gp' | 'honourable' | 'driest_team' | 'driest_individual'
+export type FixedSlot = 'honourable' | 'driest_team' | 'driest_individual'
 
 export interface FixedImage {
   id: string
@@ -31,10 +31,21 @@ export interface TeamGp {
   amount: number
 }
 
+/** What a player of any team made in GP (feature 130). */
+export interface PlayerGp {
+  name: string
+  /** Null for a name that wasn't in the event. */
+  team_name: string | null
+  team_color: string | null
+  amount: number
+}
+
 export interface EventInfographics {
   tiles: TileInfographic[]
   fixed: FixedImage[]
   images: TitledImage[]
   /** Highest first; only teams with an amount. */
   gp_made: TeamGp[]
+  /** Highest first. */
+  gp_players: PlayerGp[]
 }

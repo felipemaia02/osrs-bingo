@@ -39,7 +39,9 @@ def services() -> Iterator[dict[str, AsyncMock]]:
         id="i1", team_id="t1", position=12, version="v1", card_name="Barrows"
     )
     mocks["infographics"].add_stat.return_value = TitledImage(id="i2", title="GP", version="v1")
-    mocks["infographics"].save_fixed.return_value = FixedImage(id="i3", slot="gp", version="v1")
+    mocks["infographics"].save_fixed.return_value = FixedImage(
+        id="i3", slot="honourable", version="v1"
+    )
     mocks["infographics"].update_stat.return_value = TitledImage(id="i2", title="EHB", version="v2")
     providers = {
         get_auth_service: "auth",
@@ -91,14 +93,15 @@ async def test_an_admin_uploads_and_lists(
         "fixed": [],
         "images": [],
         "gp_made": [],
+        "gp_players": [],
     }
 
 
 async def test_an_admin_sends_fixed_images_and_changes_a_stat(
     client: AsyncClient, services: dict[str, AsyncMock]
 ) -> None:
-    sent = await client.post(f"{ADMIN_BASE}/fixed/gp", files=FILE, headers=ORIGIN)
-    assert sent.status_code == 200 and sent.json()["slot"] == "gp"
+    sent = await client.post(f"{ADMIN_BASE}/fixed/honourable", files=FILE, headers=ORIGIN)
+    assert sent.status_code == 200 and sent.json()["slot"] == "honourable"
     unknown = await client.post(f"{ADMIN_BASE}/fixed/other", files=FILE, headers=ORIGIN)
     assert unknown.status_code == 422
 
@@ -129,6 +132,28 @@ async def test_the_gp_must_be_a_whole_positive_amount(
         assert answer.status_code == 422
 
 
+async def test_the_players_gp_list_is_checked(
+    client: AsyncClient, services: dict[str, AsyncMock]
+) -> None:
+    services["infographics"].set_gp_players.return_value = EventInfographics(tiles=[], images=[])
+    path = f"{ADMIN_BASE}/gp/players"
+
+    def row(name: str, amount: int = 1) -> dict[str, object]:
+        return {"name": name, "team_id": None, "amount": amount}
+
+    full = [row(f"Player name {n}", 10**15) for n in range(500)]
+    assert (await client.put(path, json={"players": full}, headers=ORIGIN)).status_code == 200
+    for wrong in (
+        [*full, row("One more")],
+        [row("Flock Cam"), row("flock_cam")],
+        [row(" ")],
+        [row("A", -1)],
+    ):
+        answer = await client.put(path, json={"players": wrong}, headers=ORIGIN)
+        assert answer.status_code == 422
+    services["infographics"].set_gp_players.assert_awaited_once()
+
+
 async def test_players_are_refused_everywhere(
     client: AsyncClient, services: dict[str, AsyncMock]
 ) -> None:
@@ -141,10 +166,11 @@ async def test_players_are_refused_everywhere(
             f"{ADMIN_BASE}/images", files=STAT_FILES, data={"title": "GP"}, headers=ORIGIN
         ),
         await client.put(f"{ADMIN_BASE}/images/order", json={"ids": []}, headers=ORIGIN),
-        await client.post(f"{ADMIN_BASE}/fixed/gp", files=FILE, headers=ORIGIN),
+        await client.post(f"{ADMIN_BASE}/fixed/honourable", files=FILE, headers=ORIGIN),
         await client.put(f"{ADMIN_BASE}/images/i2", data={"title": "GP"}, headers=ORIGIN),
         await client.get("/admin/events/e1/podium"),
         await client.put(f"{ADMIN_BASE}/gp", json={"amounts": {}}, headers=ORIGIN),
+        await client.put(f"{ADMIN_BASE}/gp/players", json={"players": []}, headers=ORIGIN),
         await client.delete(f"{ADMIN_BASE}/i1", headers=ORIGIN),
     ]
     assert {answer.status_code for answer in answers} == {403}

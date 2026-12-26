@@ -14,7 +14,6 @@ class InfographicKind(StrEnum):
 class FixedSlot(StrEnum):
     """The places of the page that take exactly one image (feature 127)."""
 
-    GP = "gp"
     HONOURABLE = "honourable"
     DRIEST_TEAM = "driest_team"
     DRIEST_INDIVIDUAL = "driest_individual"
@@ -24,6 +23,14 @@ class StoredImage(TypedDict):
     key: str
     content_type: str
     version: str
+
+
+class PlayerGpRow(TypedDict):
+    """A player's GP as an administrator typed it (feature 130)."""
+
+    name: str
+    team_id: ObjectId | None
+    amount: int
 
 
 class InfographicDocument(TypedDict):

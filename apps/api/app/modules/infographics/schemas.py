@@ -1,6 +1,7 @@
+import re
 from typing import Annotated
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints, field_validator
 
 from app.modules.infographics.models import FixedSlot
 
@@ -9,6 +10,8 @@ MAX_OTHER_IMAGES = 30
 # Far above any bingo, and still exact as a JavaScript number.
 MAX_GP = 10**15
 MAX_TEAMS = 100
+MAX_GP_PLAYERS = 500
+PLAYER_NAME_MAX_LENGTH = 30
 
 Title = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=TITLE_MAX_LENGTH)
@@ -38,7 +41,7 @@ class TitledImage(BaseModel):
 
 
 class FixedImage(BaseModel):
-    """GP made, honourable drops or driest moments: one image each (feature 127)."""
+    """Honourable drops or driest moments: one image each (feature 127)."""
 
     id: str
     slot: FixedSlot
@@ -56,12 +59,47 @@ class GpUpdate(BaseModel):
     amounts: dict[str, Annotated[int, Field(ge=0, le=MAX_GP)] | None] = Field(max_length=MAX_TEAMS)
 
 
+class PlayerGpEntry(BaseModel):
+    name: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=PLAYER_NAME_MAX_LENGTH),
+    ]
+    # None for a name that isn't in the event.
+    team_id: str | None
+    amount: int = Field(ge=0, le=MAX_GP)
+
+
+class PlayerGpUpdate(BaseModel):
+    """The whole list, which replaces the current one (feature 130)."""
+
+    players: list[PlayerGpEntry] = Field(max_length=MAX_GP_PLAYERS)
+
+    @field_validator("players")
+    @classmethod
+    def names_do_not_repeat(cls, players: list[PlayerGpEntry]) -> list[PlayerGpEntry]:
+        names = {re.sub(r"[\s_-]+", " ", player.name).casefold() for player in players}
+        if len(names) != len(players):
+            raise ValueError("A player is repeated")
+        return players
+
+
+class PlayerGp(BaseModel):
+    """A player of any team: the only place where teams out of the podium are public (130)."""
+
+    name: str
+    team_name: str | None
+    team_color: str | None
+    amount: int
+
+
 class EventInfographics(BaseModel):
     tiles: list[TileInfographic]
     fixed: list[FixedImage] = []
     images: list[TitledImage]
     # Highest first; only teams with an amount.
     gp_made: list[TeamGp] = []
+    # Highest first (feature 130).
+    gp_players: list[PlayerGp] = []
 
 
 class ImageOrder(BaseModel):

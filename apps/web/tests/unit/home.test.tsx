@@ -374,6 +374,7 @@ describe('Finished event podium (071)', () => {
     fixed: [],
     images: [],
     gp_made: [],
+    gp_players: [],
   }
   const contributor = (name: string, team_id: string, contribution: number) => ({
     player_id: name,
@@ -505,7 +506,7 @@ describe('Finished event podium (071)', () => {
       ...PODIUM,
       contributors: [contributor('Hal', 'saradomin', 40)],
       fixed: [
-        { id: 'f1', slot: 'gp', version: 'v1' },
+        { id: 'f1', slot: 'honourable', version: 'v1' },
         { id: 'f2', slot: 'driest_individual', version: 'v2' },
       ],
       images: [
@@ -519,23 +520,23 @@ describe('Finished event podium (071)', () => {
     const tabs = await screen.findAllByRole('tab')
     expect(tabs.map((tab) => tab.textContent)).toEqual([
       'Board stats',
-      'GP made',
       'Point contributors',
+      'Honourable drops',
       'Driest moments',
       'Interesting stats',
     ])
     expect(await screen.findByRole('button', { name: /^Barrows/ })).toBeInTheDocument()
 
-    await user.click(tabs[0])
+    await user.click(tabs[1])
     await user.keyboard('{ArrowRight}')
-    expect(tabs[1]).toHaveFocus()
-    const gp = screen.getByRole('img', { name: 'GP made' })
-    expect(gp).toHaveAttribute(
+    expect(tabs[2]).toHaveFocus()
+    const drops = screen.getByRole('img', { name: 'Honourable drops' })
+    expect(drops).toHaveAttribute(
       'src',
       expect.stringContaining('/events/done-1/podium/infographics/f1?v=v1'),
     )
     expect(screen.queryByRole('button', { name: /^Barrows/ })).toBeNull()
-    fireEvent.error(gp)
+    fireEvent.error(drops)
     expect(screen.getByText("This image couldn't be loaded.")).toBeInTheDocument()
 
     await user.click(tabs[3])
@@ -556,7 +557,7 @@ describe('Finished event podium (071)', () => {
     ).toHaveAttribute('src', expect.stringContaining('/podium/infographics/i2?v=v3'))
   })
 
-  it("shows each team's GP, with or without an image (127)", async () => {
+  it("shows each team's GP (127)", async () => {
     vi.mocked(fetchPodium).mockResolvedValue({
       ...PODIUM,
       gp_made: [
@@ -568,7 +569,35 @@ describe('Finished event podium (071)', () => {
     await userEvent.setup().click(await screen.findByRole('tab', { name: 'GP made' }))
     const cards = within(screen.getByRole('tabpanel')).getAllByRole('listitem')
     expect(cards.map((card) => card.textContent)).toEqual(['Zamorak3.48B', 'Saradomin750M'])
-    expect(screen.queryByRole('img', { name: 'GP made' })).toBeNull()
+  })
+
+  it('shows the GP of the top 10 players, everyone on click, and finds a name (130)', async () => {
+    const players = Array.from({ length: 12 }, (_, index) => ({
+      name: `Player ${index + 1}`,
+      team_name: index === 11 ? null : 'Guthix',
+      team_color: null,
+      // The second and the third made the same.
+      amount: (index === 2 ? 11 : 12 - index) * 1_000_000,
+    }))
+    vi.mocked(fetchPodium).mockResolvedValue({ ...PODIUM, gp_players: players })
+    renderApp(<HomePage />, '/')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('tab', { name: 'GP made' }))
+    const panel = within(screen.getByRole('tabpanel'))
+    const places = () =>
+      panel
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => within(row).getAllByRole('cell')[0].textContent)
+
+    expect(places()).toEqual(['1', '2', '2', '4', '5', '6', '7', '8', '9', '10'])
+    await user.click(panel.getByRole('button', { name: 'Show all (12)' }))
+    expect(places()).toHaveLength(12)
+    await user.click(panel.getByRole('button', { name: 'Show top 10' }))
+    expect(places()).toHaveLength(10)
+    await user.type(panel.getByRole('searchbox', { name: 'Find a player' }), 'player 12')
+    expect(places()).toEqual(['12'])
+    expect(panel.queryByRole('button', { name: /Show/ })).toBeNull()
   })
 
   it('chooses between the driest teams and players when both were sent (127)', async () => {
