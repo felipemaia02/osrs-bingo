@@ -82,7 +82,10 @@ export function ProfilePage() {
         ) : (
           <>
             <DiscordIdentity username={profile.data.username} discordId={profile.data.discord_id} />
-            <CharacterImagePanel version={profile.data.character_version ?? null} />
+            <CharacterImagePanel
+              version={profile.data.character_version ?? null}
+              rsn={accounts.find((account) => account.is_main)?.rsn ?? null}
+            />
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start xl:grid-cols-[minmax(0,1fr)_380px]">
               <section aria-labelledby="profile-accounts-title" className="flex flex-col gap-3">
                 <div className="flex flex-wrap items-end justify-between gap-3">

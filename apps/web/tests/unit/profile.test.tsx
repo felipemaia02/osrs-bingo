@@ -439,6 +439,31 @@ describe('Character image (125)', () => {
     expect(panel).toHaveTextContent('No image yet.')
   })
 
+  it('explains how to get the image from DropTracker until there is one (128)', async () => {
+    vi.mocked(fetchProfile).mockResolvedValue(profile([{ ...MAIN, rsn: 'Iron Maia_' }]))
+    vi.mocked(uploadCharacter).mockResolvedValue(profile([MAIN], { character_version: 'v1' }))
+    renderApp(<ProfilePage />, '/profile')
+    const panel = await screen.findByRole('region', { name: 'Character image' })
+    const guide = within(panel).getByRole('group')
+
+    expect(guide).toHaveAttribute('open')
+    expect(guide).toHaveTextContent('small picture next to your name')
+    expect(within(guide).getByRole('link', { name: 'Open my DropTracker page' })).toHaveAttribute(
+      'href',
+      'https://www.droptracker.io/players/iron-maia',
+    )
+    await userEvent.setup().upload(within(panel).getByLabelText('Character image file'), PNG)
+    await waitFor(() => expect(guide).not.toHaveAttribute('open'))
+  })
+
+  it('opens the DropTracker home page without a linked account (128)', async () => {
+    vi.mocked(fetchProfile).mockResolvedValue(profile([]))
+    renderApp(<ProfilePage />, '/profile')
+    expect(
+      await screen.findByRole('link', { name: 'Open DropTracker and search for your name' }),
+    ).toHaveAttribute('href', 'https://www.droptracker.io')
+  })
+
   it('refuses other files before sending and shows API errors', async () => {
     vi.mocked(fetchProfile).mockResolvedValue(profile([MAIN]))
     vi.mocked(uploadCharacter).mockRejectedValue(apiError(413, 'Character image is too large'))

@@ -1559,7 +1559,7 @@
     "character": {
       "title": "Imagem do personagem",
       "description": "Aparece na página de fim do evento: no pódio quando você é capitão de um time, e ao lado do seu nome em Quem mais pontuou.",
-      "hint": "PNG ou WebP, até 5 MB. Melhor com fundo transparente, corpo inteiro e pelo menos 600 px de altura. Quer seu pet junto? Inclua na mesma imagem.",
+      "hint": "PNG ou WebP, até 5 MB. Melhor com fundo transparente, como a do DropTracker.",
       "file": "Arquivo da imagem do personagem",
       "upload": "Enviar imagem",
       "replace": "Trocar imagem",
@@ -1572,6 +1572,16 @@
       "errors": {
         "type": "Use uma imagem PNG ou WebP.",
         "size": "A imagem deve ter até 5 MB."
+      },
+      "guide": {
+        "title": "Como pego minha imagem?",
+        "open": "Abra sua página no DropTracker.",
+        "link": "Abrir minha página no DropTracker",
+        "linkHome": "Abrir o DropTracker e buscar seu nome",
+        "save": "Clique com o botão direito na <b>imagem pequena ao lado do seu nome</b>, no topo, e escolha <b>Salvar imagem como</b>.",
+        "spinning": "Não use o boneco grande que gira: ele salva uma imagem vazia.",
+        "upload": "Volte aqui, clique em <b>Enviar imagem</b> e escolha esse arquivo. Pronto!",
+        "missing": "<b>Não tem imagem lá?</b> No RuneLite, abra as configurações do plugin DropTracker e ligue <b>Use API Connections</b> e <b>Send character model & gear</b>. Depois fique parado no jogo por alguns segundos, com sua melhor roupa, e recarregue sua página no DropTracker."
       }
     }
   },

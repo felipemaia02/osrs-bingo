@@ -1561,7 +1561,7 @@
     "character": {
       "title": "Character image",
       "description": "Shown on the end of event page: on the podium when you are a team's captain, and next to your name in Point contributors.",
-      "hint": "PNG or WebP, up to 5 MB. Best with a transparent background, full body and at least 600 px tall. Want your pet in it? Include it in the same image.",
+      "hint": "PNG or WebP, up to 5 MB. Best with a transparent background, like the DropTracker one.",
       "file": "Character image file",
       "upload": "Upload image",
       "replace": "Replace image",
@@ -1574,6 +1574,16 @@
       "errors": {
         "type": "Use a PNG or WebP image.",
         "size": "The image must be 5 MB or smaller."
+      },
+      "guide": {
+        "title": "How do I get my image?",
+        "open": "Open your DropTracker page.",
+        "link": "Open my DropTracker page",
+        "linkHome": "Open DropTracker and search for your name",
+        "save": "Right click the <b>small picture next to your name</b>, at the top, and choose <b>Save image as</b>.",
+        "spinning": "Not the big spinning character: that one saves an empty image.",
+        "upload": "Come back here, click <b>Upload image</b> and pick that file. Done!",
+        "missing": "<b>No picture there?</b> In RuneLite, open the DropTracker plugin settings and turn on <b>Use API Connections</b> and <b>Send character model & gear</b>. Then stand still in game for a few seconds, wearing your best outfit, and reload your DropTracker page."
       }
     }
   },
