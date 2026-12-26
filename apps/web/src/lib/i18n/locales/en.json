@@ -595,11 +595,17 @@
     "auditDescription": "Who changed what, and when.",
     "character": {
       "open": "Character",
-      "openFor": "View {{name}}'s character image",
+      "openFor": "See or change {{name}}'s character image",
       "title": "{{name}}'s character",
-      "hint": "Remove it only if it's inappropriate. The player can upload another one.",
+      "hint": "The player can replace or remove it on My profile.",
       "remove": "Remove image",
-      "removed": "Character image removed."
+      "removed": "Character image removed.",
+      "add": "Add character",
+      "addFor": "Add {{name}}'s character image",
+      "saved": "{{name}}'s character image saved.",
+      "dropTracker": "Open {{rsn}} on DropTracker",
+      "dropTrackerHome": "Open DropTracker and search for the player",
+      "how": "There, right click the small picture next to the name, save it, and upload it here."
     }
   },
   "cards": {
@@ -2060,7 +2066,8 @@
       },
       "admin": {
         "role_changed": "Admin access changed",
-        "character_removed": "Character image removed by an admin"
+        "character_removed": "Character image removed by an admin",
+        "character_uploaded": "Character image uploaded by an admin"
       },
       "profile": {
         "preferences_updated": "Preferences changed",

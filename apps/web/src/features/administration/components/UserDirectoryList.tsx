@@ -1,3 +1,5 @@
+import AddPhotoAlternateOutlinedIcon from '@mui/icons-material/AddPhotoAlternateOutlined'
+import CheckCircleIcon from '@mui/icons-material/CheckCircle'
 import { useTranslation } from 'react-i18next'
 import { Avatar } from '../../../components/ui/Avatar'
 import { Badge } from '../../../components/ui/Badge'
@@ -64,7 +66,7 @@ function RoleAction({
   )
 }
 
-/** Only for users with a character image (feature 125). */
+/** Shows who already has a character image (features 125 and 129). */
 function CharacterAction({
   user,
   mobile,
@@ -75,15 +77,23 @@ function CharacterAction({
   onShowCharacter: (user: DirectoryUser) => void
 }) {
   const { t } = useTranslation()
-  if (!user.character_version) return null
+  const hasImage = Boolean(user.character_version)
+  const Icon = hasImage ? CheckCircleIcon : AddPhotoAlternateOutlinedIcon
   return (
     <Button
       variant="ghost"
       size={mobile ? 'md' : 'sm'}
       onClick={() => onShowCharacter(user)}
-      aria-label={t('admin.character.openFor', { name: user.username })}
+      aria-label={t(hasImage ? 'admin.character.openFor' : 'admin.character.addFor', {
+        name: user.username,
+      })}
     >
-      {t('admin.character.open')}
+      <Icon
+        sx={{ fontSize: 16 }}
+        className={hasImage ? 'text-rs-success-text' : ''}
+        aria-hidden="true"
+      />
+      {t(hasImage ? 'admin.character.open' : 'admin.character.add')}
     </Button>
   )
 }
@@ -117,9 +127,11 @@ export function UserDirectoryTable({
             <td className={CELL}>
               <RoleBadge user={user} />
             </td>
-            <td className={`${CELL} text-right`}>
-              <CharacterAction user={user} mobile={false} onShowCharacter={onShowCharacter} />
-              <RoleAction user={user} busy={busy} mobile={false} onChangeRole={onChangeRole} />
+            <td className={CELL}>
+              <span className="flex items-center justify-end gap-1">
+                <CharacterAction user={user} mobile={false} onShowCharacter={onShowCharacter} />
+                <RoleAction user={user} busy={busy} mobile={false} onChangeRole={onChangeRole} />
+              </span>
             </td>
           </tr>
         ))}

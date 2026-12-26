@@ -22,6 +22,17 @@ export const fetchUsers = async (search: string, offset: number, limit: number) 
 export const changeRole = async ({ userId, isAdmin }: { userId: string; isAdmin: boolean }) =>
   (await apiClient.patch<CurrentUser>(`/admin/users/${userId}/role`, { is_admin: isAdmin })).data
 
+/** Adds or replaces a player's character image for them (feature 129). */
+export const uploadUserCharacter = async ({ userId, image }: { userId: string; image: File }) => {
+  const form = new FormData()
+  form.append('image', image)
+  return (
+    await apiClient.post<DirectoryUser>(`/admin/users/${userId}/character`, form, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    })
+  ).data
+}
+
 /** Takes down an inappropriate character image (feature 125). */
 export const removeUserCharacter = async (userId: string) => {
   await apiClient.delete(`/admin/users/${userId}/character`)

@@ -8,6 +8,7 @@ import {
   changeRole,
   fetchUsers,
   removeUserCharacter,
+  uploadUserCharacter,
 } from '../../src/features/administration/api/administrationApi'
 import { AppRouter } from '../../src/app/router'
 import { fetchSiteStatus } from '../../src/features/maintenance/siteStatusApi'
@@ -347,8 +348,9 @@ it("lets an administrator take down a user's character image (125)", async () =>
   })
   renderApp(<AppRouter />, '/admin/administrators')
 
-  await user.click(await screen.findByRole('button', { name: "View Player's character image" }))
-  expect(screen.queryByRole('button', { name: /View Administrator's/ })).toBeNull()
+  await user.click(
+    await screen.findByRole('button', { name: "See or change Player's character image" }),
+  )
   const dialog = screen.getByRole('dialog', { name: "Player's character" })
   expect(within(dialog).getByRole('img', { name: "Player's character" })).toHaveAttribute(
     'src',
@@ -359,6 +361,39 @@ it("lets an administrator take down a user's character image (125)", async () =>
   expect(await screen.findByText('Character image removed.')).toBeInTheDocument()
   expect(vi.mocked(removeUserCharacter).mock.calls[0][0]).toBe('target')
   await waitFor(() =>
-    expect(screen.queryByRole('button', { name: /character image/ })).not.toBeInTheDocument(),
+    expect(screen.getByRole('button', { name: "Add Player's character image" })).toBeVisible(),
   )
+})
+
+it('lets an administrator upload a character image for a player (129)', async () => {
+  const user = userEvent.setup({ applyAccept: false })
+  const player = { ...USER, id: 'target', username: 'Player', is_admin: false, rsn: 'Iron Maia' }
+  vi.mocked(uploadUserCharacter).mockResolvedValue({ ...player, character_version: 'v1' })
+  vi.mocked(fetchUsers).mockResolvedValue({
+    items: [player],
+    total: 1,
+    offset: 0,
+    limit: 25,
+    admin_count: 1,
+  })
+  renderApp(<AppRouter />, '/admin/administrators')
+
+  await user.click(await screen.findByRole('button', { name: "Add Player's character image" }))
+  const dialog = screen.getByRole('dialog', { name: "Player's character" })
+  expect(dialog).toHaveTextContent('No image yet.')
+  expect(within(dialog).queryByRole('button', { name: 'Remove image' })).toBeNull()
+  expect(
+    within(dialog).getByRole('link', { name: 'Open Iron Maia on DropTracker' }),
+  ).toHaveAttribute('href', 'https://www.droptracker.io/players/iron-maia')
+
+  const input = within(dialog).getByLabelText('Character image file')
+  await user.upload(input, new File(['x'], 'me.jpg', { type: 'image/jpeg' }))
+  expect(within(dialog).getByRole('alert')).toHaveTextContent('Use a PNG or WebP image.')
+  expect(uploadUserCharacter).not.toHaveBeenCalled()
+
+  const image = new File(['png'], 'me.png', { type: 'image/png' })
+  await user.upload(input, image)
+  expect(await screen.findByText("Player's character image saved.")).toBeInTheDocument()
+  expect(vi.mocked(uploadUserCharacter).mock.calls[0][0]).toEqual({ userId: 'target', image })
+  expect(screen.queryByRole('dialog')).toBeNull()
 })

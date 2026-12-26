@@ -1,8 +1,9 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Path, Query, Request, status
+from fastapi import APIRouter, Depends, File, Path, Query, Request, UploadFile, status
 from fastapi.responses import Response
 
+from app.core.config import settings
 from app.modules.administration.repository import AdministrationRepository
 from app.modules.administration.schemas import DirectoryUser, RoleUpdate, UserDirectory
 from app.modules.administration.service import AdministrationService
@@ -61,6 +62,21 @@ async def user_character(
     user_id: UserId, admin: AdminDependency, characters: CharacterServiceDependency
 ) -> Response:
     return character_response(await characters.image(user_id))
+
+
+@router.post("/users/{user_id}/character", response_model=DirectoryUser)
+@audited("admin.character_uploaded", resource_id="user_id")
+async def upload_user_character(
+    user_id: UserId,
+    admin: AdminDependency,
+    service: AdministrationServiceDependency,
+    characters: CharacterServiceDependency,
+    image: Annotated[UploadFile, File()],
+) -> DirectoryUser:
+    """Adds or replaces a player's character image for them (feature 129)."""
+    await service.user(user_id)  # An unknown user is refused before anything is stored.
+    await characters.upload(user_id, await image.read(settings.max_screenshot_bytes + 1))
+    return await service.user(user_id)
 
 
 @router.delete("/users/{user_id}/character", status_code=status.HTTP_204_NO_CONTENT)

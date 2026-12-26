@@ -595,11 +595,17 @@
     "auditDescription": "Quién cambió qué, y cuándo.",
     "character": {
       "open": "Personaje",
-      "openFor": "Ver la imagen del personaje de {{name}}",
+      "openFor": "Ver o cambiar la imagen del personaje de {{name}}",
       "title": "Personaje de {{name}}",
-      "hint": "Quítala solo si es inapropiada. El jugador puede subir otra.",
+      "hint": "El jugador puede cambiarla o quitarla en Mi perfil.",
       "remove": "Quitar imagen",
-      "removed": "Imagen del personaje quitada."
+      "removed": "Imagen del personaje quitada.",
+      "add": "Añadir personaje",
+      "addFor": "Añadir la imagen del personaje de {{name}}",
+      "saved": "Imagen del personaje de {{name}} guardada.",
+      "dropTracker": "Abrir {{rsn}} en DropTracker",
+      "dropTrackerHome": "Abrir DropTracker y buscar al jugador",
+      "how": "Allí, haz clic derecho en la imagen pequeña junto al nombre, guárdala y súbela aquí."
     }
   },
   "cards": {
@@ -2058,7 +2064,8 @@
       },
       "admin": {
         "role_changed": "Acceso de admin cambiado",
-        "character_removed": "Imagen del personaje quitada por un admin"
+        "character_removed": "Imagen del personaje quitada por un admin",
+        "character_uploaded": "Imagen del personaje subida por un admin"
       },
       "profile": {
         "preferences_updated": "Preferencias cambiadas",

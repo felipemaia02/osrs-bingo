@@ -1,5 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { changeRole, fetchUsers, removeUserCharacter } from '../api/administrationApi'
+import {
+  changeRole,
+  fetchUsers,
+  removeUserCharacter,
+  uploadUserCharacter,
+} from '../api/administrationApi'
 
 export const DIRECTORY_PAGE_SIZE = 25
 
@@ -23,10 +28,19 @@ export function useChangeRole() {
   })
 }
 
-export function useRemoveUserCharacter() {
+/** Besides the list, the change may be to the administrator's own profile. */
+function useCharacterChange<T, R>(mutationFn: (input: T) => Promise<R>) {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: removeUserCharacter,
-    onSuccess: () => client.invalidateQueries({ queryKey: ['administration', 'users'] }),
+    mutationFn,
+    onSuccess: () =>
+      Promise.all([
+        client.invalidateQueries({ queryKey: ['administration', 'users'] }),
+        client.invalidateQueries({ queryKey: ['profile', 'me'] }),
+      ]),
   })
 }
+
+export const useUploadUserCharacter = () => useCharacterChange(uploadUserCharacter)
+
+export const useRemoveUserCharacter = () => useCharacterChange(removeUserCharacter)

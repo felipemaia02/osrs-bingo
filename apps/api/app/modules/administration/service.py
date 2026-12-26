@@ -47,6 +47,19 @@ class AdministrationService:
             for user in users
         ]
 
+    async def user(self, user_id: str) -> DirectoryUser:
+        found = await self._repository.get_user(user_id)
+        if found is None:
+            raise NotFoundError("User")
+        roles = await self._repository.roles()
+        ids = [found["_id"]]
+        return self._user(
+            found,
+            roles["admin_ids"] if roles else [],
+            (await self._repository.main_rsns(ids)).get(found["_id"]),
+            (await self._repository.character_versions(ids)).get(found["_id"]),
+        )
+
     async def change_role(self, actor: CurrentUser, user_id: str, is_admin: bool) -> DirectoryUser:
         target = await self._repository.get_user(user_id)
         if target is None:

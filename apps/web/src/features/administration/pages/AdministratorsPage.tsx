@@ -162,10 +162,13 @@ export function AdministratorsPage() {
           </>
         ) : null}
       </div>
-      {characterOf?.character_version && (
+      {characterOf && (
         <UserCharacterModal
           user={characterOf}
-          version={characterOf.character_version}
+          onSaved={() => {
+            setCharacterOf(null)
+            setFeedback(t('admin.character.saved', { name: characterOf.username }))
+          }}
           onRemoved={() => {
             setCharacterOf(null)
             setFeedback(t('admin.character.removed'))
