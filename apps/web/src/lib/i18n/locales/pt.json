@@ -2424,7 +2424,7 @@
       "description": "A imagem de cada time em cada tile, que aparece ao clicar no tile. Envie várias de uma vez ou uma pela célula.",
       "missing": "Antes é preciso ter times e cartas no tabuleiro."
     },
-    "gp": "O total e o logo de cada time e o GP de cada jogador.",
+    "gp": "O total de cada time e o GP de cada jogador.",
     "honourable": "Uma imagem com os drops mais raros.",
     "driest": "Uma imagem de times e uma de jogadores. Se tiver só uma, tudo bem.",
     "contributors": "O site preenche com a contribuição de cada jogador. Nada para enviar.",
@@ -2464,7 +2464,8 @@
     },
     "logos": {
       "title": "Logos dos times",
-      "of": "Logo de {{team}}"
+      "of": "Logo de {{team}}",
+      "description": "Aparece com o nome do time em toda a página de resultado: pódio, tiles, tabelas e GP. O melhor é uma imagem quadrada com fundo transparente."
     }
   }
 }

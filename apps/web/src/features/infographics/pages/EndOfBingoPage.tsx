@@ -9,6 +9,7 @@ import { FixedImagesPart } from '../components/FixedImagesPart'
 import { GpAmounts } from '../components/GpAmounts'
 import { PagePart } from '../components/PagePart'
 import { StatsPanel } from '../components/StatsPanel'
+import { TeamLogos } from '../components/TeamLogos'
 import { TileInfographicsPart } from '../components/TileInfographicsPart'
 import { useInfographics } from '../hooks/useInfographics'
 
@@ -67,6 +68,7 @@ export function EndOfBingoPage() {
           </p>
         ) : (
           <>
+            <TeamLogos eventId={eventId} teams={ranking.data.teams} />
             <TileInfographicsPart eventId={eventId} teams={ranking.data.teams} />
             <div className="grid gap-3 md:grid-cols-2 md:gap-4">
               <PagePart

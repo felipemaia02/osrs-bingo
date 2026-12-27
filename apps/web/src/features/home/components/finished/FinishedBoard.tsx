@@ -10,6 +10,7 @@ import { usePublicBoard } from '../../../boards/hooks/useBoards'
 import type { TileInfographic } from '../../../infographics/types'
 import type { PodiumTeam } from '../../../scoring/types'
 import { FinishedTileModal } from './FinishedTileModal'
+import { TeamLogo } from './TeamIcon'
 import { TeamMarker } from './TeamMarker'
 import { completedBy } from './results'
 
@@ -123,6 +124,7 @@ export function FinishedBoard({
         {teams.map((team) => (
           <li key={team.team_id} className="flex items-center gap-1.5">
             <TeamMarker team={team} done />
+            <TeamLogo teamName={team.team_name} />
             {t('podium.board.legendDone', { team: team.team_name })}
           </li>
         ))}

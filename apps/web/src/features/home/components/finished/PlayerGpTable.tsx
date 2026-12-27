@@ -10,7 +10,7 @@ import { TierBadge } from '../../../profiles/components/TierBadge'
 import { Face } from './Face'
 import { PlayerFilters } from './PlayerFilters'
 import { NO_FILTER, matchesFilter } from './playerFilter'
-import { TeamMarker } from './TeamMarker'
+import { TeamIcon } from './TeamIcon'
 
 const FIRST_ROWS = 10
 const TOP_PLACES = 3
@@ -113,7 +113,7 @@ function PlayerRow({
             <span className="flex flex-wrap items-center gap-1.5 text-xs text-rs-muted">
               {player.team_name && (
                 <span className="flex items-center gap-1.5">
-                  <TeamMarker team={player} done />
+                  <TeamIcon team={player} />
                   {player.team_name}
                 </span>
               )}

@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { SegmentedControl } from '../../../../components/ui/SegmentedControl'
 import { FIELD_CLASS } from '../../../../components/ui/fieldClass'
 import { PROGRESSION_TIERS } from '../../../profiles/tier'
+import { TeamOption } from './TeamIcon'
 import { ALL, type PlayerFilter } from './playerFilter'
 
 /** Team, player type and name, above a table of players (127, 132). */
@@ -31,7 +32,10 @@ export function PlayerFilters({
           variant="chip"
           value={filter.team}
           onChange={(team) => onChange({ ...filter, team })}
-          options={[{ value: ALL, label: t('podium.contributors.allTeams') }, ...teams]}
+          options={[
+            { value: ALL, label: t('podium.contributors.allTeams') },
+            ...teams.map(({ value, label }) => ({ value, label: <TeamOption teamName={label} /> })),
+          ]}
         />
       )}
       {hasTiers && (

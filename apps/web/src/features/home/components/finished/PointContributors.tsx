@@ -6,7 +6,7 @@ import { Face } from './Face'
 import { PlayerFilters } from './PlayerFilters'
 import { NO_FILTER, matchesFilter } from './playerFilter'
 import { ResultPanel } from './ResultPanel'
-import { TeamMarker } from './TeamMarker'
+import { TeamIcon, TeamLogo } from './TeamIcon'
 
 const PERCENT = 100
 const TOP_PLACES = 3
@@ -53,8 +53,11 @@ function TopContributors({
             className="h-[84px] w-16"
           />
           <span className="flex min-w-0 flex-col">
-            <span className="break-words text-xs text-rs-muted">
-              {t('podium.contributors.top', { team: team.team_name })}
+            <span className="flex items-center gap-1.5 text-xs text-rs-muted">
+              <TeamLogo teamName={team.team_name} />
+              <span className="min-w-0 break-words">
+                {t('podium.contributors.top', { team: team.team_name })}
+              </span>
             </span>
             <strong className="break-words text-lg leading-tight">{player.display_name}</strong>
             <span className="font-display text-2xl text-rs-gold-bright">
@@ -132,7 +135,7 @@ export function PointContributors({
                         <strong className="[overflow-wrap:anywhere]">{row.display_name}</strong>
                         {team && (
                           <span className="flex items-center gap-1.5 text-xs text-rs-muted">
-                            <TeamMarker team={team} done />
+                            <TeamIcon team={team} />
                             {team.team_name}
                           </span>
                         )}

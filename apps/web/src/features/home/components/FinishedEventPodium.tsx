@@ -7,6 +7,7 @@ import { useOwnTeamScore, usePodium } from '../../scoring/hooks/useScoring'
 import type { PodiumTeam } from '../../scoring/types'
 import { useOwnRegistration } from '../../teams/hooks/useTeams'
 import { PodiumStage } from './finished/PodiumStage'
+import { ResultLogos } from './finished/ResultLogos'
 import { ResultTabs } from './finished/ResultTabs'
 import { PreviewContext } from './finished/imageSource'
 
@@ -71,10 +72,12 @@ export function FinishedEventPodium({
         </Badge>
       </div>
       <PreviewContext.Provider value={preview}>
-        <PodiumStage eventId={event.id} teams={teams} />
-        {/* Personal to each visitor, so it has no preview. */}
-        {!preview && <OwnResult event={event} podium={teams} />}
-        <ResultTabs podium={podium.data} />
+        <ResultLogos podium={podium.data}>
+          <PodiumStage eventId={event.id} teams={teams} />
+          {/* Personal to each visitor, so it has no preview. */}
+          {!preview && <OwnResult event={event} podium={teams} />}
+          <ResultTabs podium={podium.data} />
+        </ResultLogos>
       </PreviewContext.Provider>
     </section>
   )

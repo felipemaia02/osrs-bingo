@@ -4,7 +4,9 @@ import MilitaryTechOutlinedIcon from '@mui/icons-material/MilitaryTechOutlined'
 import { useTranslation } from 'react-i18next'
 import { Badge } from '../../../../components/ui/Badge'
 import type { PodiumTeam } from '../../../scoring/types'
+import { TeamLogo } from './TeamIcon'
 import { useResultImages } from './imageSource'
+import { useTeamLogo } from './teamLogos'
 
 const CHAMPION = 1
 /** Desktop columns of a full podium: 2nd, 1st, 3rd (DOM order stays 1st, 2nd, 3rd). */
@@ -14,31 +16,51 @@ const STAGE_ORDER = ['md:order-2', 'md:order-1', 'md:order-3']
 function TeamChip({ team }: { team: PodiumTeam }) {
   return (
     <strong
-      className={`flex min-h-9 w-full items-center justify-center break-words rounded-[3px] px-2.5 py-1 text-rs-text ${
+      className={`flex min-h-9 w-full items-center justify-center gap-2 break-words rounded-[3px] px-2.5 py-1 text-rs-text ${
         team.team_color ? '' : 'bg-rs-raised'
       }`}
       style={team.team_color ? { backgroundColor: team.team_color } : undefined}
     >
-      {team.team_name}
+      <TeamLogo teamName={team.team_name} className="size-6" />
+      <span className="min-w-0">{team.team_name}</span>
     </strong>
   )
 }
 
-/** The captain's character standing on the team's block; nothing when there is no image. */
+/** The captain's character on the team's block, with the team's logo behind it (133); nothing
+ * without both. */
 function Character({ eventId, team }: { eventId: string; team: PodiumTeam }) {
   const { t } = useTranslation()
   const { characterUrl } = useResultImages(eventId)
   const [failed, setFailed] = useState(false)
-  if (!team.captain_id || !team.character_version || failed) return null
+  const logo = useTeamLogo(team.team_name)
+  const character =
+    team.captain_id && team.character_version && !failed
+      ? characterUrl(team.captain_id, team.character_version)
+      : null
+  if (!character && !logo) return null
   return (
-    <img
-      src={characterUrl(team.captain_id, team.character_version)}
-      alt={t('podium.characterAlt', { captain: team.captain, team: team.team_name })}
-      onError={() => setFailed(true)}
-      className={`h-[180px] max-w-full object-contain object-bottom drop-shadow-[0_6px_10px_rgb(0_0_0/60%)] ${
+    <span
+      className={`relative flex h-[180px] w-full items-end justify-center ${
         team.position === CHAMPION ? 'md:h-[290px]' : 'md:h-[240px]'
       }`}
-    />
+      style={{ '--glow': team.team_color ?? 'transparent' } as CSSProperties}
+    >
+      <TeamLogo
+        teamName={team.team_name}
+        className={`absolute inset-x-0 bottom-[4%] mx-auto h-[92%] max-w-full drop-shadow-[0_0_18px_var(--glow)] ${
+          character ? 'opacity-55' : ''
+        }`}
+      />
+      {character && (
+        <img
+          src={character}
+          alt={t('podium.characterAlt', { captain: team.captain, team: team.team_name })}
+          onError={() => setFailed(true)}
+          className="relative h-full max-w-full object-contain object-bottom drop-shadow-[0_6px_10px_rgb(0_0_0/60%)]"
+        />
+      )}
+    </span>
   )
 }
 

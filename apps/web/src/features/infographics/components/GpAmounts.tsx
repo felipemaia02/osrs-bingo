@@ -8,7 +8,6 @@ import { adminInfographicUrl } from '../imageUrls'
 import { GpCards } from './GpCards'
 import { GpModal } from './GpModal'
 import { PlayerGpModal } from './PlayerGpModal'
-import { TeamLogos } from './TeamLogos'
 
 /** The GP of each team as it will show, with the buttons to type it and each player's (127, 130). */
 export function GpAmounts({
@@ -71,9 +70,6 @@ export function GpAmounts({
         <p className="m-0 text-[13px] text-rs-muted [overflow-wrap:anywhere]">
           {t('endOfBingo.playerGp.noPicture', { names: [...withoutIcon].join(', ') })}
         </p>
-      )}
-      {infographics.data && teams.length > 0 && (
-        <TeamLogos eventId={eventId} teams={teams} logos={logos} />
       )}
       {editing === 'teams' && (
         <GpModal

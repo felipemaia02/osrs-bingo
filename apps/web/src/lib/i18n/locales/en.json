@@ -2426,7 +2426,7 @@
       "description": "Each team's image on each tile, shown when someone clicks the tile. Send many at once, or one from its cell.",
       "missing": "Teams and board cards are needed first."
     },
-    "gp": "Each team's total and logo, and each player's GP.",
+    "gp": "Each team's total and each player's GP.",
     "honourable": "One image with the rarest drops.",
     "driest": "One image for teams and one for players. Sending just one is fine.",
     "contributors": "Filled by the site from each player's contribution. Nothing to send.",
@@ -2466,7 +2466,8 @@
     },
     "logos": {
       "title": "Team logos",
-      "of": "{{team}} logo"
+      "of": "{{team}} logo",
+      "description": "Shown with each team's name on the whole results page: podium, tiles, tables and GP. A square image with a transparent background works best."
     }
   }
 }

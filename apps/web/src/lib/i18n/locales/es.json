@@ -2424,7 +2424,7 @@
       "description": "La imagen de cada equipo en cada casilla, que se ve al hacer clic en ella. Sube varias a la vez o una desde su celda.",
       "missing": "Antes hacen falta equipos y cartas en el tablero."
     },
-    "gp": "El total y el logo de cada equipo y el GP de cada jugador.",
+    "gp": "El total de cada equipo y el GP de cada jugador.",
     "honourable": "Una imagen con los drops más raros.",
     "driest": "Una imagen de equipos y otra de jugadores. Con una sola también vale.",
     "contributors": "El sitio la completa con la contribución de cada jugador. Nada que subir.",
@@ -2464,7 +2464,8 @@
     },
     "logos": {
       "title": "Logos de los equipos",
-      "of": "Logo de {{team}}"
+      "of": "Logo de {{team}}",
+      "description": "Aparece con el nombre del equipo en toda la página de resultados: podio, casillas, tablas y GP. Lo mejor es una imagen cuadrada con fondo transparente."
     }
   }
 }

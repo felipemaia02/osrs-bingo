@@ -11,7 +11,7 @@ import { TIER_TONE } from '../../../bingo/tierTone'
 import type { Tile } from '../../../bingo/types'
 import type { TileInfographic } from '../../../infographics/types'
 import type { PodiumTeam } from '../../../scoring/types'
-import { TeamMarker } from './TeamMarker'
+import { TeamIcon, TeamOption } from './TeamIcon'
 import { TileTeamDetails } from './TileTeamDetails'
 import { tileResult } from './results'
 
@@ -101,7 +101,7 @@ export function FinishedTileModal({
               className="flex min-w-0 flex-col gap-0.5 rounded-[3px] border border-rs-border bg-rs-inset px-3 py-2 text-[13px]"
             >
               <span className="flex items-center gap-1.5">
-                <TeamMarker
+                <TeamIcon
                   team={candidate}
                   done={tileResult(candidate, tile.position)?.complete ?? false}
                 />
@@ -125,7 +125,10 @@ export function FinishedTileModal({
             variant="chip"
             value={team.team_id}
             onChange={setTeamId}
-            options={teams.map((item) => ({ value: item.team_id, label: item.team_name }))}
+            options={teams.map((item) => ({
+              value: item.team_id,
+              label: <TeamOption teamName={item.team_name} />,
+            }))}
           />
         )}
         <TileTeamDetails

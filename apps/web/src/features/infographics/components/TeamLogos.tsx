@@ -2,30 +2,27 @@ import { useState } from 'react'
 import AddPhotoAlternateOutlinedIcon from '@mui/icons-material/AddPhotoAlternateOutlined'
 import { useTranslation } from 'react-i18next'
 import type { RankingTeam } from '../../scoring/types'
-import { useInfographicMutations } from '../hooks/useInfographics'
+import { useInfographicMutations, useInfographics } from '../hooks/useInfographics'
 import { adminInfographicUrl } from '../imageUrls'
-import type { TeamLogo } from '../types'
 import { ImageModal } from './ImageModal'
+import { PagePart } from './PagePart'
 
-/** One place per team to send, see, replace or remove its logo (132). */
-export function TeamLogos({
-  eventId,
-  teams,
-  logos,
-}: {
-  eventId: string
-  teams: RankingTeam[]
-  logos: TeamLogo[]
-}) {
+/** One place per team to send, see, replace or remove its logo (132, 133). */
+export function TeamLogos({ eventId, teams }: { eventId: string; teams: RankingTeam[] }) {
   const { t } = useTranslation()
+  const infographics = useInfographics(eventId)
   const { saveLogo } = useInfographicMutations(eventId)
   const [editing, setEditing] = useState<RankingTeam | null>(null)
   const [feedback, setFeedback] = useState<string | null>(null)
-  const logoOf = (team: RankingTeam) => logos.find((logo) => logo.team_id === team.team_id)
+  const logoOf = (team: RankingTeam) =>
+    infographics.data?.logos.find((logo) => logo.team_id === team.team_id)
   const nameOf = (team: RankingTeam) => t('endOfBingo.logos.of', { team: team.team_name })
   return (
-    <div className="flex flex-col gap-2">
-      <strong className="text-sm">{t('endOfBingo.logos.title')}</strong>
+    <PagePart
+      title={t('endOfBingo.logos.title')}
+      description={t('endOfBingo.logos.description')}
+      count={infographics.data?.logos.length}
+    >
       {feedback && (
         <p role="status" className="m-0 text-sm text-rs-success-text">
           {feedback}
@@ -39,6 +36,7 @@ export function TeamLogos({
               <button
                 type="button"
                 aria-haspopup="dialog"
+                disabled={!infographics.data}
                 aria-label={t(logo ? 'infographics.editOf' : 'infographics.addOf', {
                   name: nameOf(team),
                 })}
@@ -78,6 +76,6 @@ export function TeamLogos({
           onClose={() => setEditing(null)}
         />
       )}
-    </div>
+    </PagePart>
   )
 }

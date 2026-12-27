@@ -409,9 +409,11 @@ describe('End of event screen (127)', () => {
     const gp = await screen.findByRole('region', { name: 'GP made' })
     const card = (await within(gp).findByText('3.48B')).closest('li')!
     expect(card.querySelector('img')?.src).toContain('/infographics/l1/image?v=v1')
-    expect(within(gp).getByRole('button', { name: /Mack Daddies logo/ })).toBeInTheDocument()
+    const logos = screen.getByRole('region', { name: 'Team logos' })
+    expect(logos).toHaveTextContent('1 image')
+    expect(within(logos).getByRole('button', { name: /Mack Daddies logo/ })).toBeInTheDocument()
 
-    await user.click(within(gp).getByRole('button', { name: /Landmines and the Chillers logo/ }))
+    await user.click(within(logos).getByRole('button', { name: /Landmines and the Chillers logo/ }))
     const dialog = screen.getByRole('dialog', { name: 'Landmines and the Chillers logo' })
     const file = new File(['x'], 'any name.png', { type: 'image/png' })
     await user.upload(dialog.querySelector('input[type=file]') as HTMLInputElement, file)

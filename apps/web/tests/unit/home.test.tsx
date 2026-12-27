@@ -692,6 +692,38 @@ describe('Finished event podium (071)', () => {
     expect(panel.getByText('No players match these filters.')).toBeInTheDocument()
   })
 
+  it('shows the team logo wherever the page names the team, and the dot without one (133)', async () => {
+    vi.mocked(fetchPodium).mockResolvedValue({
+      ...PODIUM,
+      contributors: [contributor('Hal', 'saradomin', 9), contributor('Pete', 'zamorak', 4)],
+      logos: [{ id: 'l1', team_id: 'zamorak', version: 'v1' }],
+    })
+    renderApp(<HomePage />, '/')
+    const isLogo = (image: Element) =>
+      (image as HTMLImageElement).src.includes('infographics/l1?v=v1')
+    const logosIn = (element: Element) => [...element.querySelectorAll('img')].filter(isLogo)
+    const podium = await screen.findByRole('region', { name: 'Summer Bingo' })
+    const [saradomin, zamorak] = within(podium).getAllByRole('listitem')
+    // Large behind the captain and small beside the name.
+    expect(logosIn(zamorak)).toHaveLength(2)
+    expect(logosIn(saradomin)).toHaveLength(0)
+
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('tab', { name: 'Point contributors' }))
+    const panel = within(screen.getByRole('tabpanel'))
+    const chip = panel.getByRole('button', { name: 'Zamorak' })
+    expect(logosIn(chip)).toHaveLength(1)
+    const row = (name: RegExp) =>
+      panel.getAllByRole('row').find((item) => name.test(item.textContent!))!
+    expect(logosIn(row(/Zamorak/))).toHaveLength(1)
+    expect(logosIn(row(/Saradomin/))).toHaveLength(0)
+    expect(row(/Saradomin/).querySelector('[data-done]')).not.toBeNull()
+
+    fireEvent.error(logosIn(row(/Zamorak/))[0])
+    expect(logosIn(row(/Zamorak/))).toHaveLength(0)
+    expect(row(/Zamorak/).querySelector('[data-done]')).not.toBeNull()
+  })
+
   it('chooses between the driest teams and players when both were sent (127)', async () => {
     vi.mocked(fetchPodium).mockResolvedValue({
       ...PODIUM,
