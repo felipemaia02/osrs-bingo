@@ -1,16 +1,13 @@
-import { useId, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { SegmentedControl } from '../../../../components/ui/SegmentedControl'
-import { FIELD_CLASS } from '../../../../components/ui/fieldClass'
-import { normalizeSearch } from '../../../../lib/text/search'
 import { TierBadge } from '../../../profiles/components/TierBadge'
-import { PROGRESSION_TIERS, type ProgressionTier } from '../../../profiles/tier'
 import type { PodiumContributor, PodiumTeam } from '../../../scoring/types'
 import { Face } from './Face'
+import { PlayerFilters } from './PlayerFilters'
+import { NO_FILTER, matchesFilter } from './playerFilter'
 import { ResultPanel } from './ResultPanel'
 import { TeamMarker } from './TeamMarker'
 
-const ALL = 'all'
 const PERCENT = 100
 const TOP_PLACES = 3
 const CELL = 'border-b border-rs-border/45 px-2 py-1.5 align-middle md:px-3'
@@ -83,60 +80,21 @@ export function PointContributors({
 }) {
   const { t } = useTranslation()
   const { points, share } = useFormats()
-  const searchId = useId()
-  const [teamId, setTeamId] = useState(ALL)
-  const [tier, setTier] = useState<ProgressionTier | typeof ALL>(ALL)
-  const [search, setSearch] = useState('')
+  const [filter, setFilter] = useState(NO_FILTER)
   const teamOf = useMemo(() => new Map(teams.map((team) => [team.team_id, team])), [teams])
-  const query = normalizeSearch(search)
-  const shown = contributors.filter(
-    (row) =>
-      (teamId === ALL || row.team_id === teamId) &&
-      (tier === ALL || row.tier === tier) &&
-      normalizeSearch(row.display_name).includes(query),
+  const shown = contributors.filter((row) =>
+    matchesFilter({ team: row.team_id, tier: row.tier, name: row.display_name }, filter),
   )
   const best = contributors[0]?.contribution ?? 0
   return (
     <ResultPanel title={t('podium.tabs.contributors')} description={t('podium.contributors.hint')}>
       <TopContributors eventId={eventId} teams={teams} contributors={contributors} />
-      <div className="flex flex-col gap-2.5 rounded border border-rs-border bg-rs-inset p-3">
-        <SegmentedControl<string>
-          label={t('podium.tile.team')}
-          variant="chip"
-          value={teamId}
-          onChange={setTeamId}
-          options={[
-            { value: ALL, label: t('podium.contributors.allTeams') },
-            ...teams.map((team) => ({ value: team.team_id, label: team.team_name })),
-          ]}
-        />
-        <SegmentedControl<ProgressionTier | typeof ALL>
-          label={t('podium.contributors.type')}
-          variant="chip"
-          value={tier}
-          onChange={setTier}
-          options={[
-            { value: ALL, label: t('podium.contributors.allTypes') },
-            ...PROGRESSION_TIERS.map((value) => ({ value, label: t(`tier.${value}`) })),
-          ]}
-        />
-        <div className="flex flex-wrap items-center gap-3">
-          <label htmlFor={searchId} className="sr-only">
-            {t('podium.contributors.search')}
-          </label>
-          <input
-            id={searchId}
-            type="search"
-            value={search}
-            placeholder={t('podium.contributors.search')}
-            onChange={(change) => setSearch(change.target.value)}
-            className={`${FIELD_CLASS} w-full md:w-60`}
-          />
-          <span role="status" className="text-[13px] text-rs-muted md:ml-auto">
-            {t('podium.contributors.count', { count: shown.length })}
-          </span>
-        </div>
-      </div>
+      <PlayerFilters
+        teams={teams.map((team) => ({ value: team.team_id, label: team.team_name }))}
+        filter={filter}
+        count={shown.length}
+        onChange={setFilter}
+      />
       {shown.length ? (
         <table className="w-full border-collapse text-sm">
           <thead>

@@ -2,13 +2,14 @@ import { useId, useMemo, useState } from 'react'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../../../components/ui/Button'
-import { FIELD_CLASS } from '../../../../components/ui/fieldClass'
-import { normalizeSearch } from '../../../../lib/text/search'
 import { formatGp } from '../../../infographics/gp'
 import type { PlayerGp, PlayerGpItem } from '../../../infographics/types'
 import { ItemIcon } from '../../../cards/components/ItemPicker'
+import type { PodiumTeam } from '../../../scoring/types'
 import { TierBadge } from '../../../profiles/components/TierBadge'
 import { Face } from './Face'
+import { PlayerFilters } from './PlayerFilters'
+import { NO_FILTER, matchesFilter } from './playerFilter'
 import { TeamMarker } from './TeamMarker'
 
 const FIRST_ROWS = 10
@@ -137,12 +138,20 @@ function PlayerRow({
   )
 }
 
-/** What every player of the event made: the top 10, everyone on click, or a search (130, 131). */
-export function PlayerGpTable({ eventId, players }: { eventId: string; players: PlayerGp[] }) {
+/** What every player of the event made: the top 10, everyone on click, or a search (130-132). */
+export function PlayerGpTable({
+  eventId,
+  teams,
+  players,
+}: {
+  eventId: string
+  teams: PodiumTeam[]
+  players: PlayerGp[]
+}) {
   const { t } = useTranslation()
   const id = useId()
   const [showAll, setShowAll] = useState(false)
-  const [search, setSearch] = useState('')
+  const [filter, setFilter] = useState(NO_FILTER)
   // Highest first, so equal amounts share the place of the first of them.
   const placed = useMemo(
     () =>
@@ -153,21 +162,25 @@ export function PlayerGpTable({ eventId, players }: { eventId: string; players: 
     [players],
   )
   const hasItems = players.some((player) => player.items.length > 0)
-  const query = normalizeSearch(search)
-  const found = placed.filter((player) => normalizeSearch(player.name).includes(query))
-  const shown = query || showAll ? found : found.slice(0, FIRST_ROWS)
+  // Team names don't repeat in an event. The podium's come first, in its order.
+  const teamOptions = useMemo(() => {
+    const present = new Set(players.flatMap((player) => player.team_name ?? []))
+    const podium = teams.map((team) => team.team_name).filter((name) => present.has(name))
+    return [...new Set([...podium, ...present])].map((name) => ({ value: name, label: name }))
+  }, [players, teams])
+  const found = placed.filter((player) =>
+    matchesFilter({ team: player.team_name, tier: player.tier, name: player.name }, filter),
+  )
+  const searching = Boolean(filter.search.trim())
+  const shown = searching || showAll ? found : found.slice(0, FIRST_ROWS)
   return (
     <div className="flex flex-col gap-2.5">
-      <label htmlFor={`${id}-search`} className="sr-only">
-        {t('podium.contributors.search')}
-      </label>
-      <input
-        id={`${id}-search`}
-        type="search"
-        value={search}
-        placeholder={t('podium.contributors.search')}
-        onChange={(change) => setSearch(change.target.value)}
-        className={`${FIELD_CLASS} md:max-w-60`}
+      <PlayerFilters
+        teams={teamOptions}
+        hasTiers={players.some((player) => player.tier)}
+        filter={filter}
+        count={found.length}
+        onChange={setFilter}
       />
       {shown.length ? (
         <table id={`${id}-table`} className="w-full border-collapse text-sm">
@@ -198,7 +211,7 @@ export function PlayerGpTable({ eventId, players }: { eventId: string; players: 
           {t('podium.contributors.none')}
         </p>
       )}
-      {!query && players.length > FIRST_ROWS && (
+      {!searching && found.length > FIRST_ROWS && (
         <Button
           className="self-center max-md:w-full"
           aria-expanded={showAll}
@@ -207,7 +220,7 @@ export function PlayerGpTable({ eventId, players }: { eventId: string; players: 
         >
           {showAll
             ? t('podium.playerGp.less', { count: FIRST_ROWS })
-            : t('podium.playerGp.all', { count: players.length })}
+            : t('podium.playerGp.all', { count: found.length })}
         </Button>
       )}
     </div>

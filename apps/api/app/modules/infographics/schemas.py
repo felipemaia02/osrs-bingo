@@ -52,6 +52,17 @@ class FixedImage(BaseModel):
     version: str
 
 
+class TeamLogo(BaseModel):
+    id: str
+    team_id: str
+    version: str
+
+
+class SavedTeamLogo(TeamLogo):
+    # Names the team in the audit log.
+    team_name: str
+
+
 class TeamGp(BaseModel):
     team_id: str
     amount: int
@@ -129,6 +140,7 @@ class EventInfographics(BaseModel):
     gp_made: list[TeamGp] = []
     # Highest first (feature 130).
     gp_players: list[PlayerGp] = []
+    logos: list[TeamLogo] = []
 
 
 class ImageOrder(BaseModel):

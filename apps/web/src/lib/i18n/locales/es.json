@@ -2424,7 +2424,7 @@
       "description": "La imagen de cada equipo en cada casilla, que se ve al hacer clic en ella. Sube varias a la vez o una desde su celda.",
       "missing": "Antes hacen falta equipos y cartas en el tablero."
     },
-    "gp": "El total de cada equipo y el GP de cada jugador.",
+    "gp": "El total y el logo de cada equipo y el GP de cada jugador.",
     "honourable": "Una imagen con los drops más raros.",
     "driest": "Una imagen de equipos y otra de jugadores. Con una sola también vale.",
     "contributors": "El sitio la completa con la contribución de cada jugador. Nada que subir.",
@@ -2461,6 +2461,10 @@
       "tooMany": "La lista puede tener hasta {{max}} jugadores.",
       "items": "Línea {{line}}: cada objeto necesita nombre y valor, hasta {{max}} objetos, en “{{text}}”",
       "noPicture": "Sin imagen para: {{names}}. Revisa el nombre si debería tener una."
+    },
+    "logos": {
+      "title": "Logos de los equipos",
+      "of": "Logo de {{team}}"
     }
   }
 }

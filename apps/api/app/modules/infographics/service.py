@@ -30,8 +30,10 @@ from app.modules.infographics.schemas import (
     PlayerGp,
     PlayerGpEntry,
     PlayerGpItem,
+    SavedTeamLogo,
     SavedTileInfographic,
     TeamGp,
+    TeamLogo,
     TileInfographic,
     TitledImage,
 )
@@ -87,9 +89,10 @@ class InfographicService:
 
     async def published(self, event_id: str, team_ids: set[str]) -> EventInfographics:
         """What the end of bingo page shows: every image and every player's GP, but only the
-        podium teams' tiles and totals."""
+        podium teams' tiles, logos and totals."""
         listing = _to_listing(await self._infographics.list(ObjectId(event_id)))
         listing.tiles = [tile for tile in listing.tiles if tile.team_id in team_ids]
+        listing.logos = [logo for logo in listing.logos if logo.team_id in team_ids]
         listing.gp_made = [row for row in await self._gp_made(event_id) if row.team_id in team_ids]
         listing.gp_players = await self._gp_players(event_id)
         return listing
@@ -209,6 +212,18 @@ class InfographicService:
         image = await self._store(f"{event['_id']}/{slot}", data, admin)
         return _to_fixed(await self._infographics.save_fixed(event["_id"], slot, image))
 
+    async def save_logo(
+        self, event_id: str, team_id: str, data: bytes, admin: CurrentUser
+    ) -> SavedTeamLogo:
+        """Adds or replaces a team's logo (feature 132)."""
+        event = await self._open_event(event_id)
+        team = await self._teams.get(event_id, team_id)
+        if team is None:
+            raise NotFoundError("Team")
+        image = await self._store(f"{event['_id']}/{team['_id']}-logo", data, admin)
+        document = await self._infographics.save_logo(event["_id"], team["_id"], image)
+        return SavedTeamLogo(**_to_logo(document).model_dump(), team_name=team["name"])
+
     async def add_stat(
         self, event_id: str, title: str, data: bytes, card: bytes, admin: CurrentUser
     ) -> TitledImage:
@@ -296,7 +311,7 @@ class InfographicService:
                 )
 
     async def owner_team(self, event_id: str, infographic_id: str) -> str | None:
-        """The team a tile infographic is about; None for the other images."""
+        """The team a tile infographic or a logo is about; None for the other images."""
         team_id = (await self._require(event_id, infographic_id))["team_id"]
         return str(team_id) if team_id else None
 
@@ -390,6 +405,7 @@ def _to_listing(documents: list[InfographicDocument]) -> EventInfographics:
             if item["kind"] == InfographicKind.FIXED and item["slot"] in set(FixedSlot)
         ],
         images=[_to_image(item) for item in documents if item["kind"] == InfographicKind.OTHER],
+        logos=[_to_logo(item) for item in documents if item["kind"] == InfographicKind.LOGO],
     )
 
 
@@ -399,6 +415,12 @@ def _to_tile(document: InfographicDocument) -> TileInfographic:
         team_id=str(document["team_id"]),
         position=document["position"] or 0,
         version=document["version"],
+    )
+
+
+def _to_logo(document: InfographicDocument) -> TeamLogo:
+    return TeamLogo(
+        id=str(document["_id"]), team_id=str(document["team_id"]), version=document["version"]
     )
 
 

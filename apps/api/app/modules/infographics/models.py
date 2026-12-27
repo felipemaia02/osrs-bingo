@@ -8,6 +8,7 @@ from bson import ObjectId
 class InfographicKind(StrEnum):
     TILE = "tile"  # one team's result on one tile
     FIXED = "fixed"  # the image of one of the page's own places (feature 127)
+    LOGO = "logo"  # a team's logo (feature 132)
     OTHER = "other"  # a titled image: an interesting stat (127)
 
 
@@ -51,8 +52,9 @@ class InfographicDocument(TypedDict):
     _id: ObjectId
     event_id: ObjectId
     kind: str
-    # Tile infographics only.
+    # Tile infographics and logos only.
     team_id: ObjectId | None
+    # Tile infographics only.
     position: int | None
     # Fixed images only.
     slot: NotRequired[str]

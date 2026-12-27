@@ -3,6 +3,7 @@ import type {
   EventInfographics,
   FixedImage,
   FixedSlot,
+  TeamLogo,
   TileInfographic,
   TitledImage,
 } from '../types'
@@ -37,6 +38,18 @@ export async function uploadFixedImage(input: {
   form.append('image', input.image)
   const url = `${baseUrl(input.eventId)}/fixed/${input.slot}`
   return (await apiClient.post<FixedImage>(url, form, MULTIPART)).data
+}
+
+/** Adds or replaces a team's logo. */
+export async function uploadTeamLogo(input: {
+  eventId: string
+  teamId: string
+  image: File
+}): Promise<TeamLogo> {
+  const form = new FormData()
+  form.append('image', input.image)
+  const url = `${baseUrl(input.eventId)}/logos/${input.teamId}`
+  return (await apiClient.post<TeamLogo>(url, form, MULTIPART)).data
 }
 
 /** Team id -> GP; null takes the team's amount off the page. */

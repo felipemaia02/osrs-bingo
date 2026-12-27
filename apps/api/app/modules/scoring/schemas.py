@@ -9,6 +9,7 @@ from app.modules.infographics.schemas import (
     FixedImage,
     PlayerGp,
     TeamGp,
+    TeamLogo,
     TileInfographic,
     TitledImage,
 )
@@ -171,6 +172,7 @@ class PodiumResponse(BaseModel):
     gp_made: list[TeamGp] = []
     # Players of every team, not only the podium ones (feature 130).
     gp_players: list[PlayerGp] = []
+    logos: list[TeamLogo] = []
 
 
 class PlayerContribution(BaseModel):

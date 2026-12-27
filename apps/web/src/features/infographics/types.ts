@@ -27,6 +27,13 @@ export interface TitledImage {
   card_version: string | null
 }
 
+/** A team's logo, on its GP card (feature 132). */
+export interface TeamLogo {
+  id: string
+  team_id: string
+  version: string
+}
+
 /** What a team made in GP, typed by an administrator (feature 127). */
 export interface TeamGp {
   team_id: string
@@ -64,4 +71,5 @@ export interface EventInfographics {
   gp_made: TeamGp[]
   /** Highest first. */
   gp_players: PlayerGp[]
+  logos: TeamLogo[]
 }

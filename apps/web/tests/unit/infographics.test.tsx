@@ -16,6 +16,7 @@ import {
   saveGpPlayers,
   saveTitledImage,
   uploadFixedImage,
+  uploadTeamLogo,
   uploadTileInfographic,
 } from '../../src/features/infographics/api/infographicsApi'
 import { formatGp, parseGp } from '../../src/features/infographics/gp'
@@ -147,6 +148,7 @@ describe('End of event screen (127)', () => {
       ],
       gp_made: [{ team_id: 't1', amount: 3_480_000_000 }],
       gp_players: [],
+      logos: [],
     })
   })
 
@@ -292,6 +294,7 @@ describe('End of event screen (127)', () => {
       images: [],
       gp_made: [],
       gp_players: [],
+      logos: [],
     })
     open()
     const user = userEvent.setup()
@@ -388,6 +391,35 @@ describe('End of event screen (127)', () => {
     expect(vi.mocked(saveGpMade).mock.calls[0][0]).toEqual({
       eventId: 'e1',
       amounts: { t1: null, t2: 3_020_000_000 },
+    })
+  })
+
+  it('sends the logo of a team and shows it on its GP card (132)', async () => {
+    vi.mocked(fetchInfographics).mockResolvedValue({
+      tiles: [],
+      fixed: [],
+      images: [],
+      gp_made: [{ team_id: 't1', amount: 3_480_000_000 }],
+      gp_players: [],
+      logos: [{ id: 'l1', team_id: 't1', version: 'v1' }],
+    })
+    vi.mocked(uploadTeamLogo).mockResolvedValue({ id: 'l2', team_id: 't2', version: 'v1' })
+    open()
+    const user = userEvent.setup()
+    const gp = await screen.findByRole('region', { name: 'GP made' })
+    const card = (await within(gp).findByText('3.48B')).closest('li')!
+    expect(card.querySelector('img')?.src).toContain('/infographics/l1/image?v=v1')
+    expect(within(gp).getByRole('button', { name: /Mack Daddies logo/ })).toBeInTheDocument()
+
+    await user.click(within(gp).getByRole('button', { name: /Landmines and the Chillers logo/ }))
+    const dialog = screen.getByRole('dialog', { name: 'Landmines and the Chillers logo' })
+    const file = new File(['x'], 'any name.png', { type: 'image/png' })
+    await user.upload(dialog.querySelector('input[type=file]') as HTMLInputElement, file)
+    expect(await screen.findByText('Saved: Landmines and the Chillers logo')).toBeInTheDocument()
+    expect(vi.mocked(uploadTeamLogo).mock.calls[0][0]).toEqual({
+      eventId: 'e1',
+      teamId: 't2',
+      image: file,
     })
   })
 
@@ -491,6 +523,7 @@ describe('End of event screen (127)', () => {
       images: [],
       gp_made: [],
       gp_players: [],
+      logos: [],
     } as Podium)
     vi.mocked(fetchEvents).mockResolvedValue([
       {

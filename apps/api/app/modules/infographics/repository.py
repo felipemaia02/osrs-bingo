@@ -67,6 +67,18 @@ class InfographicRepository:
         )
         return cast(InfographicDocument, document)
 
+    async def save_logo(
+        self, event_id: ObjectId, team_id: ObjectId, image: dict[str, Any]
+    ) -> InfographicDocument:
+        """Adds or replaces the team's logo (feature 132)."""
+        document = await self._collection.find_one_and_update(
+            {"event_id": event_id, "kind": InfographicKind.LOGO, "team_id": team_id},
+            {"$set": image, "$setOnInsert": {"position": None, "title": None, "order": None}},
+            upsert=True,
+            return_document=ReturnDocument.AFTER,
+        )
+        return cast(InfographicDocument, document)
+
     async def insert(self, document: InfographicDocument) -> None:
         await self._collection.insert_one(document)
 

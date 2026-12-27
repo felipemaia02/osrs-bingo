@@ -2,6 +2,7 @@ import type {
   FixedImage,
   PlayerGp,
   TeamGp,
+  TeamLogo,
   TileInfographic,
   TitledImage,
 } from '../infographics/types'
@@ -176,6 +177,8 @@ export interface Podium {
   gp_made: TeamGp[]
   /** Players of every team, highest first (feature 130). */
   gp_players: PlayerGp[]
+  /** Of the podium teams (feature 132). */
+  logos: TeamLogo[]
 }
 
 /** Progress an admin added to a team's tile by hand (feature 114). */

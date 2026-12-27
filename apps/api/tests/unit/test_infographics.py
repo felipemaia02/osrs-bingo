@@ -85,6 +85,16 @@ class FakeInfographics:
         self.items[document["_id"]] = document
         return document
 
+    async def save_logo(self, event_id: ObjectId, team_id: ObjectId, image: dict[str, Any]) -> Any:
+        place = {"event_id": event_id, "kind": "logo", "team_id": team_id}
+        for item in self.items.values():
+            if place.items() <= item.items():
+                item.update(image)
+                return item
+        document = {"_id": ObjectId(), **place, "position": None, "order": None, **image}
+        self.items[document["_id"]] = document
+        return document
+
     async def update(self, infographic_id: ObjectId, changes: dict[str, Any]) -> None:
         self.items[infographic_id].update(changes)
 
@@ -344,3 +354,22 @@ async def test_a_list_saved_before_the_items_still_shows(service: InfographicSer
     await cast(FakeInfographics, service._infographics).set_player_gp(EVENT_ID, old)
     (zed,) = (await service.published(EVENT, set())).gp_players
     assert (zed.name, zed.player_id, zed.items) == ("Zed", None, [])
+
+
+async def test_each_team_has_one_logo_public_only_for_podium_teams(
+    service: InfographicService,
+) -> None:
+    first = await service.save_logo(EVENT, str(MACK), PNG, ADMIN)
+    again = await service.save_logo(EVENT, str(MACK), JPEG, ADMIN)
+    await service.save_logo(EVENT, str(MINES), PNG, ADMIN)
+    assert (again.id, again.team_name) == (first.id, "Mack") and again.version != first.version
+    assert len((await service.listing(EVENT)).logos) == 2
+    published = await service.published(EVENT, {str(MACK)})
+    assert [(logo.team_id, logo.version) for logo in published.logos] == [
+        (str(MACK), again.version)
+    ]
+    assert await service.owner_team(EVENT, again.id) == str(MACK)
+    await service.remove(EVENT, again.id)
+    assert [logo.team_id for logo in (await service.listing(EVENT)).logos] == [str(MINES)]
+    with pytest.raises(NotFoundError):
+        await service.save_logo(EVENT, str(ObjectId()), PNG, ADMIN)

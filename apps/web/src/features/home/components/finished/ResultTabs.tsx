@@ -24,6 +24,10 @@ export function ResultTabs({ podium }: { podium: Podium }) {
   const { imageUrl } = useResultImages(eventId)
   const [chosen, setChosen] = useState<ResultTab>('board')
   const fixed = (slot: FixedSlot) => podium.fixed.find((image) => image.slot === slot)
+  const logoUrl = (teamId: string) => {
+    const logo = podium.logos.find((item) => item.team_id === teamId)
+    return logo && imageUrl(logo)
+  }
   const honourable = fixed('honourable')
   const team = fixed('driest_team')
   const individual = fixed('driest_individual')
@@ -33,9 +37,11 @@ export function ResultTabs({ podium }: { podium: Podium }) {
     ),
     gp: (podium.gp_made.length > 0 || podium.gp_players.length > 0) && (
       <ResultPanel title={t('podium.tabs.gp')} description={t('podium.gpHint')}>
-        {podium.gp_made.length > 0 && <GpCards teams={podium.teams} amounts={podium.gp_made} />}
+        {podium.gp_made.length > 0 && (
+          <GpCards teams={podium.teams} amounts={podium.gp_made} logoUrl={logoUrl} />
+        )}
         {podium.gp_players.length > 0 && (
-          <PlayerGpTable eventId={eventId} players={podium.gp_players} />
+          <PlayerGpTable eventId={eventId} teams={podium.teams} players={podium.gp_players} />
         )}
       </ResultPanel>
     ),

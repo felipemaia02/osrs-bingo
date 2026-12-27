@@ -375,6 +375,7 @@ describe('Finished event podium (071)', () => {
     images: [],
     gp_made: [],
     gp_players: [],
+    logos: [],
   }
   const contributor = (name: string, team_id: string, contribution: number) => ({
     player_id: name,
@@ -643,6 +644,52 @@ describe('Finished event podium (071)', () => {
     expect(names()).toHaveLength(4)
     await userEvent.click(drops.getByRole('button', { name: 'Show top 3' }))
     expect(names()).toHaveLength(3)
+  })
+
+  it('filters the GP of the players by team and type, and shows the team logos (132)', async () => {
+    const row = (name: string, team: string | null, tier: 'late' | 'mid', amount: number) => ({
+      name,
+      team_name: team,
+      team_color: null,
+      amount,
+      player_id: null,
+      character_version: null,
+      tier,
+      items: [],
+    })
+    vi.mocked(fetchPodium).mockResolvedValue({
+      ...PODIUM,
+      gp_made: [{ team_id: 'zamorak', amount: 9 }],
+      logos: [{ id: 'l1', team_id: 'zamorak', version: 'v1' }],
+      gp_players: [
+        row('Ana', 'Guthix', 'late', 4),
+        row('Bob', 'Zamorak', 'mid', 3),
+        row('Cid', 'Zamorak', 'late', 2),
+        row('Dan', null, 'late', 1),
+      ],
+    })
+    renderApp(<HomePage />, '/')
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('tab', { name: 'GP made' }))
+    const panel = within(screen.getByRole('tabpanel'))
+    expect(panel.getByRole('listitem').querySelector('img')?.src).toContain(
+      '/podium/infographics/l1?v=v1',
+    )
+    const teams = within(panel.getByRole('group', { name: 'Team' })).getAllByRole('button')
+    expect(teams.map((team) => team.textContent)).toEqual(['All teams', 'Zamorak', 'Guthix'])
+    const rows = () =>
+      panel
+        .getAllByRole('row')
+        .slice(1)
+        .map((item) => within(item).getAllByRole('cell')[0].textContent)
+    await user.click(teams[1])
+    expect(rows()).toEqual(['2', '3'])
+    expect(panel.getByRole('status')).toHaveTextContent('2 players')
+    await user.click(panel.getByRole('button', { name: 'Late game' }))
+    expect(rows()).toEqual(['3'])
+    await user.click(teams[2])
+    await user.click(panel.getByRole('button', { name: 'Mid game' }))
+    expect(panel.getByText('No players match these filters.')).toBeInTheDocument()
   })
 
   it('chooses between the driest teams and players when both were sent (127)', async () => {

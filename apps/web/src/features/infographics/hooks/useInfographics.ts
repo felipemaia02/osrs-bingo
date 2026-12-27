@@ -7,6 +7,7 @@ import {
   saveGpPlayers,
   saveTitledImage,
   uploadFixedImage,
+  uploadTeamLogo,
   uploadTileInfographic,
 } from '../api/infographicsApi'
 
@@ -35,6 +36,7 @@ export function useInfographicMutations(eventId: string) {
   return {
     saveTile: useMutation({ mutationFn: uploadTileInfographic, onSuccess }),
     saveFixed: useMutation({ mutationFn: uploadFixedImage, onSuccess }),
+    saveLogo: useMutation({ mutationFn: uploadTeamLogo, onSuccess }),
     saveGp: useMutation({ mutationFn: saveGpMade, onSuccess }),
     saveGpPlayers: useMutation({ mutationFn: saveGpPlayers, onSuccess }),
     saveStat: useMutation({ mutationFn: saveTitledImage, onSuccess }),

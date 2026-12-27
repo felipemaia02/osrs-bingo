@@ -4,9 +4,11 @@ import { useTranslation } from 'react-i18next'
 import { Button } from '../../../components/ui/Button'
 import type { PlayerContribution, RankingTeam } from '../../scoring/types'
 import { useInfographics } from '../hooks/useInfographics'
+import { adminInfographicUrl } from '../imageUrls'
 import { GpCards } from './GpCards'
 import { GpModal } from './GpModal'
 import { PlayerGpModal } from './PlayerGpModal'
+import { TeamLogos } from './TeamLogos'
 
 /** The GP of each team as it will show, with the buttons to type it and each player's (127, 130). */
 export function GpAmounts({
@@ -29,6 +31,11 @@ export function GpAmounts({
       player.items.filter((item) => !item.icon_url).map((item) => item.name),
     ),
   )
+  const logos = infographics.data?.logos ?? []
+  const logoUrl = (teamId: string) => {
+    const logo = logos.find((item) => item.team_id === teamId)
+    return logo && adminInfographicUrl(eventId, logo)
+  }
   const open = (form: 'teams' | 'players') => () => {
     setSaved(false)
     setEditing(form)
@@ -39,7 +46,7 @@ export function GpAmounts({
   }
   return (
     <div className="flex flex-col gap-3">
-      {amounts.length > 0 && <GpCards teams={teams} amounts={amounts} />}
+      {amounts.length > 0 && <GpCards teams={teams} amounts={amounts} logoUrl={logoUrl} />}
       <div className="flex flex-wrap items-center gap-3">
         <Button disabled={!infographics.data || !teams.length} onClick={open('teams')}>
           <EditOutlinedIcon fontSize="small" aria-hidden="true" />
@@ -64,6 +71,9 @@ export function GpAmounts({
         <p className="m-0 text-[13px] text-rs-muted [overflow-wrap:anywhere]">
           {t('endOfBingo.playerGp.noPicture', { names: [...withoutIcon].join(', ') })}
         </p>
+      )}
+      {infographics.data && teams.length > 0 && (
+        <TeamLogos eventId={eventId} teams={teams} logos={logos} />
       )}
       {editing === 'teams' && (
         <GpModal

@@ -17,6 +17,7 @@ from app.modules.infographics.schemas import (
     GpUpdate,
     ImageOrder,
     PlayerGpUpdate,
+    SavedTeamLogo,
     SavedTileInfographic,
     Title,
     TitledImage,
@@ -30,7 +31,7 @@ from app.modules.teams.repository import TeamRepository
 
 # Matched by RequestSafetyMiddleware to allow image-sized bodies on these routes only.
 INFOGRAPHIC_UPLOAD_PATH_PATTERN = re.compile(
-    r"/admin/events/[^/]+/infographics/(tiles/[^/]+/[^/]+|fixed/[^/]+)"
+    r"/admin/events/[^/]+/infographics/(tiles/[^/]+/[^/]+|fixed/[^/]+|logos/[^/]+)"
 )
 PLAYER_GP_PATH_PATTERN = re.compile(r"/admin/events/[^/]+/infographics/gp/players")
 # The longest list: 500 players with 50 items each.
@@ -118,6 +119,20 @@ async def save_fixed_image(
     """Adds or replaces the only image of a place of the page (feature 127)."""
     data = await image.read(settings.max_screenshot_bytes + 1)
     return await service.save_fixed(event_id, slot, data, admin)
+
+
+@router.post("/logos/{team_id}", response_model=SavedTeamLogo)
+@audited("event.infographic_uploaded")
+async def save_team_logo(
+    event_id: str,
+    team_id: str,
+    admin: AdminDependency,
+    service: InfographicServiceDependency,
+    image: ImageFile,
+) -> SavedTeamLogo:
+    """Adds or replaces a team's logo (feature 132)."""
+    data = await image.read(settings.max_screenshot_bytes + 1)
+    return await service.save_logo(event_id, team_id, data, admin)
 
 
 @router.post("/images", response_model=TitledImage, status_code=201)

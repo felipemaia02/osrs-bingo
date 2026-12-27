@@ -2426,7 +2426,7 @@
       "description": "Each team's image on each tile, shown when someone clicks the tile. Send many at once, or one from its cell.",
       "missing": "Teams and board cards are needed first."
     },
-    "gp": "Each team's total and each player's GP.",
+    "gp": "Each team's total and logo, and each player's GP.",
     "honourable": "One image with the rarest drops.",
     "driest": "One image for teams and one for players. Sending just one is fine.",
     "contributors": "Filled by the site from each player's contribution. Nothing to send.",
@@ -2463,6 +2463,10 @@
       "tooMany": "The list can have up to {{max}} players.",
       "items": "Line {{line}}: each item needs a name and a value, up to {{max}} items, in “{{text}}”",
       "noPicture": "No picture found for: {{names}}. Check the name if it should have one."
+    },
+    "logos": {
+      "title": "Team logos",
+      "of": "{{team}} logo"
     }
   }
 }

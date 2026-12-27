@@ -84,6 +84,7 @@ async def _with_images(podium: PodiumResponse, infographics: InfographicService)
             "images": uploaded.images,
             "gp_made": uploaded.gp_made,
             "gp_players": uploaded.gp_players,
+            "logos": uploaded.logos,
         }
     )
 

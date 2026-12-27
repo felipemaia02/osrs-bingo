@@ -14,6 +14,7 @@ from app.modules.infographics.router import get_infographic_service
 from app.modules.infographics.schemas import (
     EventInfographics,
     FixedImage,
+    SavedTeamLogo,
     SavedTileInfographic,
     TitledImage,
 )
@@ -94,6 +95,7 @@ async def test_an_admin_uploads_and_lists(
         "images": [],
         "gp_made": [],
         "gp_players": [],
+        "logos": [],
     }
 
 
@@ -102,6 +104,11 @@ async def test_an_admin_sends_fixed_images_and_changes_a_stat(
 ) -> None:
     sent = await client.post(f"{ADMIN_BASE}/fixed/honourable", files=FILE, headers=ORIGIN)
     assert sent.status_code == 200 and sent.json()["slot"] == "honourable"
+    services["infographics"].save_logo.return_value = SavedTeamLogo(
+        id="l1", team_id="t1", version="v1", team_name="Mack"
+    )
+    logo = await client.post(f"{ADMIN_BASE}/logos/t1", files=FILE, headers=ORIGIN)
+    assert logo.status_code == 200 and logo.json()["team_id"] == "t1"
     unknown = await client.post(f"{ADMIN_BASE}/fixed/other", files=FILE, headers=ORIGIN)
     assert unknown.status_code == 422
 
@@ -177,6 +184,7 @@ async def test_players_are_refused_everywhere(
         ),
         await client.put(f"{ADMIN_BASE}/images/order", json={"ids": []}, headers=ORIGIN),
         await client.post(f"{ADMIN_BASE}/fixed/honourable", files=FILE, headers=ORIGIN),
+        await client.post(f"{ADMIN_BASE}/logos/t1", files=FILE, headers=ORIGIN),
         await client.put(f"{ADMIN_BASE}/images/i2", data={"title": "GP"}, headers=ORIGIN),
         await client.get("/admin/events/e1/podium"),
         await client.put(f"{ADMIN_BASE}/gp", json={"amounts": {}}, headers=ORIGIN),
