@@ -70,34 +70,30 @@ export function EndOfBingoPage() {
           <>
             <TeamLogos eventId={eventId} teams={ranking.data.teams} />
             <TileInfographicsPart eventId={eventId} teams={ranking.data.teams} />
-            <div className="grid gap-3 md:grid-cols-2 md:gap-4">
-              <PagePart
-                title={t('podium.tabs.gp')}
-                description={t('endOfBingo.gp')}
-                state={gpState}
-              >
-                <GpAmounts
-                  eventId={eventId}
-                  teams={ranking.data.teams}
-                  players={ranking.data.players}
-                />
-              </PagePart>
+            <PagePart title={t('podium.tabs.gp')} description={t('endOfBingo.gp')} state={gpState}>
+              <GpAmounts
+                eventId={eventId}
+                teams={ranking.data.teams}
+                players={ranking.data.players}
+              />
+            </PagePart>
+            <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-4">
               <FixedImagesPart
                 eventId={eventId}
                 title={t('podium.tabs.honourable')}
                 description={t('endOfBingo.honourable')}
                 slots={[{ slot: 'honourable' }]}
               />
+              <FixedImagesPart
+                eventId={eventId}
+                title={t('podium.tabs.driest')}
+                description={t('endOfBingo.driest')}
+                slots={[
+                  { slot: 'driest_team', label: t('podium.driest.team') },
+                  { slot: 'driest_individual', label: t('podium.driest.individual') },
+                ]}
+              />
             </div>
-            <FixedImagesPart
-              eventId={eventId}
-              title={t('podium.tabs.driest')}
-              description={t('endOfBingo.driest')}
-              slots={[
-                { slot: 'driest_team', label: t('podium.driest.team') },
-                { slot: 'driest_individual', label: t('podium.driest.individual') },
-              ]}
-            />
             <StatsPanel eventId={eventId} />
             <PagePart
               title={t('podium.tabs.contributors')}

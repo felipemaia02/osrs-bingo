@@ -8,7 +8,7 @@ interface NamedTeam {
   team_color: string | null
 }
 
-/** What each team made, highest first: on the page and where it is typed (127). */
+/** What each team made, highest first (127). */
 export function GpCards({
   teams,
   amounts,

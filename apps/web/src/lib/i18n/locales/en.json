@@ -2445,7 +2445,9 @@
       "hint": "Write it as 3.48B, 750M or the full number. Leave a team empty to keep it off the page.",
       "invalid": "Write it as 3.48B, 750M or the full number.",
       "saved": "GP saved.",
-      "filled": "Filled in"
+      "filled": "Filled in",
+      "edit": "Edit {{list}}",
+      "missing": "Not filled in"
     },
     "playerGp": {
       "title": "GP of each player",
@@ -2462,7 +2464,10 @@
       "missing_other": "{{count}} names not found. You can save them anyway, without a team.",
       "tooMany": "The list can have up to {{max}} players.",
       "items": "Line {{line}}: each item needs a name and a value, up to {{max}} items, in “{{text}}”",
-      "noPicture": "No picture found for: {{names}}. Check the name if it should have one."
+      "noPicture": "No picture found for: {{names}}. Check the name if it should have one.",
+      "inList_one": "{{count}} player in the list, highest first.",
+      "inList_other": "{{count}} players in the list, highest first.",
+      "none": "No list yet. Paste it from your spreadsheet."
     },
     "logos": {
       "title": "Team logos",

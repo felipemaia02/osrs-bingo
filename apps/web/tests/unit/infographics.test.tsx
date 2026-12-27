@@ -374,7 +374,7 @@ describe('End of event screen (127)', () => {
     expect(await within(gp).findByText('3.48B')).toBeInTheDocument()
     expect(gp).toHaveTextContent('Filled in')
 
-    await user.click(within(gp).getByRole('button', { name: 'GP of each team' }))
+    await user.click(within(gp).getByRole('button', { name: 'Edit GP of each team' }))
     const dialog = screen.getByRole('dialog', { name: 'GP of each team' })
     const mack = within(dialog).getByLabelText('Mack Daddies')
     const mines = within(dialog).getByLabelText('Landmines and the Chillers')
@@ -425,6 +425,42 @@ describe('End of event screen (127)', () => {
     })
   })
 
+  it('shows what is filled in for the teams and the players (134)', async () => {
+    const player = (name: string, amount: number) => ({
+      name,
+      team_name: null,
+      team_color: null,
+      amount,
+      player_id: null,
+      character_version: null,
+      tier: null,
+      items: [],
+    })
+    vi.mocked(fetchInfographics).mockResolvedValue({
+      tiles: [],
+      fixed: [],
+      images: [],
+      gp_made: [{ team_id: 't2', amount: 2_000_000 }],
+      gp_players: [player('A', 4e6), player('B', 3e6), player('C', 2e6), player('D', 1e6)],
+      logos: [],
+    })
+    open()
+    const teams = await screen.findByRole('group', { name: 'GP of each team' })
+    await within(teams).findByText('2M')
+    expect(
+      within(teams)
+        .getAllByRole('listitem')
+        .map((row) => row.textContent),
+    ).toEqual(['Landmines and the Chillers2M', 'Mack DaddiesNot filled in'])
+    const players = screen.getByRole('group', { name: 'GP of each player' })
+    expect(
+      within(players)
+        .getAllByRole('listitem')
+        .map((row) => row.textContent),
+    ).toEqual(['1A4M', '2B3M', '3C2M'])
+    expect(players).toHaveTextContent('4 players in the list')
+  })
+
   it('pastes the GP of each player and checks it before saving (130)', async () => {
     vi.mocked(fetchRanking).mockResolvedValue({
       ...RANKING,
@@ -436,7 +472,7 @@ describe('End of event screen (127)', () => {
     vi.mocked(saveGpPlayers).mockResolvedValue({} as never)
     open()
     const user = userEvent.setup()
-    await user.click(await screen.findByRole('button', { name: 'GP of each player' }))
+    await user.click(await screen.findByRole('button', { name: 'Edit GP of each player' }))
     const dialog = screen.getByRole('dialog', { name: 'GP of each player' })
     const box = within(dialog).getByLabelText('One player per line: name, GP and drops')
     const save = within(dialog).getByRole('button', { name: 'Save' })

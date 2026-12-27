@@ -2443,7 +2443,9 @@
       "hint": "Escreva como 3.48B, 750M ou o número inteiro. Deixe um time vazio para ele não aparecer.",
       "invalid": "Escreva como 3.48B, 750M ou o número inteiro.",
       "saved": "GP salvo.",
-      "filled": "Preenchido"
+      "filled": "Preenchido",
+      "edit": "Editar {{list}}",
+      "missing": "Não preenchido"
     },
     "playerGp": {
       "title": "GP de cada jogador",
@@ -2460,7 +2462,10 @@
       "missing_other": "{{count}} nomes não encontrados. Dá para salvar assim mesmo, sem time.",
       "tooMany": "A lista pode ter até {{max}} jogadores.",
       "items": "Linha {{line}}: cada item precisa de nome e valor, até {{max}} itens, em “{{text}}”",
-      "noPicture": "Sem imagem para: {{names}}. Confira o nome se deveria ter uma."
+      "noPicture": "Sem imagem para: {{names}}. Confira o nome se deveria ter uma.",
+      "inList_one": "{{count}} jogador na lista, do maior para o menor.",
+      "inList_other": "{{count}} jogadores na lista, do maior para o menor.",
+      "none": "Nenhuma lista ainda. Cole da sua planilha."
     },
     "logos": {
       "title": "Logos dos times",

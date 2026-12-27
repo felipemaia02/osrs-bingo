@@ -2443,7 +2443,9 @@
       "hint": "Escríbelo como 3.48B, 750M o el número completo. Deja un equipo vacío para que no aparezca.",
       "invalid": "Escríbelo como 3.48B, 750M o el número completo.",
       "saved": "GP guardado.",
-      "filled": "Completado"
+      "filled": "Completado",
+      "edit": "Editar {{list}}",
+      "missing": "Sin completar"
     },
     "playerGp": {
       "title": "GP de cada jugador",
@@ -2460,7 +2462,10 @@
       "missing_other": "{{count}} nombres no encontrados. Puedes guardarlos igual, sin equipo.",
       "tooMany": "La lista puede tener hasta {{max}} jugadores.",
       "items": "Línea {{line}}: cada objeto necesita nombre y valor, hasta {{max}} objetos, en “{{text}}”",
-      "noPicture": "Sin imagen para: {{names}}. Revisa el nombre si debería tener una."
+      "noPicture": "Sin imagen para: {{names}}. Revisa el nombre si debería tener una.",
+      "inList_one": "{{count}} jugador en la lista, de mayor a menor.",
+      "inList_other": "{{count}} jugadores en la lista, de mayor a menor.",
+      "none": "Todavía no hay lista. Pégala desde tu hoja de cálculo."
     },
     "logos": {
       "title": "Logos de los equipos",
