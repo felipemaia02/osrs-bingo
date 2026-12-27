@@ -29,11 +29,19 @@ from app.modules.infographics.schemas import (
     FixedImage,
     PlayerGp,
     PlayerGpEntry,
+    PlayerGpItem,
     SavedTileInfographic,
     TeamGp,
     TileInfographic,
     TitledImage,
 )
+from app.modules.items.models import ItemDocument, icon_url
+from app.modules.items.names import normalize_name
+from app.modules.items.repository import ItemRepository
+from app.modules.players.repository import PlayerRepository
+from app.modules.profiles.models import ProfileDocument
+from app.modules.profiles.repository import ProfileRepository
+from app.modules.profiles.showcase import character_version, shown_tier
 from app.modules.submissions.images import sniff_image_type
 from app.modules.teams.repository import TeamRepository
 
@@ -55,6 +63,9 @@ class InfographicService:
         boards: BoardRepository,
         storage: ScreenshotStorage,
         max_bytes: int,
+        players: PlayerRepository,
+        profiles: ProfileRepository,
+        items: ItemRepository,
     ) -> None:
         self._infographics = infographics
         self._events = events
@@ -62,6 +73,9 @@ class InfographicService:
         self._boards = boards
         self._storage = storage
         self._max_bytes = max_bytes
+        self._players = players
+        self._profiles = profiles
+        self._items = items
 
     async def listing(self, event_id: str) -> EventInfographics:
         """Everything uploaded for the event, for administrators."""
@@ -96,24 +110,60 @@ class InfographicService:
         teams = {str(team["_id"]): team["_id"] for team in await self._teams.list(event_id)}
         if not {player.team_id for player in players if player.team_id} <= teams.keys():
             raise NotFoundError("Team")
+        # A name can still match someone who left their team: they stay without a character.
+        assigned = {
+            str(player["_id"]): player["_id"]
+            for player in await self._players.list_assigned(event_id)
+        }
+        icons = await self._item_icons({item.name for player in players for item in player.items})
         rows: list[PlayerGpRow] = [
             {
                 "name": player.name,
                 "team_id": teams[player.team_id] if player.team_id else None,
                 "amount": player.amount,
+                "player_id": assigned.get(player.player_id) if player.player_id else None,
+                "items": [
+                    {
+                        "name": item.name,
+                        "quantity": item.quantity,
+                        "amount": item.amount,
+                        "icon_url": icons[item.name],
+                    }
+                    for item in player.items
+                ],
             }
             for player in players
         ]
         await self._infographics.set_player_gp(event["_id"], rows)
         return await self.listing(event_id)
 
+    async def _item_icons(self, names: set[str]) -> dict[str, str | None]:
+        """Each item's picture from the site's item list (feature 131)."""
+        found: dict[str, list[ItemDocument]] = {}
+        for row in await self._items.named([normalize_name(name) for name in names]):
+            found.setdefault(row["normalized_name"], []).append(cast(ItemDocument, row))
+        return {name: _plain_icon(found.get(normalize_name(name), [])) for name in names}
+
+    async def _profiles_of(self, event_id: str) -> dict[ObjectId, ProfileDocument]:
+        """Player id -> their profile, for the event's players with an account on the site."""
+        users = {
+            player["_id"]: player["user_id"]
+            for player in await self._players.list_assigned(event_id)
+            if "user_id" in player
+        }
+        profiles = await self._profiles.showcase(list(users.values()))
+        return {key: profiles[user] for key, user in users.items() if user in profiles}
+
     async def _gp_players(self, event_id: str) -> list[PlayerGp]:
         rows = await self._infographics.player_gp(ObjectId(event_id))
         if not rows:
             return []
         teams = {team["_id"]: team for team in await self._teams.list(event_id)}
+        profiles = await self._profiles_of(event_id)
         players = []
         for row in rows:
+            player_id = row.get("player_id")
+            profile = profiles.get(player_id) if player_id else None
             team = teams.get(row["team_id"]) if row["team_id"] else None
             players.append(
                 PlayerGp(
@@ -121,6 +171,13 @@ class InfographicService:
                     team_name=team["name"] if team else None,
                     team_color=team["color"] if team else None,
                     amount=row["amount"],
+                    player_id=str(player_id) if player_id else None,
+                    character_version=character_version(profile),
+                    tier=shown_tier(profile),
+                    items=sorted(
+                        (PlayerGpItem(**item) for item in row.get("items", [])),
+                        key=lambda item: -item.amount,
+                    ),
                 )
             )
         return sorted(players, key=lambda player: (-player.amount, player.name.casefold()))
@@ -304,6 +361,13 @@ class InfographicService:
         if content_type is None:
             raise AppException(422, IMAGE_INVALID)
         return content_type
+
+
+def _plain_icon(versions: list[ItemDocument]) -> str | None:
+    """The picture named just like the item, before those of its versions ("… (rotten).png")."""
+    images = [item["image"] for item in versions if item["image"]]
+    plain = [item["image"] for item in versions if item["image"] == f"{item['name']}.png"]
+    return icon_url(next(iter(plain or images), None))
 
 
 def _stored_images(document: InfographicDocument) -> list[StoredImage]:

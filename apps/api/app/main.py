@@ -39,6 +39,8 @@ from app.modules.events.repository import EventRepository
 from app.modules.events.router import router as events_router
 from app.modules.infographics.router import (
     INFOGRAPHIC_UPLOAD_PATH_PATTERN,
+    MAX_PLAYER_GP_BYTES,
+    PLAYER_GP_PATH_PATTERN,
     STAT_UPLOAD_PATH_PATTERN,
 )
 from app.modules.infographics.router import router as infographics_router
@@ -214,6 +216,7 @@ app.add_middleware(
             INFOGRAPHIC_UPLOAD_PATH_PATTERN,
             settings.max_screenshot_bytes + MULTIPART_OVERHEAD_BYTES,
         ),
+        (PLAYER_GP_PATH_PATTERN, MAX_PLAYER_GP_BYTES),
         # A stat brings two images: its card and its infographic (127).
         (STAT_UPLOAD_PATH_PATTERN, 2 * settings.max_screenshot_bytes + MULTIPART_OVERHEAD_BYTES),
         (

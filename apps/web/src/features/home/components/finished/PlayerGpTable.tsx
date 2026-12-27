@@ -1,21 +1,145 @@
 import { useId, useMemo, useState } from 'react'
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import { useTranslation } from 'react-i18next'
 import { Button } from '../../../../components/ui/Button'
 import { FIELD_CLASS } from '../../../../components/ui/fieldClass'
 import { normalizeSearch } from '../../../../lib/text/search'
 import { formatGp } from '../../../infographics/gp'
-import type { PlayerGp } from '../../../infographics/types'
+import type { PlayerGp, PlayerGpItem } from '../../../infographics/types'
+import { ItemIcon } from '../../../cards/components/ItemPicker'
+import { TierBadge } from '../../../profiles/components/TierBadge'
+import { Face } from './Face'
 import { TeamMarker } from './TeamMarker'
 
 const FIRST_ROWS = 10
 const TOP_PLACES = 3
+const TOP_ITEMS = 3
 const CELL = 'border-b border-rs-border/45 px-2 py-1.5 align-middle md:px-3'
 const HEAD =
   'whitespace-nowrap border-b border-rs-border bg-rs-inset px-2 py-2 text-left text-xs font-semibold text-rs-muted md:px-3'
 
-/** What every player of the event made: the top 10, everyone on click, or a search (130). */
-export function PlayerGpTable({ players }: { players: PlayerGp[] }) {
+/** A player's most valuable drops, or all of them in an open row (131). */
+function Drops({
+  items,
+  open,
+  onToggle,
+  className,
+}: {
+  items: PlayerGpItem[]
+  open: boolean
+  onToggle: () => void
+  className: string
+}) {
   const { t, i18n } = useTranslation()
+  const listId = useId()
+  if (!items.length) return null
+  return (
+    <div className={className}>
+      <ul id={listId} className="m-0 grid list-none gap-x-4 gap-y-1.5 p-0 md:grid-cols-3">
+        {(open ? items : items.slice(0, TOP_ITEMS)).map((item, index) => (
+          <li key={index} className="flex min-w-0 items-center gap-2 text-[13px]">
+            <ItemIcon url={item.icon_url} name={item.name} />
+            <span className="flex min-w-0 flex-col leading-tight">
+              <span className="[overflow-wrap:anywhere]">
+                {item.name}
+                {item.quantity > 1 && (
+                  <strong className="whitespace-nowrap text-rs-gold-bright">
+                    {' '}
+                    x{item.quantity}
+                  </strong>
+                )}
+              </span>
+              <span className="text-xs text-rs-muted">{formatGp(item.amount, i18n.language)}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      {items.length > TOP_ITEMS && (
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={listId}
+          onClick={onToggle}
+          className="mt-1 inline-flex min-h-8 items-center gap-1 text-xs font-semibold text-rs-gold hover:text-rs-gold-bright max-md:min-h-11"
+        >
+          <ExpandMoreIcon
+            fontSize="small"
+            aria-hidden="true"
+            className={open ? 'rotate-180' : undefined}
+          />
+          {open
+            ? t('podium.playerGp.lessItems', { count: TOP_ITEMS })
+            : t('podium.playerGp.allItems', { count: items.length })}
+        </button>
+      )}
+    </div>
+  )
+}
+
+function PlayerRow({
+  eventId,
+  player,
+  place,
+  hasItems,
+}: {
+  eventId: string
+  player: PlayerGp
+  place: number
+  hasItems: boolean
+}) {
+  const { i18n } = useTranslation()
+  const [open, setOpen] = useState(false)
+  const drops = { items: player.items, open, onToggle: () => setOpen(!open) }
+  return (
+    <tr>
+      <td
+        className={`${CELL} text-center font-display text-lg ${
+          place <= TOP_PLACES ? 'text-rs-gold-bright' : 'text-rs-muted'
+        }`}
+      >
+        {place}
+      </td>
+      <td className={CELL}>
+        <span className="flex min-w-0 items-center gap-2.5">
+          <Face
+            eventId={eventId}
+            playerId={player.player_id}
+            version={player.character_version}
+            className="h-12 w-10"
+          />
+          <span className="flex min-w-0 flex-col">
+            <strong className="[overflow-wrap:anywhere]">{player.name}</strong>
+            <span className="flex flex-wrap items-center gap-1.5 text-xs text-rs-muted">
+              {player.team_name && (
+                <span className="flex items-center gap-1.5">
+                  <TeamMarker team={player} done />
+                  {player.team_name}
+                </span>
+              )}
+              {player.tier && <TierBadge tier={player.tier} />}
+            </span>
+          </span>
+        </span>
+        <Drops {...drops} className="mt-2 md:hidden" />
+      </td>
+      <td
+        title={new Intl.NumberFormat(i18n.language).format(player.amount)}
+        className={`${CELL} whitespace-nowrap text-right font-display text-lg text-rs-gold-bright`}
+      >
+        {formatGp(player.amount, i18n.language)}
+      </td>
+      {hasItems && (
+        <td className={`${CELL} max-md:hidden md:pl-8`}>
+          <Drops {...drops} className="" />
+        </td>
+      )}
+    </tr>
+  )
+}
+
+/** What every player of the event made: the top 10, everyone on click, or a search (130, 131). */
+export function PlayerGpTable({ eventId, players }: { eventId: string; players: PlayerGp[] }) {
+  const { t } = useTranslation()
   const id = useId()
   const [showAll, setShowAll] = useState(false)
   const [search, setSearch] = useState('')
@@ -28,10 +152,10 @@ export function PlayerGpTable({ players }: { players: PlayerGp[] }) {
       })),
     [players],
   )
+  const hasItems = players.some((player) => player.items.length > 0)
   const query = normalizeSearch(search)
   const found = placed.filter((player) => normalizeSearch(player.name).includes(query))
   const shown = query || showAll ? found : found.slice(0, FIRST_ROWS)
-  const exact = new Intl.NumberFormat(i18n.language)
   return (
     <div className="flex flex-col gap-2.5">
       <label htmlFor={`${id}-search`} className="sr-only">
@@ -51,45 +175,22 @@ export function PlayerGpTable({ players }: { players: PlayerGp[] }) {
             <tr>
               <th className={`${HEAD} w-10 text-center`}>#</th>
               <th className={HEAD}>{t('ranking.player')}</th>
-              <th className={`${HEAD} max-md:hidden`}>{t('podium.tile.team')}</th>
               <th className={`${HEAD} text-right`}>GP</th>
+              {hasItems && (
+                <th className={`${HEAD} max-md:hidden md:pl-8`}>{t('podium.playerGp.items')}</th>
+              )}
             </tr>
           </thead>
           <tbody>
-            {shown.map((player) => {
-              const team = player.team_name && (
-                <>
-                  <TeamMarker team={player} done />
-                  {player.team_name}
-                </>
-              )
-              return (
-                <tr key={player.name}>
-                  <td
-                    className={`${CELL} text-center font-display text-lg ${
-                      player.place <= TOP_PLACES ? 'text-rs-gold-bright' : 'text-rs-muted'
-                    }`}
-                  >
-                    {player.place}
-                  </td>
-                  <td className={CELL}>
-                    <strong className="[overflow-wrap:anywhere]">{player.name}</strong>
-                    <span className="flex items-center gap-1.5 text-xs text-rs-muted md:hidden">
-                      {team}
-                    </span>
-                  </td>
-                  <td className={`${CELL} max-md:hidden`}>
-                    <span className="flex items-center gap-1.5 text-rs-muted">{team}</span>
-                  </td>
-                  <td
-                    title={exact.format(player.amount)}
-                    className={`${CELL} whitespace-nowrap text-right font-display text-lg text-rs-gold-bright`}
-                  >
-                    {formatGp(player.amount, i18n.language)}
-                  </td>
-                </tr>
-              )
-            })}
+            {shown.map((player) => (
+              <PlayerRow
+                key={player.name}
+                eventId={eventId}
+                player={player}
+                place={player.place}
+                hasItems={hasItems}
+              />
+            ))}
           </tbody>
         </table>
       ) : (

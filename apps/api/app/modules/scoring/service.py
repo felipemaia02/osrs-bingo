@@ -22,7 +22,7 @@ from app.modules.players.roster import to_roster_entry
 from app.modules.players.schemas import ParticipantRole, RegistrationStatus
 from app.modules.profiles.models import ProfileDocument
 from app.modules.profiles.repository import ProfileRepository
-from app.modules.profiles.tier import tier_info
+from app.modules.profiles.showcase import character_version, shown_tier
 from app.modules.scoring.adjustment_repository import AdjustmentRepository
 from app.modules.scoring.engine import (
     ZERO,
@@ -795,11 +795,6 @@ def podium_shown(
     return finished_at(event)
 
 
-def character_version(profile: ProfileDocument | None) -> str | None:
-    image = profile.get("character") if profile else None
-    return image["version"] if image else None
-
-
 def podium_contributors(
     rows: list[PlayerContribution], team_ids: set[str], profiles: dict[str, ProfileDocument]
 ) -> list[PodiumContributor]:
@@ -818,11 +813,7 @@ def podium_contributors(
                 team_id=team_id or "",
                 contribution=row.contribution,
                 team_share=row.contribution / totals[team_id] if totals[team_id] else 0,
-                tier=(
-                    tier_info(profile.get("accounts", []), profile.get("tier_override")).tier
-                    if profile
-                    else None
-                ),
+                tier=shown_tier(profile),
                 character_version=character_version(profile),
             )
         )

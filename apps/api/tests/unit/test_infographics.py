@@ -12,16 +12,30 @@ from app.core.storage import LocalScreenshotStorage
 from app.modules.auth.schemas import CurrentUser
 from app.modules.infographics.models import FixedSlot
 from app.modules.infographics.repository import InfographicRepository
-from app.modules.infographics.schemas import MAX_OTHER_IMAGES, PlayerGpEntry
+from app.modules.infographics.schemas import (
+    MAX_OTHER_IMAGES,
+    PlayerGpEntry,
+    PlayerGpItemEntry,
+)
 from app.modules.infographics.service import InfographicService
 from app.modules.submissions.images import JPEG_SIGNATURE, PNG_SIGNATURE
 
 EVENT_ID, MACK, MINES = ObjectId(), ObjectId(), ObjectId()
 EVENT = str(EVENT_ID)
+OZZY, OZZY_USER = ObjectId(), ObjectId()
 PNG = PNG_SIGNATURE + b"\x00" * 64
 JPEG = JPEG_SIGNATURE + b"\x00" * 64
 MAX_BYTES = 1024
 ADMIN = CurrentUser(id=str(ObjectId()), discord_id="1", username="Admin", is_admin=True)
+
+ITEMS = [
+    {"name": name, "normalized_name": name.casefold(), "image": image}
+    for name, image in (
+        ("Scythe of Vitur", "Scythe of Vitur (rotten).png"),
+        ("Scythe of Vitur", "Scythe of Vitur.png"),
+        ("Seers ring", "Seers ring.png"),
+    )
+]
 
 
 class FakeInfographics:
@@ -109,6 +123,18 @@ def service(events: AsyncMock, tmp_path: Path) -> InfographicService:
     boards.get_by_event.return_value = {
         "positions": [{"position": n, "card": {"name": f"Tile {n}"}} for n in (1, 2)]
     }
+    players, profiles, items = AsyncMock(), AsyncMock(), AsyncMock()
+    players.list_assigned.return_value = [{"_id": OZZY, "user_id": OZZY_USER}]
+    profiles.showcase.return_value = {
+        OZZY_USER: {
+            "character": {"version": "c1"},
+            "accounts": [],
+            "tier_override": {"tier": "late"},
+        }
+    }
+    items.named.side_effect = lambda names: [
+        row for row in ITEMS if row["normalized_name"] in names
+    ]
     return InfographicService(
         cast(InfographicRepository, FakeInfographics()),
         events,
@@ -116,6 +142,9 @@ def service(events: AsyncMock, tmp_path: Path) -> InfographicService:
         boards,
         LocalScreenshotStorage(tmp_path),
         MAX_BYTES,
+        players,
+        profiles,
+        items,
     )
 
 
@@ -282,3 +311,36 @@ async def test_the_gp_of_every_player_is_public_whatever_their_team(
             EVENT, [PlayerGpEntry(name="A", team_id=str(ObjectId()), amount=1)]
         )
     assert (await service.set_gp_players(EVENT, [])).gp_players == []
+
+
+async def test_a_player_shows_their_character_tier_and_items(service: InfographicService) -> None:
+    items = [
+        PlayerGpItemEntry(name="Seers ring", quantity=2, amount=4),
+        PlayerGpItemEntry(name="scythe of vitur", amount=1_600_000_000),
+        PlayerGpItemEntry(name="Not an item", amount=1),
+    ]
+    listing = await service.set_gp_players(
+        EVENT,
+        [
+            PlayerGpEntry(
+                name="Ozzy", team_id=str(MINES), player_id=str(OZZY), amount=9, items=items
+            ),
+            PlayerGpEntry(name="Left", team_id=None, player_id=str(ObjectId()), amount=8),
+        ],
+    )
+    ozzy, left = listing.gp_players
+    assert (ozzy.player_id, ozzy.character_version, ozzy.tier) == (str(OZZY), "c1", "late")
+    icons = "https://oldschool.runescape.wiki/images"
+    assert [(item.name, item.quantity, item.amount, item.icon_url) for item in ozzy.items] == [
+        ("scythe of vitur", 1, 1_600_000_000, f"{icons}/Scythe_of_Vitur.png"),
+        ("Seers ring", 2, 4, f"{icons}/Seers_ring.png"),
+        ("Not an item", 1, 1, None),
+    ]
+    assert (left.player_id, left.character_version, left.tier, left.items) == (None, None, None, [])
+
+
+async def test_a_list_saved_before_the_items_still_shows(service: InfographicService) -> None:
+    old = [{"name": "Zed", "team_id": None, "amount": 5}]
+    await cast(FakeInfographics, service._infographics).set_player_gp(EVENT_ID, old)
+    (zed,) = (await service.published(EVENT, set())).gp_players
+    assert (zed.name, zed.player_id, zed.items) == ("Zed", None, [])

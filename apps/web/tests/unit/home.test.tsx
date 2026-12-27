@@ -578,6 +578,10 @@ describe('Finished event podium (071)', () => {
       team_color: null,
       // The second and the third made the same.
       amount: (index === 2 ? 11 : 12 - index) * 1_000_000,
+      player_id: null,
+      character_version: null,
+      tier: null,
+      items: [],
     }))
     vi.mocked(fetchPodium).mockResolvedValue({ ...PODIUM, gp_players: players })
     renderApp(<HomePage />, '/')
@@ -598,6 +602,47 @@ describe('Finished event podium (071)', () => {
     await user.type(panel.getByRole('searchbox', { name: 'Find a player' }), 'player 12')
     expect(places()).toEqual(['12'])
     expect(panel.queryByRole('button', { name: /Show/ })).toBeNull()
+  })
+
+  it("shows the players' characters, tiers and top items (131)", async () => {
+    vi.mocked(fetchPodium).mockResolvedValue({
+      ...PODIUM,
+      gp_players: [
+        {
+          name: 'Ozzy',
+          team_name: 'Guthix',
+          team_color: null,
+          amount: 9_000_000,
+          player_id: 'p9',
+          character_version: 'c9',
+          tier: 'late',
+          items: [
+            { name: 'Seers ring', quantity: 2, amount: 4_000_000, icon_url: 'https://wiki/s.png' },
+            { name: 'Mystery', quantity: 1, amount: 1_000_000, icon_url: null },
+            { name: 'Coal', quantity: 1, amount: 900, icon_url: null },
+            { name: 'Bones', quantity: 1, amount: 100, icon_url: null },
+          ],
+        },
+      ],
+    })
+    renderApp(<HomePage />, '/')
+    await userEvent.setup().click(await screen.findByRole('tab', { name: 'GP made' }))
+    const panel = within(screen.getByRole('tabpanel'))
+    expect(panel.getByRole('columnheader', { name: 'Top items' })).toBeInTheDocument()
+    const [, row] = panel.getAllByRole('row')
+    const sources = [...row.querySelectorAll('img')].map((image) => image.src)
+    expect(sources[0]).toContain('/podium/players/p9/character?v=c9')
+    expect(sources).toContain('https://wiki/s.png')
+    expect(row).toHaveTextContent('Late game')
+    const cells = within(row).getAllByRole('cell')
+    expect(cells[2]).toHaveTextContent('9M')
+    const drops = within(cells[3])
+    const names = () => drops.getAllByRole('listitem').map((item) => item.textContent)
+    expect(names()).toEqual(['Seers ring x24M', 'MYMystery1M', 'COCoal900'])
+    await userEvent.click(drops.getByRole('button', { name: 'Show all drops (4)' }))
+    expect(names()).toHaveLength(4)
+    await userEvent.click(drops.getByRole('button', { name: 'Show top 3' }))
+    expect(names()).toHaveLength(3)
   })
 
   it('chooses between the driest teams and players when both were sent (127)', async () => {

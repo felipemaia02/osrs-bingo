@@ -25,12 +25,24 @@ class StoredImage(TypedDict):
     version: str
 
 
+class PlayerGpItemRow(TypedDict):
+    """One of a player's drops (feature 131)."""
+
+    name: str
+    quantity: int
+    amount: int
+    icon_url: str | None
+
+
 class PlayerGpRow(TypedDict):
     """A player's GP as an administrator typed it (feature 130)."""
 
     name: str
     team_id: ObjectId | None
     amount: int
+    # Missing in the lists saved before feature 131.
+    player_id: NotRequired[ObjectId | None]
+    items: NotRequired[list[PlayerGpItemRow]]
 
 
 class InfographicDocument(TypedDict):

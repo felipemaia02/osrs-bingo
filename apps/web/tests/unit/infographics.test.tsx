@@ -19,7 +19,7 @@ import {
   uploadTileInfographic,
 } from '../../src/features/infographics/api/infographicsApi'
 import { formatGp, parseGp } from '../../src/features/infographics/gp'
-import { readPlayerGp } from '../../src/features/infographics/playerGp'
+import { MAX_ITEMS, playerGpLine, readPlayerGp } from '../../src/features/infographics/playerGp'
 import { useTileUpload } from '../../src/features/infographics/hooks/useTileUpload'
 import { planFiles, shortNames, suggestTeam } from '../../src/features/infographics/matching'
 import { EndOfBingoPage } from '../../src/features/infographics/pages/EndOfBingoPage'
@@ -404,7 +404,7 @@ describe('End of event screen (127)', () => {
     const user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: 'GP of each player' }))
     const dialog = screen.getByRole('dialog', { name: 'GP of each player' })
-    const box = within(dialog).getByLabelText('One player per line: name and GP')
+    const box = within(dialog).getByLabelText('One player per line: name, GP and drops')
     const save = within(dialog).getByRole('button', { name: 'Save' })
     expect(save).toBeDisabled()
 
@@ -417,16 +417,27 @@ describe('End of event screen (127)', () => {
     expect(save).toBeDisabled()
 
     await user.clear(box)
-    await user.paste('flock_cam 26\t1,200,000,000\nFrangud 750M\nOzzy 2.5B')
+    await user.paste(
+      'flock_cam 26\t1,200,000,000\tSeers ring x2\t4M\tTorva platebody\t700M\nFrangud 750M\nOzzy 2.5B',
+    )
     expect(dialog).toHaveTextContent('1 name not found.')
     await user.click(save)
     expect(await screen.findByText('GP saved.')).toBeInTheDocument()
     expect(vi.mocked(saveGpPlayers).mock.calls[0][0]).toEqual({
       eventId: 'e1',
       players: [
-        { name: 'flock_cam 26', amount: 1_200_000_000, team_id: 't1' },
-        { name: 'Frangud', amount: 750_000_000, team_id: 't2' },
-        { name: 'Ozzy', amount: 2_500_000_000, team_id: null },
+        {
+          name: 'flock_cam 26',
+          amount: 1_200_000_000,
+          team_id: 't1',
+          player_id: 'p1',
+          items: [
+            { name: 'Seers ring', quantity: 2, amount: 4_000_000 },
+            { name: 'Torva platebody', quantity: 1, amount: 700_000_000 },
+          ],
+        },
+        { name: 'Frangud', amount: 750_000_000, team_id: 't2', player_id: 'p2', items: [] },
+        { name: 'Ozzy', amount: 2_500_000_000, team_id: null, player_id: null, items: [] },
       ],
     })
   })
@@ -520,6 +531,58 @@ describe('readPlayerGp (130)', () => {
       ['B A L D Y Y', 12_500],
       ['007', 3],
       ['Tie n', 1_500_000],
+    ])
+  })
+  it('reads the item columns, with tabs or |, and writes them back the same (131)', () => {
+    const { rows, problems, header } = readPlayerGp(
+      'RSN | Total GP | Item 1 | Item 1 Value | Item 2 | Item 2 Value |\n' +
+        'Ozzy | 1,200,000,000 | 2x Seers ring | 4M gp | Torva platebody | 700M |\n' +
+        'Zezima\t9M\t\t\tHorn of Bran x3\t1M\t\t',
+      [],
+    )
+    expect(header).toContain('Item 1 Value')
+    expect(problems).toEqual([])
+    expect(rows.map((row) => row.items)).toEqual([
+      [
+        { name: 'Seers ring', quantity: 2, amount: 4_000_000 },
+        { name: 'Torva platebody', quantity: 1, amount: 700_000_000 },
+      ],
+      [{ name: 'Horn of Bran', quantity: 3, amount: 1_000_000 }],
+    ])
+    expect(readPlayerGp(rows.map(playerGpLine).join('\n'), []).rows).toEqual(rows)
+  })
+
+  it('reads columns separated by a comma with spaces (131)', () => {
+    const { rows, problems, header } = readPlayerGp(
+      'RSN , Total GP , Item 1 , Item 1 Value , ...\nMeat Wad , 1,010 , Dom x2 , 0 , Seers ring , 1,010',
+      [],
+    )
+    expect(header).toContain('Total GP')
+    expect(problems).toEqual([])
+    expect(rows).toEqual([
+      {
+        name: 'Meat Wad',
+        amount: 1010,
+        player: null,
+        items: [
+          { name: 'Dom', quantity: 2, amount: 0 },
+          { name: 'Seers ring', quantity: 1, amount: 1010 },
+        ],
+      },
+    ])
+  })
+
+  it('points out an item without a value, a value without an item and too many items (131)', () => {
+    const { rows, problems } = readPlayerGp(
+      `A|1M|Torva\nB|1M||5M\nC|1M${'|a|1'.repeat(MAX_ITEMS + 1)}\nD|1M|Torva|lots`,
+      [],
+    )
+    expect(rows).toEqual([])
+    expect(problems.map((problem) => [problem.line, problem.kind])).toEqual([
+      [1, 'items'],
+      [2, 'items'],
+      [3, 'items'],
+      [4, 'items'],
     ])
   })
 })

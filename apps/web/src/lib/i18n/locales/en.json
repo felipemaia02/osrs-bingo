@@ -2286,7 +2286,10 @@
     },
     "playerGp": {
       "all": "Show all ({{count}})",
-      "less": "Show top {{count}}"
+      "less": "Show top {{count}}",
+      "items": "Top items",
+      "allItems": "Show all drops ({{count}})",
+      "lessItems": "Show top {{count}}"
     }
   },
   "dashboard": {
@@ -2446,8 +2449,8 @@
     },
     "playerGp": {
       "title": "GP of each player",
-      "label": "One player per line: name and GP",
-      "hint": "Paste the two columns from your spreadsheet, or type them. GP can be 3.48B, 750M or the full number. Saving replaces the whole list.",
+      "label": "One player per line: name, GP and drops",
+      "hint": "Paste the columns from your spreadsheet, or separate them with |. Then the drops, item and value, up to {{max}}: the page shows the 3 most valuable and opens the rest. Write the quantity after the name: Seers ring x2. Values can be 3.48B, 750M or the full number. Saving replaces the whole list.",
       "found_one": "{{found}} of {{count}} player found in the event.",
       "found_other": "{{found}} of {{count}} players found in the event.",
       "header": "Title line ignored: {{text}}",
@@ -2457,7 +2460,9 @@
       "repeated": "Line {{line}}: repeated player in “{{text}}”",
       "missing_one": "{{count}} name not found. You can save it anyway, without a team.",
       "missing_other": "{{count}} names not found. You can save them anyway, without a team.",
-      "tooMany": "The list can have up to {{max}} players."
+      "tooMany": "The list can have up to {{max}} players.",
+      "items": "Line {{line}}: each item needs a name and a value, up to {{max}} items, in “{{text}}”",
+      "noPicture": "No picture found for: {{names}}. Check the name if it should have one."
     }
   }
 }

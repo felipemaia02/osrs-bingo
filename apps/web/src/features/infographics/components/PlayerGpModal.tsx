@@ -5,7 +5,7 @@ import { FormModal } from '../../../components/ui/FormModal'
 import type { PlayerContribution } from '../../scoring/types'
 import { infographicErrorKey } from '../errors'
 import { useInfographicMutations } from '../hooks/useInfographics'
-import { MAX_GP_PLAYERS, readPlayerGp } from '../playerGp'
+import { MAX_GP_PLAYERS, MAX_ITEMS, playerGpLine, readPlayerGp } from '../playerGp'
 import type { PlayerGp } from '../types'
 
 function Notice({
@@ -45,9 +45,7 @@ export function PlayerGpModal({
 }) {
   const { t } = useTranslation()
   const { saveGpPlayers } = useInfographicMutations(eventId)
-  const [text, setText] = useState(() =>
-    current.map((row) => `${row.name}\t${row.amount.toLocaleString('en')}`).join('\n'),
-  )
+  const [text, setText] = useState(() => current.map(playerGpLine).join('\n'))
   const { rows, problems, header } = useMemo(() => readPlayerGp(text, players), [text, players])
   const missing = rows.filter((row) => !row.player)
   const tooMany = rows.length > MAX_GP_PLAYERS
@@ -60,10 +58,12 @@ export function PlayerGpModal({
     saveGpPlayers.mutate(
       {
         eventId,
-        players: rows.map(({ name, amount, player }) => ({
+        players: rows.map(({ name, amount, items, player }) => ({
           name,
           amount,
+          items,
           team_id: player?.team_id ?? null,
+          player_id: player?.player_id ?? null,
         })),
       },
       { onSuccess: onSaved },
@@ -76,7 +76,7 @@ export function PlayerGpModal({
           {t('endOfBingo.playerGp.label')}
         </label>
         <p id="player-gp-hint" className="m-0 text-[13px] text-rs-muted">
-          {t('endOfBingo.playerGp.hint')}
+          {t('endOfBingo.playerGp.hint', { max: MAX_ITEMS })}
         </p>
         <textarea
           id="player-gp"
@@ -85,7 +85,7 @@ export function PlayerGpModal({
           spellCheck={false}
           value={text}
           disabled={busy}
-          placeholder={'Frangud 1.2B\nFlock Cam 26 750M'}
+          placeholder={'Frangud 1.2B\nFlock Cam 26 | 750M | Seers ring x2 | 4M'}
           aria-describedby="player-gp-hint"
           aria-invalid={problems.length > 0}
           onChange={(change) => setText(change.target.value)}
@@ -109,6 +109,7 @@ export function PlayerGpModal({
                 {t(`endOfBingo.playerGp.${problem.kind}`, {
                   line: problem.line,
                   text: problem.text,
+                  max: MAX_ITEMS,
                 })}
               </li>
             ))}

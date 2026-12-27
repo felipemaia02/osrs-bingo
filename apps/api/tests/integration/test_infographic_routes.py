@@ -138,16 +138,26 @@ async def test_the_players_gp_list_is_checked(
     services["infographics"].set_gp_players.return_value = EventInfographics(tiles=[], images=[])
     path = f"{ADMIN_BASE}/gp/players"
 
-    def row(name: str, amount: int = 1) -> dict[str, object]:
-        return {"name": name, "team_id": None, "amount": amount}
+    item = {"name": "I" * 60, "quantity": 10**6, "amount": 10**15}
 
-    full = [row(f"Player name {n}", 10**15) for n in range(500)]
+    def row(name: str, amount: int = 1, items: int = 0) -> dict[str, object]:
+        return {
+            "name": name,
+            "team_id": None,
+            "player_id": "6b2d5dc1f6508f9dd50f166b",
+            "amount": amount,
+            "items": [item] * items,
+        }
+
+    full = [row(f"Player name {n}", 10**15, items=50) for n in range(500)]
     assert (await client.put(path, json={"players": full}, headers=ORIGIN)).status_code == 200
     for wrong in (
         [*full, row("One more")],
         [row("Flock Cam"), row("flock_cam")],
         [row(" ")],
         [row("A", -1)],
+        [row("A", items=51)],
+        [{**row("A"), "items": [{"name": " ", "amount": 1}]}],
     ):
         answer = await client.put(path, json={"players": wrong}, headers=ORIGIN)
         assert answer.status_code == 422

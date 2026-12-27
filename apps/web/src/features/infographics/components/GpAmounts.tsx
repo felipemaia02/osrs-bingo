@@ -24,6 +24,11 @@ export function GpAmounts({
   const [saved, setSaved] = useState(false)
   const amounts = infographics.data?.gp_made ?? []
   const playerAmounts = infographics.data?.gp_players ?? []
+  const withoutIcon = new Set(
+    playerAmounts.flatMap((player) =>
+      player.items.filter((item) => !item.icon_url).map((item) => item.name),
+    ),
+  )
   const open = (form: 'teams' | 'players') => () => {
     setSaved(false)
     setEditing(form)
@@ -55,6 +60,11 @@ export function GpAmounts({
           </span>
         )}
       </div>
+      {withoutIcon.size > 0 && (
+        <p className="m-0 text-[13px] text-rs-muted [overflow-wrap:anywhere]">
+          {t('endOfBingo.playerGp.noPicture', { names: [...withoutIcon].join(', ') })}
+        </p>
+      )}
       {editing === 'teams' && (
         <GpModal
           eventId={eventId}

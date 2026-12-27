@@ -34,7 +34,9 @@ export function ResultTabs({ podium }: { podium: Podium }) {
     gp: (podium.gp_made.length > 0 || podium.gp_players.length > 0) && (
       <ResultPanel title={t('podium.tabs.gp')} description={t('podium.gpHint')}>
         {podium.gp_made.length > 0 && <GpCards teams={podium.teams} amounts={podium.gp_made} />}
-        {podium.gp_players.length > 0 && <PlayerGpTable players={podium.gp_players} />}
+        {podium.gp_players.length > 0 && (
+          <PlayerGpTable eventId={eventId} players={podium.gp_players} />
+        )}
       </ResultPanel>
     ),
     contributors: podium.contributors.some((row) => row.contribution > 0) && (

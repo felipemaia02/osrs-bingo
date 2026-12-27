@@ -4,6 +4,7 @@ from typing import Annotated
 from pydantic import BaseModel, Field, StringConstraints, field_validator
 
 from app.modules.infographics.models import FixedSlot
+from app.modules.profiles.schemas import ProgressionTier
 
 TITLE_MAX_LENGTH = 80
 MAX_OTHER_IMAGES = 30
@@ -12,6 +13,9 @@ MAX_GP = 10**15
 MAX_TEAMS = 100
 MAX_GP_PLAYERS = 500
 PLAYER_NAME_MAX_LENGTH = 30
+MAX_GP_ITEMS = 50
+ITEM_NAME_MAX_LENGTH = 60
+MAX_ITEM_QUANTITY = 10**6
 
 Title = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=TITLE_MAX_LENGTH)
@@ -59,6 +63,15 @@ class GpUpdate(BaseModel):
     amounts: dict[str, Annotated[int, Field(ge=0, le=MAX_GP)] | None] = Field(max_length=MAX_TEAMS)
 
 
+class PlayerGpItemEntry(BaseModel):
+    name: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=ITEM_NAME_MAX_LENGTH)
+    ]
+    quantity: int = Field(default=1, ge=1, le=MAX_ITEM_QUANTITY)
+    # What the administrator typed, not multiplied by the quantity.
+    amount: int = Field(ge=0, le=MAX_GP)
+
+
 class PlayerGpEntry(BaseModel):
     name: Annotated[
         str,
@@ -66,7 +79,9 @@ class PlayerGpEntry(BaseModel):
     ]
     # None for a name that isn't in the event.
     team_id: str | None
+    player_id: str | None = None
     amount: int = Field(ge=0, le=MAX_GP)
+    items: list[PlayerGpItemEntry] = Field(default=[], max_length=MAX_GP_ITEMS)
 
 
 class PlayerGpUpdate(BaseModel):
@@ -83,6 +98,14 @@ class PlayerGpUpdate(BaseModel):
         return players
 
 
+class PlayerGpItem(BaseModel):
+    name: str
+    quantity: int
+    amount: int
+    # None when the item isn't in the site's item list.
+    icon_url: str | None
+
+
 class PlayerGp(BaseModel):
     """A player of any team: the only place where teams out of the podium are public (130)."""
 
@@ -90,6 +113,12 @@ class PlayerGp(BaseModel):
     team_name: str | None
     team_color: str | None
     amount: int
+    # What the character's address needs (feature 131); None for a name out of the event.
+    player_id: str | None = None
+    character_version: str | None = None
+    tier: ProgressionTier | None = None
+    # Highest value first.
+    items: list[PlayerGpItem] = []
 
 
 class EventInfographics(BaseModel):

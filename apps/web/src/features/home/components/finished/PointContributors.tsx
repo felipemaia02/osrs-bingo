@@ -6,9 +6,9 @@ import { normalizeSearch } from '../../../../lib/text/search'
 import { TierBadge } from '../../../profiles/components/TierBadge'
 import { PROGRESSION_TIERS, type ProgressionTier } from '../../../profiles/tier'
 import type { PodiumContributor, PodiumTeam } from '../../../scoring/types'
+import { Face } from './Face'
 import { ResultPanel } from './ResultPanel'
 import { TeamMarker } from './TeamMarker'
-import { useResultImages } from './imageSource'
 
 const ALL = 'all'
 const PERCENT = 100
@@ -16,38 +16,6 @@ const TOP_PLACES = 3
 const CELL = 'border-b border-rs-border/45 px-2 py-1.5 align-middle md:px-3'
 const HEAD =
   'whitespace-nowrap border-b border-rs-border bg-rs-inset px-2 py-2 text-left text-xs font-semibold text-rs-muted md:px-3'
-
-/** The player's character, or "?" when they have none or it can't load. */
-function Face({
-  eventId,
-  player,
-  className,
-}: {
-  eventId: string
-  player: PodiumContributor
-  className: string
-}) {
-  const { characterUrl } = useResultImages(eventId)
-  const [failed, setFailed] = useState(false)
-  if (!player.character_version || failed)
-    return (
-      <span
-        aria-hidden="true"
-        className={`flex shrink-0 items-center justify-center rounded-[3px] border border-dashed border-rs-border text-rs-muted ${className}`}
-      >
-        ?
-      </span>
-    )
-  return (
-    <img
-      src={characterUrl(player.player_id, player.character_version)}
-      alt=""
-      loading="lazy"
-      onError={() => setFailed(true)}
-      className={`shrink-0 object-contain object-bottom ${className}`}
-    />
-  )
-}
 
 function useFormats() {
   const { i18n } = useTranslation()
@@ -81,7 +49,12 @@ function TopContributors({
           className="flex min-w-0 items-end gap-3 rounded border border-t-4 border-rs-border bg-rs-inset px-3.5 py-2.5"
           style={team.team_color ? { borderTopColor: team.team_color } : undefined}
         >
-          <Face eventId={eventId} player={player} className="h-[84px] w-16" />
+          <Face
+            eventId={eventId}
+            playerId={player.player_id}
+            version={player.character_version}
+            className="h-[84px] w-16"
+          />
           <span className="flex min-w-0 flex-col">
             <span className="break-words text-xs text-rs-muted">
               {t('podium.contributors.top', { team: team.team_name })}
@@ -191,7 +164,12 @@ export function PointContributors({
                   </td>
                   <td className={CELL}>
                     <span className="flex min-w-0 items-center gap-2.5">
-                      <Face eventId={eventId} player={row} className="h-12 w-10" />
+                      <Face
+                        eventId={eventId}
+                        playerId={row.player_id}
+                        version={row.character_version}
+                        className="h-12 w-10"
+                      />
                       <span className="flex min-w-0 flex-col">
                         <strong className="[overflow-wrap:anywhere]">{row.display_name}</strong>
                         {team && (

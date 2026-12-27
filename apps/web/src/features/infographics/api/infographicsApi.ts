@@ -51,7 +51,13 @@ export async function saveGpMade(input: {
 /** Replaces what each player made; an empty list takes the table off the page. */
 export async function saveGpPlayers(input: {
   eventId: string
-  players: { name: string; team_id: string | null; amount: number }[]
+  players: {
+    name: string
+    team_id: string | null
+    player_id: string | null
+    amount: number
+    items: { name: string; quantity: number; amount: number }[]
+  }[]
 }): Promise<EventInfographics> {
   const url = `${baseUrl(input.eventId)}/gp/players`
   return (await apiClient.put<EventInfographics>(url, { players: input.players })).data

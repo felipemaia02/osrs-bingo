@@ -2284,7 +2284,10 @@
     },
     "playerGp": {
       "all": "Mostrar todos ({{count}})",
-      "less": "Mostrar top {{count}}"
+      "less": "Mostrar top {{count}}",
+      "items": "Melhores itens",
+      "allItems": "Mostrar todos os drops ({{count}})",
+      "lessItems": "Mostrar top {{count}}"
     }
   },
   "dashboard": {
@@ -2444,8 +2447,8 @@
     },
     "playerGp": {
       "title": "GP de cada jogador",
-      "label": "Um jogador por linha: nome e GP",
-      "hint": "Cole as duas colunas da sua planilha ou digite. O GP pode ser 3.48B, 750M ou o número inteiro. Salvar troca a lista toda.",
+      "label": "Um jogador por linha: nome, GP e drops",
+      "hint": "Cole as colunas da sua planilha ou separe com |. Depois os drops, item e valor, até {{max}}: a página mostra os 3 mais valiosos e abre o resto. A quantidade vai depois do nome: Seers ring x2. Os valores podem ser 3.48B, 750M ou o número inteiro. Salvar troca a lista toda.",
       "found_one": "{{found}} de {{count}} jogador encontrado no evento.",
       "found_other": "{{found}} de {{count}} jogadores encontrados no evento.",
       "header": "Linha de título ignorada: {{text}}",
@@ -2455,7 +2458,9 @@
       "repeated": "Linha {{line}}: jogador repetido em “{{text}}”",
       "missing_one": "{{count}} nome não encontrado. Dá para salvar assim mesmo, sem time.",
       "missing_other": "{{count}} nomes não encontrados. Dá para salvar assim mesmo, sem time.",
-      "tooMany": "A lista pode ter até {{max}} jogadores."
+      "tooMany": "A lista pode ter até {{max}} jogadores.",
+      "items": "Linha {{line}}: cada item precisa de nome e valor, até {{max}} itens, em “{{text}}”",
+      "noPicture": "Sem imagem para: {{names}}. Confira o nome se deveria ter uma."
     }
   }
 }

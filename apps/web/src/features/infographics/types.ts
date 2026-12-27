@@ -1,3 +1,5 @@
+import type { ProgressionTier } from '../profiles/tier'
+
 /** Images uploaded for the end of bingo page (features 126, 127). `version` changes per upload. */
 export interface TileInfographic {
   id: string
@@ -31,6 +33,15 @@ export interface TeamGp {
   amount: number
 }
 
+/** One of a player's drops (feature 131). */
+export interface PlayerGpItem {
+  name: string
+  quantity: number
+  amount: number
+  /** Null when the item isn't in the site's item list. */
+  icon_url: string | null
+}
+
 /** What a player of any team made in GP (feature 130). */
 export interface PlayerGp {
   name: string
@@ -38,6 +49,11 @@ export interface PlayerGp {
   team_name: string | null
   team_color: string | null
   amount: number
+  player_id: string | null
+  character_version: string | null
+  tier: ProgressionTier | null
+  /** Highest value first. */
+  items: PlayerGpItem[]
 }
 
 export interface EventInfographics {

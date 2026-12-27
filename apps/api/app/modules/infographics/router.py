@@ -22,13 +22,19 @@ from app.modules.infographics.schemas import (
     TitledImage,
 )
 from app.modules.infographics.service import InfographicService
+from app.modules.items.repository import ItemRepository
+from app.modules.players.repository import PlayerRepository
 from app.modules.profiles.character_routes import character_response as image_response
+from app.modules.profiles.repository import ProfileRepository
 from app.modules.teams.repository import TeamRepository
 
 # Matched by RequestSafetyMiddleware to allow image-sized bodies on these routes only.
 INFOGRAPHIC_UPLOAD_PATH_PATTERN = re.compile(
     r"/admin/events/[^/]+/infographics/(tiles/[^/]+/[^/]+|fixed/[^/]+)"
 )
+PLAYER_GP_PATH_PATTERN = re.compile(r"/admin/events/[^/]+/infographics/gp/players")
+# The longest list: 500 players with 50 items each.
+MAX_PLAYER_GP_BYTES = 4 * 1024 * 1024
 STAT_UPLOAD_PATH_PATTERN = re.compile(r"/admin/events/[^/]+/infographics/images(/[^/]+)?")
 
 router = APIRouter(prefix="/admin/events/{event_id}/infographics", tags=["infographics"])
@@ -43,6 +49,9 @@ async def get_infographic_service(request: Request) -> InfographicService:
         BoardRepository(database),
         request.app.state.screenshot_storage,
         settings.max_screenshot_bytes,
+        PlayerRepository(database),
+        ProfileRepository(database),
+        ItemRepository(database),
     )
 
 
