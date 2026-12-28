@@ -13,6 +13,7 @@ from app.modules.droptracker.bingo import DropFilter
 from app.modules.droptracker.client import PAGE_SIZE, DropTrackerClient, DropTrackerError
 from app.modules.droptracker.repository import DropRepository
 from app.modules.droptracker.schemas import DropPage, DropQuery, DropRecord, DropTrackerStatus
+from app.modules.droptracker.window import EventWindow, EventWindows, PollingReason
 
 # The export API pages by offset up to 100,000 rows.
 MAX_PAGES = 200
@@ -67,14 +68,18 @@ class DropTrackerService:
         )
         return PollResult(fetched=fetched, added=added)
 
-    async def status(self) -> DropTrackerStatus:
+    async def status(self, windows: EventWindows, now: datetime | None = None) -> DropTrackerStatus:
         state = await self._drops.state() or {}
+        reason, window = await self._polling(windows, now or datetime.now(UTC))
         return DropTrackerStatus(
             ingest_enabled=self._settings.droptracker_ingest_enabled,
             bingo_enabled=self._settings.droptracker_bingo_enabled,
             group_id=self._settings.droptracker_group_id,
             poll_seconds=self._settings.droptracker_poll_seconds,
             key_configured=bool(self._settings.droptracker_api_key.get_secret_value()),
+            polling=window is not None,
+            polling_reason=reason,
+            polling_until=window.until if window else None,
             last_poll_at=self._utc(state.get("last_poll_at")),
             last_success_at=self._utc(state.get("last_success_at")),
             last_error=state.get("last_error"),
@@ -83,6 +88,19 @@ class DropTrackerService:
             stored_drops=await self._drops.count(),
             bingo_outcomes=await self._drops.outcome_counts(),
         )
+
+    async def _polling(
+        self, windows: EventWindows, now: datetime
+    ) -> tuple[PollingReason, EventWindow | None]:
+        """Why drops are being requested or not; the window only while they are (feature 135)."""
+        if not self._settings.droptracker_ingest_enabled:
+            return PollingReason.INGEST_DISABLED, None
+        if not self._settings.droptracker_api_key.get_secret_value():
+            return PollingReason.KEY_MISSING, None
+        if not self._settings.droptracker_bingo_enabled:
+            return PollingReason.BINGO_DISABLED, None
+        window = await windows.current(now)
+        return (window.reason(now), window) if window else (PollingReason.NO_EVENT, None)
 
     async def drops(self, query: DropQuery) -> DropPage:
         filters: dict[str, Any] = {}

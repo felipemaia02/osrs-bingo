@@ -5,17 +5,14 @@ Every automatic drop starts Pending; admins accept or reject it like a manual on
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 from bson import ObjectId
 
-from app.modules.boards.repository import BoardRepository
-from app.modules.boards.schemas import BoardStatus
 from app.modules.droptracker.repository import DropRepository
+from app.modules.droptracker.window import EventWindow, as_utc
 from app.modules.events.models import EventDocument
-from app.modules.events.repository import EventRepository
-from app.modules.events.schemas import EventStatus
 from app.modules.items.names import normalize_name
 from app.modules.players.models import PlayerDocument
 from app.modules.players.repository import PlayerRepository
@@ -59,18 +56,10 @@ class Outcome:
 DropFilter = Callable[[dict[str, Any]], bool]
 
 
-def keep_nothing(_drop: dict[str, Any]) -> bool:
-    return False
-
-
 @dataclass(frozen=True)
 class CardMatch:
     slot: dict[str, Any]
     drop: dict[str, Any]
-
-
-def _utc(moment: datetime) -> datetime:
-    return moment if moment.tzinfo else moment.replace(tzinfo=UTC)
 
 
 @dataclass(frozen=True)
@@ -88,7 +77,7 @@ class OpenTiles:
             return Outcome.TILE_COMPLETE
         if match.slot["card"].get("requires_preverification"):
             sent = self.preverified_at.get((player["_id"], position))
-            if sent is None or received < _utc(sent):
+            if sent is None or received < as_utc(sent):
                 return Outcome.BEFORE_PREVERIFICATION
         return None
 
@@ -154,73 +143,49 @@ class DropTrackerBingo:
     def __init__(
         self,
         drops: DropRepository,
-        events: EventRepository,
         players: PlayerRepository,
-        boards: BoardRepository,
         submissions: SubmissionRepository,
         scoring: ScoringService | None = None,
     ) -> None:
         self._drops = drops
-        self._events = events
         self._players = players
-        self._boards = boards
         self._submissions = submissions
         # Feature 111: completed tiles take no more drops.
         self._scoring = scoring
 
-    async def relevance(self) -> DropFilter:
-        """The drops worth storing (feature 094): received within the active event, from one of
-        its players, and accepted by some card of its published board."""
-        context = await self._context()
-        if context is None:
-            return keep_nothing
-        event, players, cards = context
-        start, end = _utc(event["start_at"]), _utc(event["end_at"])
+    async def relevance(self, window: EventWindow) -> DropFilter:
+        """The drops worth storing (feature 094): received within the event, from one of its
+        players, and accepted by some card of its published board."""
+        players, cards = await self._players_by_rsn(window), CardIndex(window.board["positions"])
 
         def keeps(drop: dict[str, Any]) -> bool:
             return (
-                start <= _utc(drop["received_at"]) <= end
+                window.start <= as_utc(drop["received_at"]) <= window.end
                 and normalize_rsn(drop["player_name"]) in players
                 and bool(cards.lookup(drop))
             )
 
         return keeps
 
-    async def _context(
-        self,
-    ) -> tuple[EventDocument, dict[str, PlayerDocument], "CardIndex"] | None:
-        """The active event, its approved players by RSN and its board's cards; None while no
-        event is active with a published board."""
-        active = await self._events.list(EventStatus.ACTIVE)
-        if not active:
-            return None
-        event = active[0]
-        event_id = str(event["_id"])
-        board = await self._boards.get_by_event(event_id)
-        if board is None or board["status"] != BoardStatus.PUBLISHED:
-            return None
-        players = {
-            normalize_rsn(player["display_name"]): player
-            for player in await self._players.approved_with_team(event_id)
-        }
-        return event, players, self._card_index(board["positions"])
+    async def _players_by_rsn(self, window: EventWindow) -> dict[str, PlayerDocument]:
+        """The event's approved players with a team."""
+        players = await self._players.approved_with_team(str(window.event["_id"]))
+        return {normalize_rsn(player["display_name"]): player for player in players}
 
-    async def process(self) -> dict[str, int]:
-        """Processes unseen drops for the active event; returns outcome counts."""
-        context = await self._context()
-        if context is None:
-            return {}  # drops wait until an event is active
-        event, players, cards = context
+    async def process(self, window: EventWindow) -> dict[str, int]:
+        """Processes unseen drops for the window's event; returns outcome counts."""
+        event = window.event
+        players, cards = await self._players_by_rsn(window), CardIndex(window.board["positions"])
         counts: dict[str, int] = {}
         outside = await self._drops.mark_outside_window(
-            event["start_at"], event["end_at"], Outcome.OUTSIDE_WINDOW, event["_id"]
+            window.start, window.end, Outcome.OUTSIDE_WINDOW, event["_id"]
         )
         if outside:
             counts[Outcome.OUTSIDE_WINDOW] = outside
-        pending = await self._drops.unprocessed(BATCH_SIZE, event["start_at"], event["end_at"])
+        pending = await self._drops.unprocessed(BATCH_SIZE, window.start, window.end)
         tiles = await self._open_tiles(event) if pending else OpenTiles(set(), {})
         for drop in pending:
-            outcome = await self._process(drop, event, players, cards, tiles)
+            outcome = await self._process(drop, window, players, cards, tiles)
             counts[outcome] = counts.get(outcome, 0) + 1
             await self._drops.mark(drop["drop_id"], outcome, event["_id"])
         return counts
@@ -234,19 +199,19 @@ class DropTrackerBingo:
     async def _process(
         self,
         drop: dict[str, Any],
-        event: EventDocument,
+        window: EventWindow,
         players: dict[str, PlayerDocument],
-        cards: "CardIndex",
+        cards: CardIndex,
         tiles: OpenTiles,
     ) -> str:
-        received = _utc(drop["received_at"])
-        if not _utc(event["start_at"]) <= received <= _utc(event["end_at"]):
+        received = as_utc(drop["received_at"])
+        if not window.start <= received <= window.end:
             return Outcome.OUTSIDE_WINDOW
         player = players.get(normalize_rsn(drop["player_name"]))
         if player is None:
             return Outcome.NOT_IN_EVENT
         joined = player.get("team_assigned_at")
-        if joined is not None and received < _utc(joined):
+        if joined is not None and received < as_utc(joined):
             return Outcome.BEFORE_TEAM
         found = cards.lookup(drop)
         if not found:
@@ -264,7 +229,7 @@ class DropTrackerBingo:
                 confirmed += 1
                 continue
             others = [item.slot["card"]["name"] for item in matches if item not in group]
-            document = self._submission(drop, event, player, group, others, received)
+            document = self._submission(drop, window.event, player, group, others, received)
             created += int(await self._submissions.insert(document))
         if created:
             return Outcome.CREATED
@@ -310,17 +275,13 @@ class DropTrackerBingo:
             received - CLOCK_TOLERANCE,
             received + MANUAL_CONFIRM_WINDOW,
         )
-        nearest = sorted(candidates, key=lambda item: abs(_utc(item["submitted_at"]) - received))
+        nearest = sorted(candidates, key=lambda item: abs(as_utc(item["submitted_at"]) - received))
         for candidate in nearest:
             if await self._submissions.confirm_with_droptracker(
                 candidate["_id"], int(drop["drop_id"]), received, drop.get("image_url")
             ):
                 return True
         return False
-
-    @staticmethod
-    def _card_index(positions: list[dict[str, Any]]) -> "CardIndex":
-        return CardIndex(positions)
 
     @staticmethod
     def _choose(matches: list[CardMatch], drop: dict[str, Any]) -> list[CardMatch]:

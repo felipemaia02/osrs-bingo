@@ -6,7 +6,6 @@ import pytest
 from pydantic import SecretStr
 
 from app.core.config import Settings
-from app.modules.droptracker.bingo import keep_nothing
 from app.modules.droptracker.client import PAGE_SIZE, DropTrackerClient, DropTrackerError
 from app.modules.droptracker.service import DropTrackerService, PollResult
 
@@ -119,7 +118,7 @@ async def test_only_the_drops_the_bingo_keeps_are_stored() -> None:
     assert drops.saved["last_added"] == 1
 
     nothing = await DropTrackerService(drops, FakeClient([[row(3)]]), SETTINGS).poll_once(  # type: ignore[arg-type]
-        keep_nothing, NOW
+        lambda _drop: False, NOW
     )
     assert nothing == PollResult(fetched=1, added=0) and 3 not in drops.stored
 

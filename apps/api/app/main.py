@@ -35,6 +35,7 @@ from app.modules.droptracker.poller import DropTrackerPoller
 from app.modules.droptracker.repository import DropRepository
 from app.modules.droptracker.router import router as droptracker_router
 from app.modules.droptracker.service import DropTrackerService
+from app.modules.droptracker.window import EventWindows
 from app.modules.events.repository import EventRepository
 from app.modules.events.router import router as events_router
 from app.modules.infographics.router import (
@@ -81,11 +82,16 @@ logging.getLogger("uvicorn.access").addFilter(OAuthAccessLogFilter())
 
 
 def start_droptracker(database: Any) -> DropTrackerPoller | None:
-    """Starts pulling the clan's drops when enabled and a key is set (feature 029)."""
+    """Starts the poller when both flags are on and a key is set (029, 030); it only requests
+    drops around an event (feature 135)."""
     if not settings.droptracker_ingest_enabled:
         return None
     if not settings.droptracker_api_key.get_secret_value():
         log_event(logger, 30, "droptracker_enabled_without_key")
+        return None
+    if not settings.droptracker_bingo_enabled:
+        # Only bingo drops are stored (094): without the bingo there is nothing to request.
+        log_event(logger, 30, "droptracker_enabled_without_bingo")
         return None
     drops = DropRepository(database)
     service = DropTrackerService(drops, DropTrackerClient(settings), settings)
@@ -99,12 +105,9 @@ def start_droptracker(database: Any) -> DropTrackerPoller | None:
         submissions,
         AdjustmentRepository(database),
     )
-    bingo = (
-        DropTrackerBingo(drops, events, players, boards, submissions, scoring)
-        if settings.droptracker_bingo_enabled
-        else None
-    )
-    poller = DropTrackerPoller(service, drops, settings, bingo)
+    bingo = DropTrackerBingo(drops, players, submissions, scoring)
+    windows = EventWindows(events, boards, settings)
+    poller = DropTrackerPoller(service, drops, settings, windows, bingo)
     poller.start()
     return poller
 

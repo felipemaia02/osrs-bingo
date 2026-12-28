@@ -93,13 +93,13 @@ DropTracker drop ingestion (feature 029), optional on **api**:
 |---|---|
 | `DROPTRACKER_API_KEY` | The group's export key (droptracker.io → group settings). Secret: set it only here |
 | `DROPTRACKER_GROUP_ID` | `126` (AstralStar) |
-| `DROPTRACKER_INGEST_ENABLED` | `true` starts pulling the clan's drops; `false` (default) makes no request |
+| `DROPTRACKER_INGEST_ENABLED` | Master switch, safe to leave on: with `true`, drops are requested only while an event runs and for the grace period after it (feature 135); `false` (default) makes no request |
 | `DROPTRACKER_POLL_SECONDS` | Seconds between polls; default `300` (5 minutes), minimum `30` |
 | `DROPTRACKER_RETENTION_DAYS` | Days raw drops are kept; default `30` |
-| `DROPTRACKER_LOOKBACK_MINUTES` | Minutes of drops every poll rereads; default `180`. The export publishes drops up to ~1 h late, so keep it well above that delay |
-| `DROPTRACKER_BINGO_ENABLED` | `true` turns drops of active-event players into **pending** submissions in the review queue (feature 030); needs ingestion on |
+| `DROPTRACKER_LOOKBACK_MINUTES` | Minutes of drops every poll rereads; default `180`. The export publishes drops up to ~1 h late, so keep it well above that delay. It is also the grace period: how long requests go on after the event ends, to catch late drops (feature 135) |
+| `DROPTRACKER_BINGO_ENABLED` | `true` turns drops of the event's players into **pending** submissions in the review queue (feature 030); needs ingestion on |
 
-Admins check what arrived at `/api/admin/droptracker/status` and `/api/admin/droptracker/drops` (filters `player`, `npc`, `item`, `min_value`). With only ingestion on, nothing in events, submissions or scores changes. With the bingo flag on, each new drop is checked once: the bingo account (RSN chosen when joining) of an approved player with a team, an item a board card accepts, inside the event window. It becomes a Pending submission marked "DropTracker" (never auto-accepted), unless the player sent the same item manually on that card within 24 h. Only one API instance polls at a time.
+Admins check what arrived at `/api/admin/droptracker/status` and `/api/admin/droptracker/drops` (filters `player`, `npc`, `item`, `min_value`). The status also says whether drops are being requested now, why, and until when (`polling`, `polling_reason`, `polling_until`). Both flags are needed: with only ingestion on, no request is made. Late drops can add pending submissions during the grace period even after the event is finished, so wait for it to pass before closing the result. With both flags on, each new drop is checked once: the bingo account (RSN chosen when joining) of an approved player with a team, an item a board card accepts, inside the event window. It becomes a Pending submission marked "DropTracker" (never auto-accepted), unless the player sent the same item manually on that card within 24 h. Only one API instance polls at a time.
 
 Memory (memory is most of the Railway bill), optional on **api**:
 

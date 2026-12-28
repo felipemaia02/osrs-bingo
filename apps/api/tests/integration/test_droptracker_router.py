@@ -6,8 +6,9 @@ from httpx import AsyncClient
 from app.main import app
 from app.modules.auth.dependencies import get_auth_service
 from app.modules.auth.schemas import CurrentUser
-from app.modules.droptracker.router import get_droptracker_service
+from app.modules.droptracker.router import get_droptracker_service, get_event_windows
 from app.modules.droptracker.schemas import DropPage, DropTrackerStatus
+from app.modules.droptracker.window import PollingReason
 
 
 async def test_droptracker_feed_is_admin_only(client: AsyncClient) -> None:
@@ -21,6 +22,9 @@ async def test_droptracker_feed_is_admin_only(client: AsyncClient) -> None:
         group_id=126,
         poll_seconds=300,
         key_configured=True,
+        polling=False,
+        polling_reason=PollingReason.NO_EVENT,
+        polling_until=None,
         last_poll_at=datetime.now(UTC),
         last_success_at=None,
         last_error=None,
@@ -38,10 +42,12 @@ async def test_droptracker_feed_is_admin_only(client: AsyncClient) -> None:
 
     app.dependency_overrides[get_auth_service] = provide_auth
     app.dependency_overrides[get_droptracker_service] = provide_service
+    app.dependency_overrides[get_event_windows] = provide_service
     try:
         status = await client.get("/admin/droptracker/status")
         drops = await client.get("/admin/droptracker/drops", params={"item": "claw"})
         assert status.status_code == 200 and status.json()["group_id"] == 126
+        assert status.json()["polling_reason"] == "no_event"
         assert drops.status_code == 200
         assert service.drops.await_args.args[0].item == "claw"
 
@@ -52,3 +58,4 @@ async def test_droptracker_feed_is_admin_only(client: AsyncClient) -> None:
     finally:
         app.dependency_overrides.pop(get_auth_service, None)
         app.dependency_overrides.pop(get_droptracker_service, None)
+        app.dependency_overrides.pop(get_event_windows, None)

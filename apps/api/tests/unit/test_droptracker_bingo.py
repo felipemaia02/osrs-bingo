@@ -11,6 +11,7 @@ from app.modules.droptracker.repository import (
     STATE_COLLECTION,
     DropRepository,
 )
+from app.modules.droptracker.window import EventWindow
 
 START = datetime(2026, 10, 20, tzinfo=UTC)
 EVENT = {
@@ -83,8 +84,7 @@ def drop(drop_id: int, item: str, npc: str = "Alchemical Hydra", **extra: Any) -
 
 @pytest.fixture
 def deps() -> dict[str, AsyncMock]:
-    drops, events, players, boards, submissions = (AsyncMock() for _ in range(5))
-    events.list.return_value = [EVENT]
+    drops, players, boards, submissions = (AsyncMock() for _ in range(4))
     boards.get_by_event.return_value = BOARD
     players.approved_with_team.return_value = [PLAYER]
     submissions.insert.return_value = True
@@ -93,19 +93,22 @@ def deps() -> dict[str, AsyncMock]:
     drops.mark_outside_window.return_value = 0
     return {
         "drops": drops,
-        "events": events,
         "players": players,
         "boards": boards,
         "submissions": submissions,
     }
 
 
+async def window(deps: dict[str, AsyncMock]) -> EventWindow:
+    board = await deps["boards"].get_by_event(str(EVENT["_id"]))
+    end = EVENT["end_at"]
+    return EventWindow(EVENT, board, START, end, end + timedelta(hours=3))  # type: ignore[arg-type]
+
+
 async def run(deps: dict[str, AsyncMock], *drops_: dict[str, Any]) -> dict[str, int]:
     deps["drops"].unprocessed.return_value = list(drops_)
-    bingo = DropTrackerBingo(
-        deps["drops"], deps["events"], deps["players"], deps["boards"], deps["submissions"]
-    )
-    return await bingo.process()
+    bingo = DropTrackerBingo(deps["drops"], deps["players"], deps["submissions"])
+    return await bingo.process(await window(deps))
 
 
 def inserted(deps: dict[str, AsyncMock]) -> list[dict[str, Any]]:
@@ -298,15 +301,6 @@ async def test_a_drop_already_imported_is_reported_as_such(deps) -> None:  # typ
     assert await run(deps, drop(1, "Hydra's claw")) == {Outcome.ALREADY_IMPORTED: 1}
 
 
-async def test_nothing_happens_without_an_active_event_or_published_board(deps) -> None:  # type: ignore[no-untyped-def]
-    deps["events"].list.return_value = []
-    assert await run(deps, drop(1, "Hydra's claw")) == {}
-    deps["events"].list.return_value = [EVENT]
-    deps["boards"].get_by_event.return_value = {**BOARD, "status": "draft"}
-    assert await run(deps, drop(1, "Hydra's claw")) == {}
-    deps["drops"].mark.assert_not_awaited()
-
-
 def linked_board() -> dict[str, Any]:
     """Feature 033: drops linked to OSRS item IDs."""
     nests = card("Bird nests", ("Bird nest (seeds)", 1, []), position=1)
@@ -435,10 +429,8 @@ async def test_the_repository_only_queues_drops_from_the_event_window() -> None:
 
 
 async def relevance(deps: dict[str, AsyncMock]) -> Any:
-    bingo = DropTrackerBingo(
-        deps["drops"], deps["events"], deps["players"], deps["boards"], deps["submissions"]
-    )
-    return await bingo.relevance()
+    bingo = DropTrackerBingo(deps["drops"], deps["players"], deps["submissions"])
+    return await bingo.relevance(await window(deps))
 
 
 async def test_only_event_drops_of_event_players_for_board_items_are_kept(deps) -> None:  # type: ignore[no-untyped-def]
@@ -450,15 +442,6 @@ async def test_only_event_drops_of_event_players_for_board_items_are_kept(deps) 
     assert not keeps(drop(3, "Bones"))
     assert not keeps(drop(4, "Hydra's claw", received_at=START - timedelta(hours=1)))
     assert not keeps(drop(5, "Hydra's claw", received_at=START + timedelta(days=15)))
-
-
-async def test_nothing_is_kept_without_an_active_event_or_published_board(deps) -> None:  # type: ignore[no-untyped-def]
-    deps["events"].list.return_value = []
-    assert not (await relevance(deps))(drop(1, "Hydra's claw"))
-
-    deps["events"].list.return_value = [EVENT]
-    deps["boards"].get_by_event.return_value = {**BOARD, "status": "draft"}
-    assert not (await relevance(deps))(drop(1, "Hydra's claw"))
 
 
 def restricted(*sources: str) -> dict[str, Any]:
@@ -507,9 +490,7 @@ def test_card_drop_sources_are_trimmed_and_unique() -> None:
 def bingo_with(deps: dict[str, AsyncMock], completed: set[tuple[str, int]]) -> DropTrackerBingo:
     scoring = AsyncMock()
     scoring.completed_tiles.return_value = completed
-    return DropTrackerBingo(
-        deps["drops"], deps["events"], deps["players"], deps["boards"], deps["submissions"], scoring
-    )
+    return DropTrackerBingo(deps["drops"], deps["players"], deps["submissions"], scoring)
 
 
 async def test_a_completed_tile_takes_no_more_drops(deps) -> None:  # type: ignore[no-untyped-def]
@@ -517,11 +498,13 @@ async def test_a_completed_tile_takes_no_more_drops(deps) -> None:  # type: igno
     the drop fits still gets it."""
     team = str(PLAYER["team_id"])
     deps["drops"].unprocessed.return_value = [drop(1, "Hydra's claw")]
-    assert await bingo_with(deps, {(team, 1)}).process() == {Outcome.TILE_COMPLETE: 1}
+    assert await bingo_with(deps, {(team, 1)}).process(await window(deps)) == {
+        Outcome.TILE_COMPLETE: 1
+    }
     deps["submissions"].insert.assert_not_awaited()
 
     deps["drops"].unprocessed.return_value = [drop(2, "Dragon pickaxe", npc="Artio")]
-    assert await bingo_with(deps, {(team, 4)}).process() == {Outcome.CREATED: 1}
+    assert await bingo_with(deps, {(team, 4)}).process(await window(deps)) == {Outcome.CREATED: 1}
     [document] = inserted(deps)
     assert document["position"] == 5 and "tile_options" not in document
 

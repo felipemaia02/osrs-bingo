@@ -74,6 +74,20 @@ class EventRepository:
         )
         return documents
 
+    async def started_and_ending_after(
+        self, now: datetime, ending_after: datetime
+    ) -> builtin_list[EventDocument]:
+        """Active or finished events already started whose planned end is no earlier than
+        `ending_after`, latest start first (feature 135)."""
+        cursor = self._collection.find(
+            {
+                "status": {"$in": [EventStatus.ACTIVE, EventStatus.FINISHED]},
+                "start_at": {"$lte": now},
+                "end_at": {"$gte": ending_after},
+            }
+        ).sort("start_at", -1)
+        return [document async for document in cursor]
+
     async def update_draft(self, event_id: str, payload: EventUpdate) -> EventDocument | None:
         object_id = self._object_id(event_id)
         if object_id is None:

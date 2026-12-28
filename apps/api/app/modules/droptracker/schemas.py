@@ -2,6 +2,8 @@ from datetime import datetime
 
 from pydantic import BaseModel, Field
 
+from app.modules.droptracker.window import PollingReason
+
 DROPS_PAGE_MAX = 200
 
 
@@ -11,6 +13,10 @@ class DropTrackerStatus(BaseModel):
     group_id: int
     poll_seconds: int
     key_configured: bool
+    # Whether DropTracker is being asked for drops now, why, and until when (feature 135).
+    polling: bool
+    polling_reason: PollingReason
+    polling_until: datetime | None
     last_poll_at: datetime | None
     last_success_at: datetime | None
     last_error: str | None
